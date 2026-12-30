@@ -79,26 +79,25 @@ function sala(e){const txt=[e.component.getFirstPropertyValue('x-google-conferen
 const lugar=e=>{const l=(e.location||'').trim();return/https?:\/\//i.test(l)||/^(google meet|zoom|microsoft teams|reuni[oó]n de microsoft teams|online|virtual|remoto)\b/i.test(l)?'':l};
 const DIB={v:'<rect x="3" y="7" width="12" height="10" rx="2.500"/><path d="M15 11l6-3.500v9L15 13"/>',m:'<path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.500"/>'};
 function ir(d,t,f){const b=document.createElement('button');b.className='ic ir';b.title=t;b.setAttribute('aria-label',t);b.innerHTML='<svg viewBox="0 0 24 24">'+DIB[d]+'</svg>';b.onclick=f;return b}
-function expande(){E={};const sd=new Date(S),fm1=new Date(M.getFullYear(),M.getMonth()+1,1),s30=new Date(sd.getFullYear(),sd.getMonth(),sd.getDate()+7),a=new Date(Math.min(M,new Date(sd.getFullYear(),sd.getMonth(),sd.getDate()-6))),z=new Date(Math.max(fm1,s30));
+function expande(){E={};const sd=new Date(S),fm1=new Date(M.getFullYear(),M.getMonth()+1,1),s30=new Date(sd.getFullYear(),sd.getMonth(),sd.getDate()+2),a=new Date(Math.min(M,sd)),z=new Date(Math.max(fm1,s30));
  const pone=(e,i,f,c)=>{if(e.component.getFirstPropertyValue('status')=='CANCELLED')return;const s=i.toJSDate(),t=f?f.toJSDate():s;if(s>=z||t<a)return;
   for(let d=new Date(s.getFullYear(),s.getMonth(),s.getDate()),k=0;k<62&&(k==0||d<t);d.setDate(d.getDate()+1),k++)if(d>=a&&d<z)(E[d.toDateString()]=E[d.toDateString()]||[]).push({o:i.isDate||k?0:+s,h:i.isDate||k?'todo el día':dd(s.getHours())+':'+dd(s.getMinutes()),t:e.summary||'(sin título)',c:c.color,v:sala(e),m:lugar(e)})};
  for(const c of K)for(const e of c.ev||[])try{if(!e.isRecurring()){pone(e,e.startDate,e.endDate,c);continue}
   const it=e.iterator();for(let n,k=0;k<20000&&(n=it.next());k++){if(n.toJSDate()>=z)break;const o=e.getOccurrenceDetails(n);pone(o.item,o.startDate,o.endDate,c)}
  }catch(x){console.warn('evento sin leer',x)}
  for(const k in E)E[k].sort((a,b)=>a.o-b.o)}
-let VA=['mes','semana','hoy'].includes(localStorage.agenda)?localStorage.agenda:'mes';
-const VN={mes:['semana','Ver solo la semana'],semana:['hoy','Ver solo hoy y mañana'],hoy:['mes','Ver el mes']};
+let VA=localStorage.agenda=='hoy'?'hoy':'mes';
+const VN={mes:['hoy','Ver solo hoy y mañana'],hoy:['mes','Ver el mes']};
 function cambia(){VA=VN[VA][0];localStorage.agenda=VA;if(VA=='hoy'){S=hoy;M=new Date(new Date().getFullYear(),new Date().getMonth(),1)}else{const d=new Date(S);M=new Date(d.getFullYear(),d.getMonth(),1)}age()}
 function age(){expande();$('ag').className='v'+VA;$('vi2').innerHTML='<svg viewBox="0 0 24 24"><path d="'+(VA=='hoy'?'M7 14l5-5 5 5':'M7 10l5 5 5-5')+'"/></svg>';$('vi2').title=VN[VA][1];$('vi2').setAttribute('aria-label',VN[VA][1]);
  const sd=new Date(S);$('mt').textContent=VA=='hoy'?sd.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'}).replace(',',''):M.toLocaleDateString('es-AR',{month:'long',year:'numeric'}).replace(' de ',' ');
- const c=[...'LMMJVSD'].map(x=>{const e=document.createElement('small');e.textContent=x;return e}),dia=(d,g)=>{const b=document.createElement('button'),k=d.toDateString();b.textContent=d.getDate();b.className=(k==hoy?'hoy ':'')+(k==S?'sel ':'')+(E[k]?'ev':'')+(g?' otro':'');b.onclick=()=>{S=k;if(VA=='semana')M=new Date(d.getFullYear(),d.getMonth(),1);age()};c.push(b)},gris=n=>{const x=document.createElement('i');x.textContent=new Date(M.getFullYear(),M.getMonth(),n).getDate();c.push(x)};
- if(VA=='semana'){const l=sd.getDate()-(sd.getDay()+6)%7;for(let n=0;n<7;n++){const d=new Date(sd.getFullYear(),sd.getMonth(),l+n);dia(d,d.getMonth()!=M.getMonth())}}
- else{const u=new Date(M.getFullYear(),M.getMonth()+1,0).getDate();for(let i=(M.getDay()+6)%7;i--;)gris(-i);for(let n=1;n<=u;n++)dia(new Date(M.getFullYear(),M.getMonth(),n));for(let n=u+1;c.length<49;n++)gris(n)}
+ const c=[...'LMMJVSD'].map(x=>{const e=document.createElement('small');e.textContent=x;return e}),dia=d=>{const b=document.createElement('button'),k=d.toDateString();b.textContent=d.getDate();b.className=(k==hoy?'hoy ':'')+(k==S?'sel ':'')+(E[k]?'ev':'')+'';b.onclick=()=>{S=k;age()};c.push(b)},gris=n=>{const x=document.createElement('i');x.textContent=new Date(M.getFullYear(),M.getMonth(),n).getDate();c.push(x)};
+ {const u=new Date(M.getFullYear(),M.getMonth()+1,0).getDate();for(let i=(M.getDay()+6)%7;i--;)gris(-i);for(let n=1;n<=u;n++)dia(new Date(M.getFullYear(),M.getMonth(),n));for(let n=u+1;c.length<49;n++)gris(n)}
  $('d').replaceChildren(...c);if($('ev').dataset.d!=S){$('ev').dataset.d=S;$('ev').scrollTop=0}lista()}
 function fila(e){const d=document.createElement('div'),s=document.createElement('span');d.className='e';d.style.setProperty('--c',e.c);const t=document.createElement('time');t.textContent=e.h;s.textContent=e.t;d.append(t,s);if(e.v)d.append(ir('v','Entrar a la reunión',()=>manda({op:'reunion',url:e.v})));if(e.m)d.append(ir('m','Ver en el mapa: '+e.m,()=>manda({op:'mapa',q:e.m})));return d}
 // hoy muestra también mañana; otro día, solo ese
 let HC=null; // si hay calendarios cargados: null todavía no se sabe
-function lista(){if(!K.length&&HC!==false){const x=document.createElement('div');x.className='nada';x.textContent=HC===null?'':HC;return $('ev').replaceChildren(x)}
+function lista(){$('nue').hidden=!K.length&&HC===false;if(!K.length&&HC!==false){const x=document.createElement('div');x.className='nada';x.textContent=HC===null?'':HC;return $('ev').replaceChildren(x)}
  if(!K.length){const d=document.createElement('div'),x=document.createElement('button');d.className='vacio inv';d.innerHTML='<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/></svg>';x.textContent='Conectar mis calendarios';x.onclick=()=>vista(true,2);d.append(x);return $('ev').replaceChildren(d)}
  const b=new Date(S),man=new Date();man.setDate(man.getDate()+1);const nom=d=>{const k=d.toDateString(),f=d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:d.getMonth()==b.getMonth()?undefined:'long'}).replace(',','');return k==hoy?'Hoy':k==man.toDateString()?'Mañana':f[0].toUpperCase()+f.slice(1)};
  const r=[],tit=(t,x)=>{const h=document.createElement('h3');h.textContent=t;if(x){const s=document.createElement('span');s.textContent=x;h.append(s)}r.push(h)};
@@ -108,7 +107,7 @@ function lista(){if(!K.length&&HC!==false){const x=document.createElement('div')
 // evento nuevo en el día elegido: hoy, a la próxima hora en punto; otro día, a las 10
 function nuevo(){const d=new Date(S),a=new Date();d.setHours(S==hoy?a.getHours()+1:10,0,0,0);const f=x=>x.getFullYear()+dd(x.getMonth()+1)+dd(x.getDate())+'T'+dd(x.getHours())+'0000',z=new Date(+d+36e5);return f(d)+'/'+f(z)}
 $('nue').onclick=()=>manda({op:'evento',f:nuevo()});
-const mes=n=>{if(VA=='semana'){const d=new Date(S);d.setDate(d.getDate()+7*n);S=d.toDateString();M=new Date(d.getFullYear(),d.getMonth(),1)}else M=new Date(M.getFullYear(),M.getMonth()+n,1);age()};$('vi2').onclick=$('mt').onclick=cambia;$('ant').onclick=()=>mes(-1);$('sig').onclick=()=>mes(1);age();
+const mes=n=>{M=new Date(M.getFullYear(),M.getMonth()+n,1);age()};$('vi2').onclick=$('mt').onclick=cambia;$('ant').onclick=()=>mes(-1);$('sig').onclick=()=>mes(1);age();
 setInterval(()=>{const h=new Date().toDateString();if(h!=hoy){if(S==hoy){S=h;M=new Date(new Date().getFullYear(),new Date().getMonth(),1)}hoy=h;age()}},30000);
 // configuración: 0 buscador, 1 accesos, 2 calendarios, 3 general
 function pest(n){marca('pe',n);[0,1,2,3].forEach(i=>$('p'+i).hidden=i!=n);scrollTo(0,0)}

@@ -117,7 +117,8 @@ h2{display:flex;justify-content:space-between;align-items:center;font-size:12.5p
 #mi{width:44px;height:44px;border-radius:9px;object-fit:cover}#mi[hidden]+#mx{grid-column:1/3}#mx{min-width:0;padding:0 6px 0 8px}#mx b,#mx span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mx b{font-weight:500;font-size:14px}#mx span{font-size:12.5px;color:var(--s);margin-top:1px}#mx [hidden]{display:none}
 #mu button{padding:0;width:32px;height:32px;display:grid;place-items:center;border-radius:32px}#mu button:hover{background:var(--b)}#mu button:disabled{opacity:.3;cursor:default;background:none}#mu svg{display:block;width:17px;height:17px;stroke:var(--t)}#mu #m2{width:36px;height:36px;background:var(--v)}#mu #m2:hover{background:var(--v);opacity:.88}#mu #m2 svg{stroke:var(--w);stroke-width:2.2}
 #mp{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--b)}#mp[hidden]{display:none}#mp i{display:block;height:100%;width:0;background:var(--v)}
-/* agenda: mes, semana, hoy */
+/* agenda: mes, u hoy y mañana */
 .mes #mt{flex:1;text-align:left;font-weight:500;font-size:15px;padding:4px 8px;margin-left:-8px}.mes #mt:first-letter{text-transform:uppercase}#vi2{padding:5px 7px!important}#vi2 svg{display:block;width:18px;height:18px;stroke:var(--t)}
-#ag.vsemana #ev{height:178px}#ag.vhoy .dias,#ag.vhoy #ant,#ag.vhoy #sig{display:none}#ag.vhoy #ev{height:auto;max-height:200px;margin-top:4px;padding-bottom:6px}#ag.vhoy .vacio{height:110px}#ag .otro{color:var(--s)}
+#ag.vhoy .dias,#ag.vhoy #ant,#ag.vhoy #sig{display:none}#ag.vhoy #ev{height:auto;max-height:200px;margin-top:4px;padding-bottom:6px}#ag.vhoy .vacio{height:110px}
 @media(prefers-color-scheme:light){#rj,#mu{box-shadow:0 1px 2px #1a2a3517}#rj #ctl button,#rj #tm input{background:#e6ecef;box-shadow:none}}
+#ez{position:relative}#ez #nue{position:absolute;top:12px;right:2px;padding:4px 7px;margin:0}#ag.vhoy #ez #nue{top:8px}#nue[hidden]{display:none}#ez #nue svg{width:18px;height:18px;display:block;stroke:var(--v);stroke-width:2}#ev h3:first-child{padding-right:42px}
