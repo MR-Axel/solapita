@@ -1,0 +1,47 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Solapita</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'none'">
+<link rel="stylesheet" href="solapita.css"><body>
+<main id="vp">
+<div class="top"><form id="fb" class="campo"><button type="button" id="mb"></button><input id="q" placeholder="Buscar en Google" aria-label="Buscar" autocomplete="off"></form>
+<button class="ic" id="pin" aria-label="Siempre en primer plano"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v5"/></svg></button>
+<button class="ic" id="cf" title="Configuración" aria-label="Configuración"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+<button class="ic" id="esc" aria-label="Esconder"><svg viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg></button></div>
+<div id="mm" hidden></div>
+<section id="rel"><div class="sw an" id="mr"><button>Hora</button><button>Cronómetro</button><button>Temporizador</button></div>
+<button id="hora"></button>
+<div id="ctl"><span id="sub"></span><span id="tm"><button>5</button><button>10</button><button>25</button><input id="min" inputmode="decimal" placeholder="min" aria-label="Minutos"></span><button id="play"></button><button id="cero">Reiniciar</button></div></section>
+<div class="acc" id="ac"></div>
+<div id="calc" hidden><input id="cu" placeholder="0" aria-label="Cuenta" autocomplete="off"><div class="tec" id="tec"></div></div>
+<h2>Notas y checks</h2>
+<form id="fn" class="campo"><span id="gl"></span><input id="t" aria-label="Agregar check" autocomplete="off"><span class="sw" id="tip"><button type="button" class="on">Check</button><button type="button">Nota</button></span></form>
+<div id="l"></div>
+<div id="mu" hidden><img id="mi" alt=""><div id="mx"><b id="mn"></b><span id="ma"></span></div>
+<button id="m1" title="Anterior" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M18 6v12l-9-6zM6.500 6v12"/></svg></button><button id="m2"></button><button id="m3" title="Siguiente" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M6 6v12l9-6zM17.500 6v12"/></svg></button></div>
+<section id="ag"><div class="mes"><b id="mt"></b><button id="nue" title="Crear evento" aria-label="Crear evento"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="ant" aria-label="Mes anterior">‹</button><button id="sig" aria-label="Mes siguiente">›</button></div><div class="dias" id="d"></div><div id="ev"></div>
+</section>
+<div id="pr" hidden><div id="pt"></div><button id="pm">Medir ahora</button></div>
+<div id="pie"><button id="red"><span class="pto"></span><span id="rt"></span></button></div>
+</main>
+<main id="vc" hidden><div class="tit"><button class="ic" id="vol" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><b>Configuración</b></div>
+<div class="sw an" id="pe"><button>Buscador</button><button>Accesos</button><button>Calendarios</button><button>General</button></div>
+<section id="p0"><p class="nada">Tildá los que uses. Se cambia tocando el ícono de la barra de búsqueda.</p><div id="bs"></div></section>
+<section id="p1" hidden>
+<p class="nada">Hasta dos se ven con nombre. Con tres o más, solo el ícono.</p>
+<div id="as"></div>
+<form id="fw" hidden><input id="wn" placeholder="Nombre" aria-label="Nombre" autocomplete="off"><input id="wu" placeholder="Dirección web" aria-label="Dirección web" autocomplete="off"><div id="wi"></div><button type="button" id="wc">Cancelar</button><button class="gu">Guardar</button></form>
+<button class="mas" id="aw">+ Agregar página web</button><button class="mas" id="ap">+ Agregar programa</button><p id="ae" class="er"></p></section>
+<section id="p2" hidden>
+<div id="cs"></div><button id="cn" class="mas">+ Agregar calendario</button><button id="cr" class="mas"></button><p id="ce" class="er"></p>
+<div class="ay"><b>Cómo conectar uno</b><ol><li>Abrí la configuración de Google Calendar.</li><li>Elegí el calendario en la columna izquierda.</li><li>Copiá la <b>dirección secreta en formato iCal</b>.</li><li>Tocá el calendario acá arriba, pegala y guardá.</li></ol><p>Google solo le muestra esa dirección a la cuenta dueña del calendario. Si es de otra cuenta tuya, entrá a Google Calendar con esa.</p><button id="ggl">Abrir Google Calendar</button></div></section>
+<section id="p3" hidden><div id="gs"></div><div class="ra"><label for="t1">Transparencia de la barra</label><span id="n1"></span><input type="range" id="t1" min="0" max="60" step="5"></div>
+<div id="gj" hidden><div class="ra"><label for="t2">Transparencia del panel del juego</label><span id="n2"></span><input type="range" id="t2" min="0" max="60" step="5"></div><p id="gi"></p><button id="ga">Abrir el chat</button></div>
+<div class="ay"><b>Cómo volver a mostrar la barra</b><ol><li>Tocá la solapita, arriba a la derecha: vuelve y se queda.</li><li>Dejá el mouse en otra parte de ese borde: se asoma y se va sola.</li><li><b>Ctrl+Alt+B</b>: la trae por un momento.</li></ol></div></section>
+</main>
+<main id="vi" hidden title="Tocá para volver"><img id="ig" alt="Captura en grande"></main>
+<main id="vj" hidden>
+<div class="tit" id="jg" title="Arrastrá para mover"><b id="jn"></b><button id="ja" title="Cambiar de IA"></button><button class="ic" id="jk" title="Ficha de la partida" aria-label="Ficha de la partida"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.500 8h7M8.500 12h7M8.500 16h4"/></svg></button><button class="ic" id="jl" title="Charla nueva" aria-label="Charla nueva"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 107-7H8M11 2L8 5l3 3"/></svg></button><button class="ic" id="jx" title="Cerrar (Esc)" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div id="jd" hidden><textarea id="jt" maxlength="400" aria-label="Ficha de la partida" placeholder="Personaje, nivel, build… La IA la completa sola y podés corregirla."></textarea></div>
+<div id="jc" aria-live="polite"></div>
+<form id="jq" class="campo"><span id="jw" hidden><img id="jm" alt="Captura adjunta"><button type="button" id="jz" title="Quitar la captura" aria-label="Quitar la captura"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span><button type="button" id="jo" title="Sacar una captura" aria-label="Sacar una captura"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg></button><textarea id="ji" rows="1" aria-label="Pregunta, opcional" placeholder="Escribí y Enter"></textarea><button id="je"></button></form>
+<p id="jh"></p></main>
+<script src="ical.js"></script><script src="solapita.js"></script></body></html>

@@ -1,0 +1,74 @@
+# Solapita
+
+Una barra lateral para Windows con agenda, notas, música y un chat con tu IA que ve lo que estás jugando.
+
+*A Windows sidebar with calendar, notes, music and a chat with your AI about the game you have open. The interface is in Spanish.*
+
+![Solapita en modo oscuro, los accesos y el modo claro](docs/solapita.webp)
+
+## Qué tiene
+
+- **Buscador** con Google, Perplexity, ChatGPT, Claude, YouTube, Maps, Wikipedia y GitHub.
+- **Reloj, cronómetro y temporizador.** Siguen corriendo con la barra escondida.
+- **Accesos** a programas y páginas, con un set de íconos.
+- **Notas y checks.**
+- **Varios Google Calendar juntos,** con botón para entrar a la reunión o ver la dirección en el mapa.
+- **Lo que suena,** con pausa, anterior y siguiente.
+- **Estado de la red:** aprende cómo anda tu conexión y avisa cuando se aparta de eso.
+- **Modo juego:** captura y chat con tu IA, sin sacarle el foco al juego.
+
+## Instalar
+
+Necesitás Windows 11 (64 bits). WebView2 ya viene con el sistema.
+
+1. Bajá `InstalarSolapita.exe` de [Releases](../../releases).
+2. Abrilo. El instalador no está firmado, así que Windows puede mostrar una advertencia: "Más información" y "Ejecutar de todas formas".
+
+Se instala solo para tu usuario, sin permisos de administrador, y arranca con Windows. Eso se apaga desde su ícono, al lado del reloj. Se desinstala desde Configuración, Aplicaciones.
+
+## Atajos
+
+| Atajo | Qué hace |
+|---|---|
+| `Ctrl+Alt+B` | Trae la barra al frente |
+| `Ctrl+Alt+J` | En un juego: saca una captura y abre el chat |
+
+Los dos andan también con Shift apretado.
+
+## Conectar un calendario
+
+En Google Calendar, entrá a la configuración del calendario y copiá la **dirección secreta en formato iCal**. Pegala en Configuración, Calendarios. Google solo se la muestra a la cuenta dueña.
+
+## Modo juego
+
+![El panel de juego con una captura y la respuesta](docs/juego.webp)
+
+Se prende en Configuración, General. Usa [Claude Code](https://code.claude.com) o Antigravity si ya los tenés instalados y con la sesión iniciada: cada pregunta gasta de tu plan. Con Perplexity, abre su página y pega la captura.
+
+- Cada juego tiene su ficha, de hasta 400 caracteres. La charla se borra al cerrar el juego.
+- Si la captura sale negra, poné el juego en ventana sin bordes.
+- Mientras escribís en el panel, Solapita recibe las teclas con un gancho de teclado de Windows, para que no lleguen al juego. Funciona solo con el cuadro activo y el juego adelante, y no guarda nada. No lee ni modifica el juego, pero no puedo asegurar cómo lo toma cada sistema antitrampas.
+
+## Qué guarda y con quién habla
+
+- Los datos quedan en `%LOCALAPPDATA%\Solapita`. Las direcciones de los calendarios se cifran con tu usuario de Windows.
+- **Google Calendar:** lee tus calendarios cada 3 minutos.
+- **1.1.1.1, 8.8.8.8 y Cloudflare:** mide la respuesta cada 10 segundos y la velocidad cada 6 horas. Esa medición puede bajar varios cientos de MB en una conexión rápida. Se apaga con "Mostrar la red".
+- **Tu IA:** recibe la captura y la pregunta cuando apretás Enter.
+- "Ocultar la hora de Windows" viene prendido: cambia ese ajuste mientras la barra está en el escritorio y lo repone al cerrarla.
+
+## Compilar
+
+Usa el compilador de C# que ya trae Windows. No hace falta Visual Studio.
+
+```powershell
+git clone https://github.com/MR-Axel/solapita
+cd solapita
+powershell -ExecutionPolicy Bypass -File armar.ps1
+```
+
+El instalador queda en `salida\InstalarSolapita.exe`. Para probar con datos aparte: `salida\app\Solapita.exe --datos C:\una\carpeta --visible`.
+
+## Licencia
+
+MIT. Incluye [ical.js](https://github.com/kewisch/ical.js) (MPL 2.0) y [WebView2](https://aka.ms/webview2) (licencia de Microsoft), en `licencias/`.

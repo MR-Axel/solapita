@@ -1,0 +1,626 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.NetworkInformation;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+using Microsoft.Win32;
+
+[assembly: System.Reflection.AssemblyTitle("Solapita")]
+[assembly: System.Reflection.AssemblyProduct("Solapita")]
+[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+
+static class Programa {
+    public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    public const string Quitar = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Solapita";
+    public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
+    [STAThread]
+    static void Main(string[] a) {
+        ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; ServicePointManager.DefaultConnectionLimit = 16;
+        Application.EnableVisualStyles();
+        if (a.Length > 0 && a[0] == "--desinstalar") { Desinstalar(); return; }
+        string datos = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Solapita");
+        bool prueba = a.Length > 1 && a[0] == "--datos";
+        if (prueba) { datos = a[1]; if (a.Length < 3) Corrida = 6000; }
+        bool nuevo;
+        using (new Mutex(true, prueba ? "SolapitaPrueba" : "SolapitaUnica", out nuevo)) {
+            if (!nuevo) return;
+            Directory.CreateDirectory(datos);
+            Application.Run(new Solapita(datos, prueba));
+        }
+    }
+    static void Desinstalar() {
+        if (MessageBox.Show("¿Desinstalar Solapita?\n\nTus notas quedan guardadas en AppData\\Local\\Solapita.", "Solapita", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+        string yo = Application.ExecutablePath;
+        foreach (Process p in Process.GetProcessesByName("Solapita"))
+            if (p.Id != Process.GetCurrentProcess().Id) try { p.Kill(); p.WaitForExit(4000); } catch { }
+        using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Correr, true)) if (k != null) k.DeleteValue("Solapita", false);
+        Solapita.PonerHora(true);
+        Registry.CurrentUser.DeleteSubKeyTree(Quitar, false);
+        File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Solapita.lnk"));
+        // solo los archivos que puso el instalador, no la carpeta entera
+        string d = Path.GetDirectoryName(yo);
+        foreach (string f in new[] { "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll", "solapita.ico", @"web\index.html", @"web\solapita.css", @"web\solapita.js", @"web\ical.js", @"licencias\WebView2.txt", @"licencias\ical.js.txt", @"licencias\Solapita.txt" })
+            try { File.Delete(Path.Combine(d, f)); } catch { }
+        Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 3 127.0.0.1 >nul & del \"" + yo + "\" & rd \"" + Path.Combine(d, "web") + "\" & rd \"" + Path.Combine(d, "licencias") + "\" & rd \"" + d + "\"") { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
+    }
+}
+
+class Cal { public int id; public string nombre; public string color; public string url = ""; public string estado = "sin conectar"; public string texto; }
+
+// solapita del borde: ventana con transparencia real, así los bordes redondeados salen suaves
+class Pestana : Form {
+    readonly float e; bool encima;
+    // a la altura del botón de esconder y por debajo de la X de las ventanas maximizadas
+    public Rectangle Lugar { get { Rectangle s = Screen.PrimaryScreen.Bounds; return new Rectangle(s.Right - (int)(20 * e), s.Top + (int)(42 * e), (int)(20 * e), (int)(72 * e)); } }
+    public Pestana() {
+        FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; Text = "Solapita, pestaña"; Cursor = Cursors.Hand;
+        using (Graphics g = CreateGraphics()) e = g.DpiX / 96f;
+        MouseEnter += delegate { encima = true; Pintar(); }; MouseLeave += delegate { encima = false; Pintar(); };
+    }
+    protected override bool ShowWithoutActivation { get { return true; } }
+    protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x08080080; return c; } }
+    protected override void OnShown(EventArgs a) { base.OnShown(a); Pintar(); }
+    protected override void OnVisibleChanged(EventArgs a) { base.OnVisibleChanged(a); if (Visible) { encima = false; Pintar(); } }
+    public void Pintar() {
+        if (!IsHandleCreated) return;
+        Rectangle s = Screen.PrimaryScreen.Bounds; int w = (int)(20 * e), h = (int)(72 * e), n = (int)((encima ? 18 : 12) * e);
+        using (Bitmap b = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppPArgb)) {
+            using (Graphics g = Graphics.FromImage(b)) {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                // una zona casi invisible para que sea fácil acertarle
+                using (SolidBrush z = new SolidBrush(Color.FromArgb(1, 0, 0, 0))) g.FillRectangle(z, 0, 0, w, h);
+                bool os = Solapita.Oscuro(); int li = os ? 255 : 20;
+                float x = w - n + .5f, r = 11 * e, y = .5f, t = h - 1f;
+                using (System.Drawing.Drawing2D.GraphicsPath p = new System.Drawing.Drawing2D.GraphicsPath()) {
+                    p.AddArc(x, y, 2 * r, 2 * r, 180, 90); p.AddLine(x + r, y, w + 4 * r, y); p.AddLine(w + 4 * r, y + t, x + r, y + t); p.AddArc(x, y + t - 2 * r, 2 * r, 2 * r, 90, 90); p.CloseFigure();
+                    using (SolidBrush f = new SolidBrush(os ? (encima ? Color.FromArgb(170, 24, 29, 33) : Color.FromArgb(56, 12, 16, 19)) : (encima ? Color.FromArgb(225, 250, 252, 253) : Color.FromArgb(95, 250, 252, 253)))) g.FillPath(f, p);
+                    using (Pen l = new Pen(Color.FromArgb(encima ? 60 : 26, li, li, li), 1)) g.DrawPath(l, p);
+                }
+                float cx = w - n / 2f, cy = h / 2f, d = 3.2f * e;
+                using (Pen l = new Pen(Color.FromArgb(encima ? 230 : os ? 105 : 140, li, li, li), 1.6f * e) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round, LineJoin = System.Drawing.Drawing2D.LineJoin.Round })
+                    g.DrawLines(l, new[] { new PointF(cx + d / 2, cy - 1.7f * d), new PointF(cx - d / 2, cy), new PointF(cx + d / 2, cy + 1.7f * d) });
+            }
+            IntPtr sc = GetDC(IntPtr.Zero), m = CreateCompatibleDC(sc), k = b.GetHbitmap(Color.FromArgb(0)), v = SelectObject(m, k);
+            Point o = new Point(0, 0), q = new Point(s.Right - w + Programa.Corrida, Lugar.Top); Size z2 = new Size(w, h); Mezcla mz = new Mezcla { alfa = 255, formato = 1 };
+            UpdateLayeredWindow(Handle, sc, ref q, ref z2, m, ref o, 0, ref mz, 2);
+            SelectObject(m, v); DeleteObject(k); DeleteDC(m); ReleaseDC(IntPtr.Zero, sc);
+        }
+    }
+    [StructLayout(LayoutKind.Sequential, Pack = 1)] struct Mezcla { public byte op, marcas, alfa, formato; }
+    [DllImport("user32.dll")] static extern bool UpdateLayeredWindow(IntPtr h, IntPtr d, ref Point p, ref Size t, IntPtr s, ref Point o, int c, ref Mezcla m, int f);
+    [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+    [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr d);
+    [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr d);
+    [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr d);
+    [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr d, IntPtr o);
+    [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
+}
+class Acc { public string id = ""; public string nombre = ""; public string destino = ""; public bool propio; public string icono = ""; public string dibujo = ""; }
+class Accesos { public List<string> activos = new List<string>(); public List<Acc> propios = new List<Acc>(); }
+
+partial class Solapita : Form {
+    const string Host = "https://solapita.local/";
+    readonly string datos;
+    readonly WebView2 web = new WebView2();
+    readonly NotifyIcon bandeja = new NotifyIcon();
+    readonly System.Windows.Forms.Timer reloj = new System.Windows.Forms.Timer { Interval = 150 };
+    readonly JavaScriptSerializer js = new JavaScriptSerializer { MaxJsonLength = 100000000 };
+    readonly HttpClient http = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate }) { Timeout = TimeSpan.FromSeconds(40), MaxResponseContentBufferSize = 40000000 };
+    readonly WinEvento evento;
+    IntPtr gancho, anterior;
+    bool lista, arriba, porBorde, bajando, fijada, escondida;
+    readonly bool callada;
+    ToolStripMenuItem enEscritorio;
+    DateTime enBorde = DateTime.MaxValue, afuera = DateTime.MaxValue, proxima = DateTime.MaxValue;
+    long fin;
+    static readonly string[] Colores = { "#5b9bd5", "#8f7fe0", "#4db6ac", "#d98a5f", "#6fae6f", "#d9b45f", "#d5738f", "#7fb3c8", "#b58a6b", "#a3b45f" };
+    readonly List<Cal> cals = new List<Cal>();
+    int ultimo;
+
+    public Solapita(string dir, bool prueba) {
+        datos = dir; callada = prueba;
+        string aj = Path.Combine(datos, "ajustes.txt"); if (File.Exists(aj)) { string t = File.ReadAllText(aj); fijada = t == "fijada"; escondida = t == "escondida"; }
+        Text = "Solapita"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
+        BackColor = Oscuro() ? Color.FromArgb(27, 33, 38) : Color.FromArgb(238, 242, 245);
+        web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = BackColor; Controls.Add(web);
+        Ubicar();
+        evento = AlCambiar;
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        bandeja.Icon = Icon; bandeja.Text = "Solapita"; bandeja.Visible = true;
+        ContextMenuStrip m = new ContextMenuStrip();
+        m.Items.Add("Traer al frente (Ctrl+Alt+B)", null, delegate { Traer(true); });
+        ToolStripMenuItem v = enEscritorio = new ToolStripMenuItem("Visible en el escritorio") { Checked = !escondida };
+        v.Click += delegate { Ajustar(false, !escondida); };
+        ToolStripMenuItem w = new ToolStripMenuItem("Iniciar con Windows") { CheckOnClick = true };
+        using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Programa.Correr)) w.Checked = k != null && k.GetValue("Solapita") != null;
+        w.CheckedChanged += delegate { using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Programa.Correr)) if (w.Checked) k.SetValue("Solapita", "\"" + Application.ExecutablePath + "\""); else k.DeleteValue("Solapita", false); };
+        m.Items.Add(v); m.Items.Add(w); m.Items.Add("Salir", null, delegate { Close(); });
+        bandeja.ContextMenuStrip = m;
+        bandeja.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Traer(true); };
+        reloj.Tick += delegate { Pulso(); };
+        SystemEvents.DisplaySettingsChanged += Pantalla; SystemEvents.UserPreferenceChanged += Tema;
+        Load += async delegate { try { await Iniciar(); } catch (Exception x) { Registrar(x); MessageBox.Show("Solapita no pudo arrancar:\n" + x.Message, "Solapita"); Close(); } };
+        FormClosed += delegate { reloj.Stop(); cerrando = true; HoraWindows(); UnhookWinEvent(gancho); UnregisterHotKey(Handle, 1); UnregisterHotKey(Handle, 2); UnregisterHotKey(Handle, 3); UnregisterHotKey(Handle, 4); Soltar(); Cortar(); bandeja.Visible = false; bandeja.Dispose(); SystemEvents.DisplaySettingsChanged -= Pantalla; SystemEvents.UserPreferenceChanged -= Tema; };
+    }
+    protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x80; return c; } }
+    protected override bool ShowWithoutActivation { get { return true; } }
+    protected override void OnHandleCreated(EventArgs e) {
+        base.OnHandleCreated(e);
+        int r = 2; DwmSetWindowAttribute(Handle, 33, ref r, 4);
+        Marco();
+        Margenes g = new Margenes { a = 1, b = 1, c = 1, d = 1 }; DwmExtendFrameIntoClientArea(Handle, ref g);
+        if (!callada) RegisterHotKey(Handle, 4, 0x4007, (uint)Keys.B);
+        if (!RegisterHotKey(Handle, 1, 0x4003, (uint)Keys.B)) Registrar(new Exception("Ctrl+Alt+B ya lo usa otro programa"));
+    }
+    void Marco() { int o = Oscuro() ? 1 : 0; DwmSetWindowAttribute(Handle, 20, ref o, 4); }
+    public static bool Oscuro() { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")) return k != null && 0.Equals(k.GetValue("AppsUseLightTheme")); }
+    void Pantalla(object s, EventArgs e) { if (IsHandleCreated) BeginInvoke((Action)Ubicar); }
+    void Tema(object s, UserPreferenceChangedEventArgs e) { if (e.Category == UserPreferenceCategory.General && IsHandleCreated) BeginInvoke((Action)delegate { BackColor = Oscuro() ? Color.FromArgb(27, 33, 38) : Color.FromArgb(238, 242, 245); web.DefaultBackgroundColor = BackColor; Marco(); if (tira != null && tira.Visible) tira.Pintar(); }); }
+    void Ubicar() {
+        Rectangle a = Screen.PrimaryScreen.WorkingArea; float e; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f;
+        int n = (int)(332 * e), m = (int)(12 * e), b = (int)((a.Bottom == Screen.PrimaryScreen.Bounds.Bottom ? 60 : 12) * e);
+        Bounds = new Rectangle(a.Right - n - m + Programa.Corrida, a.Top + m, n, a.Height - m - b);
+    }
+
+    async Task Iniciar() {
+        CoreWebView2EnvironmentOptions op = new CoreWebView2EnvironmentOptions("--disable-gpu --renderer-process-limit=1 --disable-background-timer-throttling --disable-renderer-backgrounding --autoplay-policy=no-user-gesture-required");
+        CoreWebView2Environment en = await CoreWebView2Environment.CreateAsync(null, Path.Combine(datos, "web"), op);
+        await web.EnsureCoreWebView2Async(en);
+        CoreWebView2 c = web.CoreWebView2;
+        c.Settings.AreDefaultContextMenusEnabled = false; c.Settings.IsStatusBarEnabled = false; c.Settings.IsZoomControlEnabled = false;
+        c.Settings.AreDevToolsEnabled = false; c.Settings.IsPasswordAutosaveEnabled = false; c.Settings.IsGeneralAutofillEnabled = false; c.Settings.AreBrowserAcceleratorKeysEnabled = false;
+        c.SetVirtualHostNameToFolderMapping("solapita.local", Path.Combine(Application.StartupPath, "web"), CoreWebView2HostResourceAccessKind.Deny);
+        c.NavigationStarting += delegate(object s, CoreWebView2NavigationStartingEventArgs e) { if (!e.Uri.StartsWith(Host)) e.Cancel = true; };
+        c.NewWindowRequested += delegate(object s, CoreWebView2NewWindowRequestedEventArgs e) { e.Handled = true; };
+        c.ProcessFailed += delegate(object s, CoreWebView2ProcessFailedEventArgs e) { Registrar(new Exception("Falló " + e.ProcessFailedKind)); if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) c.Reload(); };
+        c.WebMessageReceived += delegate(object s, CoreWebView2WebMessageReceivedEventArgs e) { if (e.Source.StartsWith(Host)) try { Mensaje(js.Deserialize<Dictionary<string, object>>(e.WebMessageAsJson)); } catch (Exception x) { Registrar(x); } };
+        c.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Auto;
+        LeerCals(); LeerClaras(); Aclarar();
+        string mr = Path.Combine(datos, "red.json");
+        try { if (File.Exists(mr)) memoria = js.Deserialize<Memoria>(File.ReadAllText(mr)) ?? new Memoria(); } catch (Exception x) { Registrar(x); }
+        string y = Path.Combine(datos, "general.json");
+        try { if (File.Exists(y)) foreach (KeyValuePair<string, bool> v in js.Deserialize<Dictionary<string, bool>>(File.ReadAllText(y))) if (general.ContainsKey(v.Key)) general[v.Key] = v.Value; } catch (Exception x) { Registrar(x); }
+        string g = Path.Combine(datos, "reloj.json");
+        if (File.Exists(g)) try { Dictionary<string, object> d = js.Deserialize<Dictionary<string, object>>(File.ReadAllText(g)); if (d.ContainsKey("t")) fin = (long)double.Parse(T(d, "fin"), System.Globalization.CultureInfo.InvariantCulture); } catch (Exception x) { Registrar(x); }
+        c.Navigate(Host + "index.html");
+        gancho = SetWinEventHook(3, 3, IntPtr.Zero, evento, 0, 0, 0);
+        reloj.Start();
+        if (escondida) { arriba = false; Visible = false; } else Acomodar();
+        HoraWindows(); Tirador(); AtajoJuego();
+    }
+    static readonly System.Text.RegularExpressions.Regex Video = new System.Text.RegularExpressions.Regex(@"^(meet\.google\.com|([\w-]+\.)*zoom\.us|teams\.(microsoft|live)\.com|([\w-]+\.)*webex\.com|whereby\.com)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    static readonly Dictionary<string, string> Buscadores = new Dictionary<string, string> {
+        { "google", "https://www.google.com/search?q=" }, { "perplexity", "https://www.perplexity.ai/search?q=" }, { "chatgpt", "https://chatgpt.com/?q=" }, { "claude", "https://claude.ai/new?q=" },
+        { "youtube", "https://www.youtube.com/results?search_query=" }, { "maps", "https://www.google.com/maps/search/?api=1&query=" }, { "wikipedia", "https://es.wikipedia.org/w/index.php?search=" }, { "github", "https://github.com/search?q=" } };
+    static string T(Dictionary<string, object> m, string k) { object v; return m.TryGetValue(k, out v) && v != null ? Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) : ""; }
+    DateTime proximoVistazo;
+    void Mensaje(Dictionary<string, object> m) {
+        if ((general["juego"] || T(m, "op") == "jclara") && MensajeJuego(m)) return;
+        switch (T(m, "op")) {
+            case "listo":
+                lista = true; sonaba = ""; string n = Path.Combine(datos, "notas.json");
+                Mandar(new { op = "notas", texto = File.Exists(n) ? File.ReadAllText(n) : "[]" });
+                string r = Path.Combine(datos, "reloj.json"); Mandar(new { op = "reloj", texto = File.Exists(r) ? File.ReadAllText(r) : "{}" });
+                AvisarGeneral(); LeerAccesos(); string z = Path.Combine(datos, "buscador.json"); if (File.Exists(z)) Mandar(new { op = "pref", texto = File.ReadAllText(z) }); AvisarCals(); AvisarAjustes(); proxima = DateTime.Now; break;
+            case "fijar": Ajustar(!fijada, false); break;
+            case "esconder": Ajustar(false, true); break;
+            case "notas": Escribir("notas.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
+            case "buscar": { string b; if (Buscadores.TryGetValue(T(m, "m"), out b)) Abrir(b + Uri.EscapeDataString(T(m, "q"))); break; }
+            case "red": if (T(m, "m") == "medir") Medir(); else Abrir("ms-settings:network-status"); break;
+            case "gen": { string i = T(m, "k"); if (general.ContainsKey(i)) { general[i] = !general[i]; Escribir("general.json", Encoding.UTF8.GetBytes(js.Serialize(general))); AvisarGeneral(); HoraWindows(); AtajoJuego(); } break; }
+            case "pref": Escribir("buscador.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
+            case "evento": if (System.Text.RegularExpressions.Regex.IsMatch(T(m, "f"), @"^\d{8}T\d{6}/\d{8}T\d{6}$")) { Abrir("https://calendar.google.com/calendar/render?action=TEMPLATE&dates=" + T(m, "f")); apuro = DateTime.Now.AddMinutes(6); proxima = DateTime.Now.AddMinutes(1); } break;
+            case "musica": Mover(T(m, "m")); break;
+            case "sinc": proxima = DateTime.Now; break;
+            case "google": Abrir("https://calendar.google.com/calendar/r/settings"); break;
+            case "reunion": { Uri u; if (Uri.TryCreate(T(m, "url"), UriKind.Absolute, out u) && u.Scheme == "https" && Video.IsMatch(u.Host)) Abrir(u.AbsoluteUri); break; }
+            case "mapa": if (T(m, "q") != "") Abrir("https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(T(m, "q"))); break;
+            case "acc": AbrirAcceso(T(m, "id")); break;
+            case "accver": { string i = T(m, "id"); if (!accesos.activos.Remove(i)) accesos.activos.Add(i); GuardarAccesos(); break; }
+            case "accborrar": { string i = T(m, "id"); accesos.activos.Remove(i); accesos.propios.RemoveAll(x => x.id == i); GuardarAccesos(); break; }
+            case "accweb": AgregarWeb(T(m, "nombre"), T(m, "url"), T(m, "dibujo")); break;
+            case "acceditar": { Acc a = accesos.propios.Find(x => x.id == T(m, "id")); if (a == null) break; string nn = T(m, "nombre"); if (nn != "") a.nombre = nn.Length > 40 ? nn.Substring(0, 40) : nn; a.dibujo = T(m, "dibujo"); GuardarAccesos(); Mandar(new { op = "accok" }); break; }
+            case "accprog": BeginInvoke((Action)AgregarPrograma); break;
+            case "timer": fin = (long)double.Parse(T(m, "fin"), System.Globalization.CultureInfo.InvariantCulture); Escribir("reloj.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
+            case "reloj": Escribir("reloj.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
+            case "cal": GuardarCal(int.Parse(T(m, "id")), T(m, "nombre"), T(m, "url")); break;
+            case "calborrar": BorrarCal(int.Parse(T(m, "id"))); break;
+        }
+    }
+    void Mandar(object o) { if (lista && web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsJson(js.Serialize(o)); }
+    void Abrir(string u) { porBorde = false; Process.Start(new ProcessStartInfo(u) { UseShellExecute = true }); }
+    void Escribir(string nombre, byte[] b) {
+        string f = Path.Combine(datos, nombre), t = f + ".tmp"; File.WriteAllBytes(t, b);
+        if (File.Exists(f)) File.Replace(t, f, f + ".ant"); else File.Move(t, f);
+    }
+    void Registrar(Exception x) { try { File.AppendAllText(Path.Combine(datos, "errores.txt"), DateTime.Now.ToString("s") + " " + x.GetType().Name + ": " + x.Message + "\r\n"); } catch { } }
+
+    // hora de Windows y red
+    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "solapa", false }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false } };
+    void AvisarGeneral() { Mandar(new { op = "gen", hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
+    bool cerrando;
+    void HoraWindows() { if (!callada) PonerHora(cerrando || escondida || !general["hora"]); }
+    public static void PonerHora(bool ver) {
+        using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced")) {
+            if ((ver ? 1 : 0).Equals(k.GetValue("ShowSystrayDateTimeValueName", 1))) return;
+            k.SetValue("ShowSystrayDateTimeValueName", ver ? 1 : 0, RegistryValueKind.DWord);
+        }
+        IntPtr r; SendMessageTimeout(new IntPtr(0xffff), 0x1a, IntPtr.Zero, "TraySettings", 2, 500, out r);
+    }
+    Pestana tira;
+    void Tirador() {
+        if (tira == null) {
+            tira = new Pestana();
+            tira.MouseDown += delegate { BeginInvoke((Action)delegate { Ajustar(false, false); }); };
+            new ToolTip().SetToolTip(tira, "Mostrar la barra");
+        }
+        bool v = escondida && !Visible && !PantallaCompleta();
+        if (v && general["solapa"]) v = Rectangle.Inflate(tira.Lugar, 80, 110).Contains(Cursor.Position);
+        if (tira.Visible != v) tira.Visible = v;
+    }
+    long bajo, subio; DateTime medida, proximaRed, proximoDns; int fallas; bool dnsMal, midiendo;
+    static bool Placa(NetworkInterface n) { return n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && n.GetIPProperties().GatewayAddresses.Count > 0; }
+    void Red() {
+        DateTime a = DateTime.UtcNow; double s = (a - medida).TotalSeconds; if (s < 2) return;
+        long b = 0, u = 0; bool hay = false;
+        foreach (NetworkInterface n in NetworkInterface.GetAllNetworkInterfaces()) if (Placa(n)) { hay = true; IPInterfaceStatistics e = n.GetIPStatistics(); b += e.BytesReceived; u += e.BytesSent; }
+        bool sirve = medida != DateTime.MinValue && s < 20 && b >= bajo && u >= subio; double vb = sirve ? (b - bajo) / s : 0, vu = sirve ? (u - subio) / s : 0;
+        bajo = b; subio = u; medida = a; usoB = vb; usoS = vu;
+        long en = 0; if (hay) foreach (NetworkInterface n in NetworkInterface.GetAllNetworkInterfaces()) if (Placa(n) && n.Speed > en) en = n.Speed;
+        enlace = en / 1e6; bool fijo = false; foreach (NetworkInterface n in NetworkInterface.GetAllNetworkInterfaces()) if (Placa(n) && n.NetworkInterfaceType != NetworkInterfaceType.Wireless80211) fijo = true;
+        if (fijo && enlace > memoria.enlace) memoria.enlace = enlace;
+        if (hay && a >= proximaRed && !midiendo) Probar();
+        // una medición corta cada 6 horas, solo si nadie está usando la conexión ni hay un juego en pantalla completa
+        if (hay && fallas == 0 && !probando && a >= proximaMedida && a - inicio > TimeSpan.FromMinutes(3) && vb < 300000 && vu < 300000 && !callada && !PantallaCompleta()) Medir();
+        int bl = Mediana(memoria.ms), br = Mediana(memoria.ruido); double nb = Normal(memoria.baja), ult = memoria.baja.Count > 0 ? memoria.baja[memoria.baja.Count - 1] : 0;
+        bool ocupada = probando || vb * 8 / 1e6 > Math.Max(5, nb * .3) || vu * 8 / 1e6 > Math.Max(3, Normal(memoria.sube) * .3);
+        string e2 = !hay ? "cable" : fallas > 1 ? "internet" : dnsMal ? "dns" : fijo && enlace < memoria.enlace * .5 ? "cablelento" : Evaluar(muestras, memoria.ms.Count < 6 ? 0 : bl, br, ocupada, ult, memoria.baja.Count < 3 ? 0 : nb);
+        Mandar(new { op = "red", estado = e2, baja = vb, sube = vu, ms = Actual(muestras), @base = memoria.ms.Count < 6 ? 0 : bl, ruido = Ruido(muestras), ruidoBase = br, perdida = Perdida(muestras), vd = ult, vu = memoria.sube.Count > 0 ? memoria.sube[memoria.sube.Count - 1] : 0, vb = memoria.baja.Count < 2 ? 0 : nb, enlace = enlace, probando = probando, cuando = memoria.cuando });
+    }
+    // lo que la barra aprendió de esta conexión
+    public class Memoria { public List<int> ms = new List<int>(); public List<int> ruido = new List<int>(); public List<double> baja = new List<double>(); public List<double> sube = new List<double>(); public double enlace; public string cuando = ""; }
+    Memoria memoria = new Memoria(); readonly List<int> muestras = new List<int>(); int limpias; double usoB, usoS, enlace; bool probando;
+    readonly DateTime inicio = DateTime.UtcNow; DateTime proximaMedida;
+    static int Mediana(List<int> l) { if (l.Count == 0) return 0; List<int> o = new List<int>(l); o.Sort(); return o[o.Count / 2]; }
+    static double Normal(List<double> l) { if (l.Count == 0) return 0; List<double> o = new List<double>(l); o.Sort(); return o[(int)((o.Count - 1) * .7)]; }
+    static List<int> Buenas(List<int> m, int n) { List<int> b = m.FindAll(x => x >= 0); return b.GetRange(Math.Max(0, b.Count - n), Math.Min(n, b.Count)); }
+    static int Actual(List<int> m) { return Mediana(Buenas(m, 5)); }
+    static int Ruido(List<int> m) { List<int> b = Buenas(m, 12); if (b.Count < 2) return 0; int s = 0; for (int i = 1; i < b.Count; i++) s += Math.Abs(b[i] - b[i - 1]); return s / (b.Count - 1); }
+    static int Perdida(List<int> m) { return m.Count == 0 ? 0 : m.FindAll(x => x < 0).Count * 100 / m.Count; }
+    static string Evaluar(List<int> m, int bl, int br, bool ocupada, double ult, double nb) {
+        if (m.Count >= 12 && Perdida(m) >= 10) return "cortes";
+        // si la conexión está en uso es normal que responda más lento
+        if (!ocupada && m.Count >= 6) { int a = Actual(m), r = Ruido(m); if (bl > 0 ? a > Math.Max(bl * 2.5, bl + 40) : a > 200) return "lenta"; if (r > Math.Max(br * 3, 30)) return "ruido"; }
+        if (nb > 0 && ult < nb * .5) return "baja";
+        return "bien";
+    }
+    void GuardarRed() { try { Escribir("red.json", Encoding.UTF8.GetBytes(js.Serialize(memoria))); } catch (IOException x) { Registrar(x); } }
+    void Anotar(int t) {
+        if (probando) return; // la propia medición altera la respuesta
+        muestras.Add(t); if (muestras.Count > 30) muestras.RemoveAt(0);
+        bool uso = probando || usoB > 600000 || usoS > 300000; limpias = t < 0 || uso ? 0 : limpias + 1;
+        if (limpias < 30) return;
+        limpias = 0; memoria.ms.Add(Mediana(Buenas(muestras, 30))); memoria.ruido.Add(Ruido(muestras));
+        while (memoria.ms.Count > 288) memoria.ms.RemoveAt(0); while (memoria.ruido.Count > 288) memoria.ruido.RemoveAt(0); GuardarRed();
+    }
+    async void Medir() {
+        if (probando) return; probando = true;
+        try {
+            double b = await Task.Run(() => Caudal(false)); double s = b > 0 ? await Task.Run(() => Caudal(true)) : 0;
+            if (b > 0) { memoria.baja.Add(Math.Round(b, 1)); if (s > 0) memoria.sube.Add(Math.Round(s, 1)); while (memoria.baja.Count > 40) memoria.baja.RemoveAt(0); while (memoria.sube.Count > 40) memoria.sube.RemoveAt(0); memoria.cuando = DateTime.Now.ToString("d/M HH:mm"); GuardarRed(); }
+            // si salió baja, se repite en 10 minutos para confirmar
+            double nb = Normal(memoria.baja); proximaMedida = DateTime.UtcNow.AddMinutes(b <= 0 ? 60 : memoria.baja.Count >= 3 && b < nb * .5 && ++repite < 2 ? 10 : 360); if (b >= nb * .5) repite = 0;
+        } catch (Exception x) { Registrar(x); proximaMedida = DateTime.UtcNow.AddHours(1); } finally { probando = false; }
+    }
+    int repite;
+    // megas por segundo, contra el medidor público de Cloudflare: 4 conexiones, 4 segundos, el primero no cuenta
+    async Task<double> Caudal(bool subir) {
+        long total = 0; Stopwatch w = Stopwatch.StartNew(); long desde = -1; double t0 = 0; byte[] datosS = new byte[250000]; int mal = 0;
+        using (CancellationTokenSource fin2 = new CancellationTokenSource(4000)) {
+            List<Task> l = new List<Task>();
+            for (int i = 0; i < 4; i++) l.Add(Task.Run(async () => {
+                byte[] z = new byte[65536];
+                try {
+                    while (!fin2.IsCancellationRequested && mal < 4) {
+                        if (subir) using (HttpResponseMessage r = await http.PostAsync("https://speed.cloudflare.com/__up", new ByteArrayContent(datosS), fin2.Token)) { if (!r.IsSuccessStatusCode) { Interlocked.Increment(ref mal); continue; } Interlocked.Add(ref total, datosS.Length); }
+                        else using (HttpResponseMessage r = await http.GetAsync("https://speed.cloudflare.com/__down?bytes=25000000", HttpCompletionOption.ResponseHeadersRead, fin2.Token)) {
+                            if (!r.IsSuccessStatusCode) { Interlocked.Increment(ref mal); continue; }
+                            using (Stream s = await r.Content.ReadAsStreamAsync()) { int n; while (!fin2.IsCancellationRequested && (n = await s.ReadAsync(z, 0, z.Length, fin2.Token)) > 0) Interlocked.Add(ref total, n); }
+                        }
+                    }
+                } catch (OperationCanceledException) { } catch (HttpRequestException) { Interlocked.Increment(ref mal); } catch (IOException) { } catch (WebException) { } catch (ObjectDisposedException) { }
+            }));
+            await Task.Delay(1000); desde = Interlocked.Read(ref total); t0 = w.Elapsed.TotalSeconds;
+            await Task.Delay(2900); long hasta = Interlocked.Read(ref total); double t1 = w.Elapsed.TotalSeconds;
+            fin2.Cancel(); await Task.WhenAny(Task.WhenAll(l), Task.Delay(2000));
+            return mal >= 4 ? 0 : (hasta - desde) * 8 / 1e6 / (t1 - t0);
+        }
+    }
+    async void Probar() {
+        midiendo = true;
+        try {
+            long t = -1; bool primera = false;
+            foreach (string ip in new[] { "1.1.1.1", "8.8.8.8" }) { try { using (Ping p = new Ping()) { PingReply r = await p.SendPingAsync(ip, 1500); if (r.Status == IPStatus.Success) { t = r.RoundtripTime; primera = ip == "1.1.1.1"; break; } } } catch (PingException) { } }
+            if (t < 0) try { using (System.Net.Sockets.TcpClient c = new System.Net.Sockets.TcpClient()) { Stopwatch w = Stopwatch.StartNew(); Task k = c.ConnectAsync("1.1.1.1", 443); if (await Task.WhenAny(k, Task.Delay(2500)) == k && c.Connected) t = w.ElapsedMilliseconds; else { Task z = k.ContinueWith(x => x.Exception); } } } catch (Exception) { }
+            if (t >= 0) fallas = 0; else fallas++;
+            Anotar(primera ? (int)t : -1);
+            if (t >= 0 && DateTime.UtcNow >= proximoDns) {
+                proximoDns = DateTime.UtcNow.AddSeconds(dnsMal ? 10 : 45);
+                Task<IPAddress[]> d = Dns.GetHostAddressesAsync("www.google.com"); bool ok = await Task.WhenAny(d, Task.Delay(6000)) == d && d.Status == TaskStatus.RanToCompletion; dnsMal = !ok;
+                if (!ok) { Task z = d.ContinueWith(x => x.Exception); }
+            }
+        } finally { midiendo = false; proximaRed = DateTime.UtcNow.AddSeconds(fallas > 0 ? 3 : 10); }
+    }
+    // lo que se está reproduciendo, de cualquier programa, por los controles de medios de Windows
+    Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager medios; Windows.Media.Control.GlobalSystemMediaTransportControlsSession sesion;
+    bool mirando; DateTime proximaMusica; string sonaba = "", tapaDe = "", tapa = ""; readonly List<string> sonaron = new List<string>();
+    static Task<R> Tarea<R>(Windows.Foundation.IAsyncOperation<R> o) {
+        TaskCompletionSource<R> t = new TaskCompletionSource<R>();
+        o.Completed = delegate(Windows.Foundation.IAsyncOperation<R> x, Windows.Foundation.AsyncStatus e) { try { if (e == Windows.Foundation.AsyncStatus.Completed) t.TrySetResult(x.GetResults()); else t.TrySetException(x.ErrorCode ?? new Exception("cancelado")); } catch (Exception y) { t.TrySetException(y); } };
+        return t.Task;
+    }
+    async void Musica() {
+        mirando = true; proximaMusica = DateTime.UtcNow.AddSeconds(1.5);
+        try {
+            if (medios == null) medios = await Tarea(Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager.RequestAsync());
+            Windows.Media.Control.GlobalSystemMediaTransportControlsSession s = null; List<string> hay = new List<string>();
+            // se muestra lo que suena, o lo último que sonó y quedó en pausa
+            foreach (Windows.Media.Control.GlobalSystemMediaTransportControlsSession x in medios.GetSessions()) {
+                string i = x.SourceAppUserModelId; hay.Add(i);
+                if (x.GetPlaybackInfo().PlaybackStatus == Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing) { sonaron.Remove(i); sonaron.Add(i); }
+            }
+            sonaron.RemoveAll(i => !hay.Contains(i));
+            if (sonaron.Count > 0) foreach (Windows.Media.Control.GlobalSystemMediaTransportControlsSession x in medios.GetSessions()) if (x.SourceAppUserModelId == sonaron[sonaron.Count - 1]) s = x;
+            sesion = s;
+            if (s == null) { if (sonaba != "nada") { sonaba = "nada"; Mandar(new { op = "musica" }); } return; }
+            Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties p = await Tarea(s.TryGetMediaPropertiesAsync());
+            Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackInfo k = s.GetPlaybackInfo(); bool suena = k.PlaybackStatus == Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            string cancion = s.SourceAppUserModelId + "|" + p.Title + "|" + p.Artist;
+            if (cancion != tapaDe) { tapa = ""; try { tapa = p.Thumbnail == null ? "" : await Tapa(p.Thumbnail); } catch (Exception) { } if (tapa != "") tapaDe = cancion; }
+            string e2 = cancion + suena + k.Controls.IsNextEnabled + k.Controls.IsPreviousEnabled + tapa.Length;
+            if (e2 != sonaba) { sonaba = e2; Mandar(new { op = "musica", titulo = p.Title, artista = p.Artist, suena = suena, sig = k.Controls.IsNextEnabled, ant = k.Controls.IsPreviousEnabled, tapa = tapa }); }
+        } catch (Exception x) { medios = null; proximaMusica = DateTime.UtcNow.AddSeconds(30); Registrar(x); } finally { mirando = false; }
+    }
+    static async Task<string> Tapa(Windows.Storage.Streams.IRandomAccessStreamReference r) {
+        using (Windows.Storage.Streams.IRandomAccessStreamWithContentType s = await Tarea(r.OpenReadAsync())) {
+            if (s.Size == 0 || s.Size > 8000000) return "";
+            using (Windows.Storage.Streams.DataReader l = new Windows.Storage.Streams.DataReader(s.GetInputStreamAt(0))) {
+                TaskCompletionSource<uint> t = new TaskCompletionSource<uint>(); Windows.Storage.Streams.DataReaderLoadOperation o = l.LoadAsync((uint)s.Size);
+                o.Completed = delegate(Windows.Foundation.IAsyncOperation<uint> x, Windows.Foundation.AsyncStatus e) { if (e == Windows.Foundation.AsyncStatus.Completed) t.TrySetResult(x.GetResults()); else t.TrySetException(new IOException("tapa")); };
+                byte[] b = new byte[await t.Task]; l.ReadBytes(b);
+                using (MemoryStream m = new MemoryStream(b)) using (Image i = Image.FromStream(m)) using (Bitmap c = new Bitmap(80, 80)) using (Graphics g = Graphics.FromImage(c)) using (MemoryStream f = new MemoryStream()) {
+                    int n = Math.Min(i.Width, i.Height); g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    g.DrawImage(i, new Rectangle(0, 0, 80, 80), new Rectangle((i.Width - n) / 2, (i.Height - n) / 2, n, n), GraphicsUnit.Pixel); c.Save(f, System.Drawing.Imaging.ImageFormat.Png); return "data:image/png;base64," + Convert.ToBase64String(f.ToArray());
+                }
+            }
+        }
+    }
+    async void Mover(string que) {
+        Windows.Media.Control.GlobalSystemMediaTransportControlsSession s = sesion; if (s == null) return;
+        try { if (que == "sig") await Tarea(s.TrySkipNextAsync()); else if (que == "ant") await Tarea(s.TrySkipPreviousAsync()); else await Tarea(s.TryTogglePlayPauseAsync()); } catch (Exception x) { Registrar(x); }
+        proximaMusica = DateTime.UtcNow.AddMilliseconds(250);
+    }
+
+    // accesos: los programas solo se agregan desde el selector de archivos
+    static Acc B(string i, string n, string d) { return new Acc { id = i, nombre = n, destino = d }; }
+    // si está instalada la app se abre esa; si no, la web
+    static readonly Dictionary<string, string> Apps = new Dictionary<string, string> { { "whatsapp", "whatsapp" }, { "claude", "claude" }, { "spotify", "spotify" } };
+    // páginas instaladas como app desde Chrome, Edge o Brave: tienen su acceso en el menú Inicio
+    static readonly Dictionary<string, string> Instaladas = new Dictionary<string, string>();
+    static void BuscarInstaladas() {
+        Instaladas.Clear(); string raiz = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+        try { foreach (string d in Directory.GetDirectories(raiz)) foreach (string f in Directory.GetFiles(d, "*.lnk")) foreach (Acc a in Base) if ((a.id == "youtube" || a.id == "ytmusic" || a.id == "gmail" || a.id == "gcal") && string.Equals(Path.GetFileNameWithoutExtension(f), a.nombre, StringComparison.OrdinalIgnoreCase)) Instaladas[a.id] = f; } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+    static bool HayApp(string id) { string p; if (Instaladas.ContainsKey(id)) return true; if (!Apps.TryGetValue(id, out p)) return false; uint n = 300; return AssocQueryString(0x1000, 4, p, null, new StringBuilder(300), ref n) == 0; }
+    static readonly Acc[] Base = { B("calc", "Calculadora", ""), B("captura", "Captura", "ms-screenclip:"), B("carpetas", "Archivos", "explorer.exe"), B("bloc", "Bloc de notas", "notepad.exe"), B("tareas", "Administrador de tareas", "taskmgr.exe"), B("ajustes", "Ajustes de Windows", "ms-settings:"),
+        B("gmail", "Gmail", "https://mail.google.com"), B("gcal", "Google Calendar", "https://calendar.google.com"), B("drive", "Google Drive", "https://drive.google.com"), B("github", "GitHub", "https://github.com"), B("claude", "Claude", "https://claude.ai"), B("whatsapp", "WhatsApp", "https://web.whatsapp.com"), B("youtube", "YouTube", "https://www.youtube.com"), B("ytmusic", "YouTube Music", "https://music.youtube.com"), B("spotify", "Spotify", "https://open.spotify.com") };
+    Accesos accesos = new Accesos(); bool dialogo;
+    void LeerAccesos() {
+        BuscarInstaladas(); string f = Path.Combine(datos, "accesos.json"); accesos = null;
+        try { if (File.Exists(f)) accesos = js.Deserialize<Accesos>(File.ReadAllText(f)); } catch (Exception x) { Registrar(x); }
+        if (accesos == null) { accesos = new Accesos(); accesos.activos.Add("calc"); accesos.activos.Add("captura"); }
+        AvisarAccesos();
+    }
+    void GuardarAccesos() { Escribir("accesos.json", Encoding.UTF8.GetBytes(js.Serialize(accesos))); AvisarAccesos(); }
+    void AvisarAccesos() {
+        List<Acc> t = new List<Acc>(Base); t.AddRange(accesos.propios); accesos.activos.RemoveAll(i => !t.Exists(a => a.id == i));
+        Mandar(new { op = "accesos", lista = t.ConvertAll(a => (object)new { id = a.id, nombre = a.nombre, icono = a.icono, dibujo = a.dibujo, app = HayApp(a.id), propio = a.propio, activo = accesos.activos.IndexOf(a.id) }) });
+    }
+    void AbrirAcceso(string i) {
+        Acc a = Array.Find(Base, x => x.id == i) ?? accesos.propios.Find(x => x.id == i); if (a == null || a.destino == "") return;
+        if (i == "captura") { porBorde = false; if (escondida) Visible = false; else Nivel(false); }
+        try { string lk; if (Instaladas.TryGetValue(i, out lk) && File.Exists(lk)) Abrir(lk); else Abrir(!Instaladas.ContainsKey(i) && HayApp(i) ? Apps[i] + (i == "spotify" ? ":" : "://") : a.destino); } catch (System.ComponentModel.Win32Exception x) { if (x.NativeErrorCode != 1223) { Registrar(x); MessageBox.Show(this, "No pude abrir " + a.nombre + ".\nPuede que se haya movido o desinstalado.", "Solapita"); } }
+    }
+    void AgregarWeb(string n, string u, string dib) {
+        Uri r; if (u != "" && !u.Contains("://")) u = "https://" + u;
+        if (!Uri.TryCreate(u, UriKind.Absolute, out r) || (r.Scheme != "https" && r.Scheme != "http") || r.Host == "") { Mandar(new { op = "accerror", texto = "Esa dirección no parece válida. Ejemplo: wikipedia.org" }); return; }
+        Sumar(n == "" ? r.Host.Replace("www.", "") : n, r.AbsoluteUri, "", dib); Mandar(new { op = "accok" });
+    }
+    void Sumar(string n, string d, string ic, string dib) { Acc a = new Acc { id = Guid.NewGuid().ToString("N"), nombre = n.Length > 40 ? n.Substring(0, 40) : n, destino = d, icono = ic, dibujo = dib, propio = true }; accesos.propios.Add(a); accesos.activos.Add(a.id); GuardarAccesos(); }
+    void AgregarPrograma() {
+        if (dialogo) return; dialogo = true;
+        try {
+            using (OpenFileDialog o = new OpenFileDialog { Title = "Elegí un programa o acceso directo", Filter = "Programas y accesos directos|*.exe;*.lnk;*.url", DereferenceLinks = false, InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms) }) {
+                if (o.ShowDialog(this) != DialogResult.OK) return;
+                string ic = "";
+                try { using (Icon i = Icon.ExtractAssociatedIcon(o.FileName)) using (Bitmap b = i.ToBitmap()) using (MemoryStream s = new MemoryStream()) { b.Save(s, System.Drawing.Imaging.ImageFormat.Png); ic = "data:image/png;base64," + Convert.ToBase64String(s.ToArray()); } } catch (Exception x) { Registrar(x); }
+                Sumar(Path.GetFileNameWithoutExtension(o.FileName), o.FileName, ic, "");
+            }
+        } finally { dialogo = false; }
+    }
+
+    // calendarios: las direcciones se guardan cifradas para este usuario de Windows
+    Cal Nuevo(string n) {
+        string c = Array.Find(Colores, x => !cals.Exists(y => y.color == x)) ?? Colores[cals.Count % Colores.Length];
+        Cal r = new Cal { id = ++ultimo, nombre = n, color = c }; cals.Add(r); return r;
+    }
+    void LeerCals() {
+        string f = Path.Combine(datos, "calendarios.dat"); string t = "";
+        try { if (File.Exists(f)) t = Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(f), null, DataProtectionScope.CurrentUser)); } catch (Exception x) { Registrar(x); }
+        if (t.StartsWith("[")) {
+            foreach (Dictionary<string, string> d in js.Deserialize<List<Dictionary<string, string>>>(t)) { Cal c = Nuevo(d["nombre"]); c.color = d["color"]; c.url = d["url"]; }
+        } else {
+            // primera vez, o archivo de la versión anterior (nombre: dirección)
+            Dictionary<string, string> d = t == "" ? new Dictionary<string, string>() : js.Deserialize<Dictionary<string, string>>(t);
+            foreach (KeyValuePair<string, string> v in d) Nuevo(v.Key).url = v.Value;
+        }
+        foreach (Cal c in cals) if (c.url != "") c.estado = "leyendo";
+    }
+    void EscribirCals() {
+        List<object> l = new List<object>(); foreach (Cal c in cals) l.Add(new { nombre = c.nombre, color = c.color, url = c.url });
+        Escribir("calendarios.dat", ProtectedData.Protect(Encoding.UTF8.GetBytes(js.Serialize(l)), null, DataProtectionScope.CurrentUser));
+        Mandar(new { op = "error", texto = "" }); Mandar(new { op = "guardado" }); AvisarCals();
+    }
+    void GuardarCal(int id, string nombre, string u) {
+        Uri r;
+        if (nombre == "") { Mandar(new { op = "error", texto = "Ponele un nombre al calendario." }); return; }
+        if (u != "" && !(Uri.TryCreate(u, UriKind.Absolute, out r) && r.Scheme == "https" && r.Host == "calendar.google.com" && r.AbsolutePath.StartsWith("/calendar/ical/"))) {
+            Mandar(new { op = "error", texto = "Esa no es una dirección iCal de Google. Empieza con https://calendar.google.com/calendar/ical/" }); return; }
+        Cal c = id == 0 ? Nuevo(nombre) : cals.Find(x => x.id == id); if (c == null) return;
+        c.nombre = nombre.Length > 40 ? nombre.Substring(0, 40) : nombre;
+        if (u != "") { c.url = u; c.texto = null; c.estado = "leyendo"; proxima = DateTime.Now; }
+        EscribirCals();
+    }
+    void BorrarCal(int id) { cals.RemoveAll(c => c.id == id); EscribirCals(); MandarAgenda(); }
+    void AvisarCals() {
+        List<object> l = new List<object>(); foreach (Cal c in cals) l.Add(new { id = c.id, nombre = c.nombre, color = c.color, estado = c.estado, tiene = c.url != "" });
+        Mandar(new { op = "cals", lista = l });
+    }
+    DateTime apuro;
+    async void Agenda() {
+        // después de crear un evento se mira cada minuto, durante cinco
+        proxima = DateTime.Now.AddMinutes(DateTime.Now < apuro ? 1 : 3); bool falla = false;
+        await Task.WhenAll(cals.FindAll(c => c.url != "").ConvertAll(async c => {
+            string u = c.url, antes = c.estado;
+            try {
+                string t = await http.GetStringAsync(u); if (c.url != u) return;
+                if (!t.StartsWith("BEGIN:VCALENDAR")) throw new Exception("respuesta inesperada");
+                c.texto = t; c.estado = "conectado";
+            } catch (Exception x) { if (c.url != u) return; falla = true; c.estado = c.texto == null ? "no se pudo leer" : "sin actualizar"; Registrar(new Exception("Calendario " + c.nombre + ": " + x.GetType().Name)); }
+        }));
+        if (falla) proxima = DateTime.Now.AddMinutes(1);
+        AvisarCals(); MandarAgenda();
+    }
+    void MandarAgenda() {
+        List<object> l = new List<object>(); foreach (Cal c in cals) if (c.texto != null) l.Add(new { color = c.color, texto = c.texto });
+        Mandar(new { op = "ics", datos = l, hora = DateTime.Now.ToString("HH:mm") });
+    }
+
+    // posición: detrás de las ventanas, visible en el escritorio, al frente por atajo o borde
+    void Pulso() {
+        DateTime a = DateTime.Now;
+        if (fin > 0 && DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() >= fin) { fin = 0; Terminar(); }
+        if (a >= proxima && lista && !Jugando) Agenda();
+        if (dialogo) return;
+        if (tira != null) Tirador();
+        if (general["juego"]) { MirarJuegos(); if (teclado != null && DateTime.UtcNow - ultimaTecla > TimeSpan.FromSeconds(60)) Soltar(); if (!chat && a >= proximoVistazo) { proximoVistazo = a.AddSeconds(2); Partida j = JuegoActivo(); if (j != null) actual = j; } }
+        // mientras se juega no se consulta nada: ni red, ni calendario, ni música
+        bool quieta = Jugando; int ritmo = quieta && !chat ? 500 : 150;
+        if (chat) Encima(); if (reloj.Interval != ritmo) reloj.Interval = ritmo;
+        if (lista && general["red"] && !quieta) Red();
+        if (lista && Visible && !quieta && general["musica"] && !mirando && DateTime.UtcNow >= proximaMusica) Musica();
+        if (fijada) { bool q = !PantallaCompleta() || chat || sostenida; if (arriba != q) Nivel(q); return; }
+        Point p = Cursor.Position; Rectangle s = Screen.PrimaryScreen.Bounds;
+        if (!arriba || !Visible) {
+            bool b = p.X >= s.Right - 1 && p.Y > s.Top + s.Height / 4 && p.Y < s.Bottom - s.Height / 4 && MouseButtons == MouseButtons.None;
+            // sobre la solapita manda el clic, no la espera
+            if (b && tira != null && tira.Visible && tira.Bounds.Contains(p)) b = false;
+            if (!b) enBorde = DateTime.MaxValue; else if (enBorde == DateTime.MaxValue) enBorde = a;
+            else if (a - enBorde > TimeSpan.FromMilliseconds(400)) { enBorde = DateTime.MaxValue; if (!PantallaCompleta()) Traer(false); }
+        } else if (porBorde && GetForegroundWindow() != Handle) {
+            Rectangle z = Rectangle.FromLTRB(Left - 10, s.Top, s.Right, s.Bottom);
+            if (z.Contains(p)) afuera = DateTime.MaxValue; else if (afuera == DateTime.MaxValue) afuera = a;
+            else if (a - afuera > TimeSpan.FromMilliseconds(500)) { porBorde = false; Acomodar(); }
+        }
+    }
+    void Ajustar(bool fija, bool esconde) {
+        fijada = fija; escondida = esconde; porBorde = false; enBorde = DateTime.MaxValue;
+        Escribir("ajustes.txt", Encoding.UTF8.GetBytes(fijada ? "fijada" : escondida ? "escondida" : "escritorio"));
+        enEscritorio.Checked = !escondida; AvisarAjustes(); HoraWindows();
+        if (escondida) { arriba = false; Visible = false; } else { if (tira != null) tira.Visible = false; Acomodar(); }
+    }
+    void AvisarAjustes() { Mandar(new { op = "ajustes", fijada = fijada, escondida = escondida }); }
+    void Acomodar() {
+        IntPtr f = GetForegroundWindow();
+        if (chat) { if (teclado != null && f != actual.ventana) Soltar(); if (!Visible) Visible = true; Nivel(true); return; } // el panel del juego queda hasta que se cierra
+        if (escondida && f != Handle) { arriba = false; Visible = false; return; }
+        if (!Visible) Visible = true;
+        Nivel(fijada ? !PantallaCompleta() : f == Handle || EsEscritorio(f));
+    }
+    void Terminar() {
+        if (general["temporizador"] && !PantallaCompleta()) {
+            // queda al frente hasta que se toque la barra o se cambie de ventana
+            if (!Visible) Visible = true;
+            porBorde = false; Nivel(true); Mandar(new { op = "fin" });
+        }
+        if (callada) return;
+        try { string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Media\Windows Notify Calendar.wav"); if (File.Exists(f)) { System.Media.SoundPlayer q = new System.Media.SoundPlayer(f); q.Play(); } } catch { }
+        bandeja.ShowBalloonTip(10000, "Terminó el temporizador", "Son las " + DateTime.Now.ToString("HH:mm") + ".", ToolTipIcon.None);
+    }
+    bool sostenida;
+    void Traer(bool foco) {
+        IntPtr f = GetForegroundWindow();
+        // sobre un juego se muestra sin sacarle el teclado, y se va con el mismo atajo
+        if (foco && PantallaCompleta()) {
+            if (sostenida) { sostenida = false; Acomodar(); return; }
+            sostenida = true; porBorde = false; if (chat) { chat = false; Soltar(); NoActivar(false); Mandar(new { op = "jcerrar" }); Ubicar(); Aclarar(); }
+            if (!Visible) Visible = true; Nivel(true); return;
+        }
+        if (foco && f == Handle) { porBorde = false; if (escondida) { arriba = false; Visible = false; } else Nivel(fijada); if (anterior != IntPtr.Zero) SetForegroundWindow(anterior); return; }
+        if (!Visible) Visible = true;
+        afuera = DateTime.MaxValue; porBorde = !foco; Nivel(true);
+        if (foco) { anterior = f; SetForegroundWindow(Handle); web.Focus(); Mandar(new { op = "foco" }); }
+    }
+    void AlCambiar(IntPtr h, uint ev, IntPtr w, int o, int c, uint t, uint ms) {
+        if (w != Handle) ultimaAdelante = w;
+        if (!Visible || bajando || dialogo) return;
+        if (w == Handle) { Nivel(true); if (chat && JuegoAqui) Devolver(); return; }
+        if (chat) { porBorde = false; Acomodar(); return; }
+        string k = Clase(w); if (k == "Shell_TrayWnd" || k == "XamlExplorerHostIslandWindow") return;
+        porBorde = false; sostenida = false; Acomodar();
+    }
+    void Nivel(bool sube) {
+        arriba = sube; const uint q = 0x13;
+        if (sube) SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, q);
+        else { bajando = true; SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, q); SetWindowPos(Handle, new IntPtr(1), 0, 0, 0, 0, q); bajando = false; }
+    }
+    static string Clase(IntPtr h) { StringBuilder b = new StringBuilder(80); GetClassName(h, b, 80); return b.ToString(); }
+    static bool EsEscritorio(IntPtr h) { string k = Clase(h); return k == "Progman" || k == "WorkerW"; }
+    bool PantallaCompleta() {
+        IntPtr h = GetForegroundWindow(); if (h == Handle || EsEscritorio(h) || IsZoomed(h)) return false;
+        Rect r; Rectangle s = Screen.PrimaryScreen.Bounds; return GetWindowRect(h, out r) && r.l <= s.Left && r.t <= s.Top && r.r >= s.Right && r.b >= s.Bottom;
+    }
+    protected override void WndProc(ref Message m) {
+        if (m.Msg == 0x21 && chat && actual.pid != 0 && !IsIconic(actual.ventana)) { m.Result = new IntPtr(3); return; } // el clic en el panel no activa la ventana
+        if (m.Msg == 0x312) { if ((int)m.WParam == 2 || (int)m.WParam == 3) AbrirJuego(); else Traer(true); } base.WndProc(ref m); }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);
+    [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] static extern int AssocQueryString(uint f, int s, string a, string e, StringBuilder o, ref uint n);
+    delegate void WinEvento(IntPtr h, uint ev, IntPtr w, int o, int c, uint t, uint ms);
+    struct Rect { public int l, t, r, b; }
+    struct Margenes { public int a, b, c, d; }
+    [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint a, uint b, IntPtr m, WinEvento f, uint p, uint t, uint fl);
+    [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr d, int x, int y, int w, int a, uint f);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Rect r);
+    [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder b, int n);
+    [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, uint m, uint k);
+    [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int n);
+    [DllImport("dwmapi.dll")] static extern int DwmExtendFrameIntoClientArea(IntPtr h, ref Margenes m);
+}
