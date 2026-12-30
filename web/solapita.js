@@ -102,7 +102,7 @@ function ir(d,t,f){const b=document.createElement('button');b.className='ic ir';
 function expande(){const sd=new Date(S),fm1=new Date(M.getFullYear(),M.getMonth()+1,1),s30=new Date(sd.getFullYear(),sd.getMonth(),sd.getDate()+2);E=reparte(new Date(Math.min(M,sd)),new Date(Math.max(fm1,s30)))}
 function reparte(a,z){const E={};
  const pone=(e,i,f,c)=>{if(e.component.getFirstPropertyValue('status')=='CANCELLED')return;const s=i.toJSDate(),t=f?f.toJSDate():s;if(s>=z||t<a)return;
-  for(let d=new Date(s.getFullYear(),s.getMonth(),s.getDate()),k=0;k<62&&(k==0||d<t);d.setDate(d.getDate()+1),k++)if(d>=a&&d<z)(E[d.toDateString()]=E[d.toDateString()]||[]).push({o:i.isDate||k?0:+s,h:i.isDate||k?'todo el día':dd(s.getHours())+':'+dd(s.getMinutes()),t:e.summary||'(sin título)',c:c.color,v:sala(e),m:lugar(e)})};
+  for(let d=new Date(s.getFullYear(),s.getMonth(),s.getDate()),k=0;k<62&&(k==0||d<t);d.setDate(d.getDate()+1),k++)if(d>=a&&d<z)(E[d.toDateString()]=E[d.toDateString()]||[]).push({o:i.isDate||k?0:+s,fin:+t,h:i.isDate||k?'todo el día':dd(s.getHours())+':'+dd(s.getMinutes()),t:e.summary||'(sin título)',c:c.color,v:sala(e),m:lugar(e)})};
  for(const c of K)for(const e of c.ev||[])try{if(!e.isRecurring()){pone(e,e.startDate,e.endDate,c);continue}
   const it=e.iterator();for(let n,k=0;k<20000&&(n=it.next());k++){if(n.toJSDate()>=z)break;const o=e.getOccurrenceDetails(n);pone(o.item,o.startDate,o.endDate,c)}
  }catch(x){console.warn('evento sin leer',x)}
@@ -119,16 +119,19 @@ function age(){expande();$('ag').className='v'+VA;$('vi2').innerHTML='<svg viewB
  const c=[...'LMMJVSD'].map(x=>{const e=document.createElement('small');e.textContent=x;return e}),dia=d=>{const b=document.createElement('button'),k=d.toDateString();b.textContent=d.getDate();b.className=(k==hoy?'hoy ':'')+(k==S?'sel ':'')+(E[k]?'ev':'')+'';b.onclick=()=>{S=k;age()};c.push(b)},gris=n=>{const x=document.createElement('i');x.textContent=new Date(M.getFullYear(),M.getMonth(),n).getDate();c.push(x)};
  {const u=new Date(M.getFullYear(),M.getMonth()+1,0).getDate();for(let i=(M.getDay()+6)%7;i--;)gris(-i);for(let n=1;n<=u;n++)dia(new Date(M.getFullYear(),M.getMonth(),n));for(let n=u+1;c.length<49;n++)gris(n)}
  $('d').replaceChildren(...c);if($('ev').dataset.d!=S){$('ev').dataset.d=S;$('ev').scrollTop=0}lista()}
-function fila(e){const d=document.createElement('div'),s=document.createElement('span');d.className='e';d.style.setProperty('--c',e.c);const t=document.createElement('time');t.textContent=e.h;s.textContent=e.t;d.append(t,s);if(e.v)d.append(ir('v','Entrar a la reunión',()=>manda({op:'reunion',url:e.v})));if(e.m)d.append(ir('m','Ver en el mapa: '+e.m,()=>manda({op:'mapa',q:e.m})));return d}
+function fila(e){const d=document.createElement('div'),s=document.createElement('span');d.className='e';d.dataset.o=e.o||'';d.dataset.f=e.fin||'';d.style.setProperty('--c',e.c);const t=document.createElement('time');t.textContent=e.h;s.textContent=e.t;d.append(t,s);if(e.v)d.append(ir('v','Entrar a la reunión',()=>manda({op:'reunion',url:e.v})));if(e.m)d.append(ir('m','Ver en el mapa: '+e.m,()=>manda({op:'mapa',q:e.m})));return d}
 // hoy muestra también mañana; otro día, solo ese
 let HC=null; // si hay calendarios cargados: null todavía no se sabe
+// el evento en curso se marca y queda a la vista; los que ya pasaron, más suaves
+function ahora(ver){const n=Date.now();let a=null,s=null;document.querySelectorAll('#ev .e').forEach(d=>{const o=+d.dataset.o,f=+d.dataset.f;if(!o)return;const v=o<=n&&n<f;d.classList.toggle('va',v);d.classList.toggle('fue',f<=n);if(v&&!a)a=d;if(o>n&&!s)s=d});if(!ver)return;const e=$('ev'),d=a||s;if(!d){if(S==hoy&&e.querySelector('.fue'))e.scrollTop=0;return}const y=d.offsetTop;if(S==hoy&&y+d.offsetHeight>e.clientHeight)e.scrollTop=y-(e.querySelector('h3')||{offsetHeight:0}).offsetHeight-2}
+setInterval(()=>ahora(false),30000);
 function lista(){$('nue').hidden=!K.length&&HC===false;if(!K.length&&HC!==false){const x=document.createElement('div');x.className='nada';x.textContent=HC===null?'':HC;return $('ev').replaceChildren(x)}
  if(!K.length){const d=document.createElement('div'),x=document.createElement('button');d.className='vacio inv';d.innerHTML='<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/></svg>';x.textContent='Conectar mis calendarios';x.onclick=()=>vista(true,2);d.append(x);return $('ev').replaceChildren(d)}
  const b=new Date(S),man=new Date();man.setDate(man.getDate()+1);const nom=d=>{const k=d.toDateString(),q=Math.round((d-new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()))/864e5);return k==hoy?'Hoy':k==man.toDateString()?'Mañana':VA=='hoy'?(q==-1?'Ayer':q>0?'En '+q+' días':'Hace '+-q+' días'):corta(d,d.getMonth()!=M.getMonth())};
  const r=[],tit=(t,x)=>{const h=document.createElement('h3');h.textContent=t;if(x){const s=document.createElement('span');s.textContent=x;h.append(s)}r.push(h)};
  for(let i=0;i<(S==hoy&&VA=='mes'?2:1);i++){const d=new Date(b.getFullYear(),b.getMonth(),b.getDate()+i),v=E[d.toDateString()]||[];if(v.length||S==hoy&&VA=='mes'){tit(nom(d),v.length?'':'sin eventos');v.forEach(e=>r.push(fila(e)))}
   else{tit(nom(d));const x=document.createElement('div');x.className='vacio';x.innerHTML='<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9.500 15h5"/></svg>';x.append('Sin eventos');r.push(x)}}
- $('ev').replaceChildren(...r)}
+ $('ev').replaceChildren(...r);const k=S+VA+r.length;ahora(lista.k!=k);lista.k=k}
 // evento nuevo en el día elegido: hoy, a la próxima hora en punto; otro día, a las 10
 function nuevo(){const d=new Date(S),a=new Date();d.setHours(S==hoy?a.getHours()+1:10,0,0,0);const f=x=>x.getFullYear()+dd(x.getMonth()+1)+dd(x.getDate())+'T'+dd(x.getHours())+'0000',z=new Date(+d+36e5);return f(d)+'/'+f(z)}
 $('nue').onclick=()=>manda({op:'evento',f:nuevo()});
