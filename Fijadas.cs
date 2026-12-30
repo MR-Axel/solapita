@@ -24,7 +24,7 @@ class Fijada : Form {
         string[] r = Recuerdo.Split(','); int o, a, x, y; if (r.Length == 4 && int.TryParse(r[0], out o) && int.TryParse(r[1], out a) && int.TryParse(r[2], out x) && int.TryParse(r[3], out y)) { opaca = Math.Max(20, Math.Min(100, o)) / 100.0; t = Medida(Math.Sqrt((double)a * i.Width / i.Height)); l = new Point(x, y); Rectangle v = SystemInformation.VirtualScreen; if (!v.Contains(new Point(x + 30, y + 30))) l = new Point(s.Left + (int)(24 * e), s.Top + (int)(24 * e)); }
         Opacity = opaca; Bounds = new Rectangle(new Point(l.X + n + Programa.Corrida, l.Y + n), t);
         afina.Tick += delegate { afina.Stop(); Preparar(); Invalidate(); }; Preparar(); Todas.Add(this);
-        FormClosed += delegate { Todas.Remove(this); afina.Dispose(); if (lista != null) lista.Dispose(); imagen.Dispose(); };
+        FormClosed += delegate { Todas.Remove(this); if (ficho != null) { ficho.Close(); ficho.Dispose(); } afina.Dispose(); if (lista != null) lista.Dispose(); imagen.Dispose(); };
     }
     Size Medida(double ancho) { Rectangle s = Screen.PrimaryScreen.Bounds; double p = (double)imagen.Height / imagen.Width, a = Math.Max(150 * e, Math.Min(ancho, s.Width * .95)); if (a * p > s.Height * .95) a = s.Height * .95 / p; if (a * p < 60 * e) a = 60 * e / p; return new Size((int)a, Math.Max(1, (int)(a * p))); }
     void Preparar() { Bitmap b = new Bitmap(ClientSize.Width, ClientSize.Height); using (Graphics g = Graphics.FromImage(b)) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.DrawImage(imagen, new Rectangle(Point.Empty, b.Size), Vista, GraphicsUnit.Pixel); } if (lista != null) lista.Dispose(); lista = b; }
@@ -35,6 +35,10 @@ class Fijada : Form {
     void Acercar(double z, Point p) { z = Math.Max(1, Math.Min(12, z)); if (z == zoom) return; double ix = origen.X + p.X / (double)Width * imagen.Width / zoom, iy = origen.Y + p.Y / (double)Height * imagen.Height / zoom; zoom = z; Ubicar(ix - p.X / (double)Width * imagen.Width / z, iy - p.Y / (double)Height * imagen.Height / z); }
     Rectangle Franja { get { return new Rectangle(0, 0, Width, (int)(36 * e)); } }
     Rectangle Cierra { get { int n = (int)(26 * e); return new Rectangle(Width - n - (int)(8 * e), (int)(8 * e), n, n); } }
+    Rectangle Baja { get { Rectangle c = Cierra; c.X -= c.Width + (int)(6 * e); return c; } }
+    Ficho ficho; Point? lugarFicho;
+    void Minimizar() { if (ficho != null) return; modo = 0; Capture = false; ficho = new Ficho("Imagen", Ficho.Dentro(lugarFicho ?? Location, new Size((int)(46 * e), (int)(46 * e))), delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); }); int n = Math.Min(imagen.Width, imagen.Height); Bitmap b = new Bitmap(64, 64); using (Graphics g = Graphics.FromImage(b)) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(imagen, new Rectangle(0, 0, 64, 64), new Rectangle((imagen.Width - n) / 2, (imagen.Height - n) / 2, n, n), GraphicsUnit.Pixel); } ficho.Poner(b); ficho.Show(); Hide(); }
+    void Volver() { if (ficho == null) return; lugarFicho = ficho.Location; ficho.Close(); ficho.Dispose(); ficho = null; dentro = false; Show(); Encima(); }
     Rectangle Esquina { get { int n = (int)(24 * e); return new Rectangle(Width - n, Height - n, n, n); } }
     Rectangle Barra { get { int a = Math.Min((int)(150 * e), Width - (int)(60 * e)); return new Rectangle((int)(12 * e), Height - (int)(32 * e), a, (int)(24 * e)); } }
     protected override void OnPaint(PaintEventArgs a) {
@@ -42,6 +46,7 @@ class Fijada : Form {
         if (!dentro && modo == 0) return; g.SmoothingMode = SmoothingMode.AntiAlias; Color v = Color.FromArgb(102, 194, 187);
         using (SolidBrush f = new SolidBrush(Color.FromArgb(205, 20, 25, 29))) using (Pen b = new Pen(Color.White, 1.8f * e) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
             Rectangle c = Cierra; g.FillEllipse(f, c); float m = 9 * e; g.DrawLine(b, c.Left + m, c.Top + m, c.Right - m, c.Bottom - m); g.DrawLine(b, c.Right - m, c.Top + m, c.Left + m, c.Bottom - m);
+            Rectangle w = Baja; g.FillEllipse(f, w); g.DrawLines(b, new[] { new PointF(w.Left + 8.5f * e, w.Top + 11 * e), new PointF(w.Left + 13 * e, w.Top + 15.5f * e), new PointF(w.Left + 17.5f * e, w.Top + 11 * e) });
             Rectangle r = Barra; using (GraphicsPath p = new GraphicsPath()) { int d = r.Height; p.AddArc(r.Left, r.Top, d, d, 90, 180); p.AddArc(r.Right - d, r.Top, d, d, 270, 180); p.CloseFigure(); g.FillPath(f, p); }
             float x0 = r.Left + 13 * e, x1 = r.Right - 13 * e, y = r.Top + r.Height / 2f, x = x0 + (x1 - x0) * (float)((opaca - .2) / .8);
             using (Pen q = new Pen(Color.FromArgb(120, 255, 255, 255), 3 * e)) g.DrawLine(q, x0, y, x1, y); using (Pen q = new Pen(v, 3 * e)) g.DrawLine(q, x0, y, x, y); using (SolidBrush q = new SolidBrush(v)) g.FillEllipse(q, x - 6 * e, y - 6 * e, 12 * e, 12 * e);
@@ -52,12 +57,12 @@ class Fijada : Form {
     void Aclarar(int x) { Rectangle r = Barra; double p = (x - r.Left - 13 * e) / (r.Width - 26 * e); opaca = .2 + .8 * Math.Max(0, Math.Min(1, p)); Opacity = opaca; Invalidate(); }
     void Tamano(double ancho, Point centro) { Size t = Medida(ancho); if (t == Size) return; double k = (double)t.Width / Width; Bounds = new Rectangle(new Point(Left + (int)(centro.X - centro.X * k), Top + (int)(centro.Y - centro.Y * k)), t); afina.Stop(); afina.Start(); }
     protected override void OnMouseDown(MouseEventArgs m) {
-        if (m.Button == MouseButtons.Middle || m.Button == MouseButtons.Left && Cierra.Contains(m.Location)) { Close(); return; } if (m.Button != MouseButtons.Left) return;
+        if (m.Button == MouseButtons.Middle || m.Button == MouseButtons.Left && Cierra.Contains(m.Location)) { Close(); return; } if (m.Button != MouseButtons.Left) return; if (Baja.Contains(m.Location)) { BeginInvoke((Action)Minimizar); return; }
         modo = Barra.Contains(m.Location) ? 3 : Esquina.Contains(m.Location) ? 2 : zoom > 1 && !Franja.Contains(m.Location) ? 4 : 1; origenAntes = origen; desde = Cursor.Position; antes = Bounds; Capture = true; if (modo == 3) Aclarar(m.X);
     }
     protected override void OnMouseMove(MouseEventArgs m) {
         if (!dentro) { dentro = true; Invalidate(); } Point p = Cursor.Position;
-        if (modo == 0) Cursor = Cierra.Contains(m.Location) || Barra.Contains(m.Location) ? Cursors.Hand : Esquina.Contains(m.Location) ? Cursors.SizeNWSE : zoom > 1 && !Franja.Contains(m.Location) ? Cursors.Hand : Cursors.SizeAll;
+        if (modo == 0) Cursor = Cierra.Contains(m.Location) || Baja.Contains(m.Location) || Barra.Contains(m.Location) ? Cursors.Hand : Esquina.Contains(m.Location) ? Cursors.SizeNWSE : zoom > 1 && !Franja.Contains(m.Location) ? Cursors.Hand : Cursors.SizeAll;
         else if (modo == 4) Ubicar(origenAntes.X - (p.X - desde.X) * imagen.Width / zoom / Width, origenAntes.Y - (p.Y - desde.Y) * imagen.Height / zoom / Height);
         else if (modo == 1) Location = new Point(antes.X + p.X - desde.X, antes.Y + p.Y - desde.Y); else if (modo == 2) Tamano(Math.Max(antes.Width + p.X - desde.X, (antes.Height + p.Y - desde.Y) * (double)imagen.Width / imagen.Height), Point.Empty); else Aclarar(m.X);
     }
@@ -65,7 +70,7 @@ class Fijada : Form {
     protected override void OnMouseDoubleClick(MouseEventArgs m) { if (Barra.Contains(m.Location) || Esquina.Contains(m.Location)) return; modo = 0; zoom = 1; Ubicar(0, 0); }
     protected override void OnMouseLeave(EventArgs a) { if (modo == 0) { dentro = false; Invalidate(); } }
     protected override void OnMouseWheel(MouseEventArgs m) { Acercar(zoom * (m.Delta > 0 ? 1.2 : 1 / 1.2) < 1.05 ? 1 : zoom * (m.Delta > 0 ? 1.2 : 1 / 1.2), m.Location); }
-    public void Encima() { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); }
+    public void Encima() { if (ficho != null) { ficho.Encima(); return; } SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); }
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x08000088; return c; } }
     protected override void OnHandleCreated(EventArgs a) { base.OnHandleCreated(a); int r = 2; DwmSetWindowAttribute(Handle, 33, ref r, 4); }
@@ -99,7 +104,7 @@ partial class Solapita {
     void FijarPagina() {
         if (direccion == "") return; if (Pagina.Abierta != null) { Pagina.Abierta.Ir(direccion); return; }
         if (Pagina.Guardar == null) { string f = Path.Combine(datos, "pagina.txt"); try { if (File.Exists(f)) Pagina.Recuerdo = File.ReadAllText(f); } catch (IOException x) { Registrar(x); } Pagina.Error = Registrar; Pagina.Guardar = t => { Pagina.Recuerdo = t; try { Escribir("pagina.txt", System.Text.Encoding.UTF8.GetBytes(t)); } catch (IOException x) { Registrar(x); } }; }
-        new Pagina(direccion, Path.Combine(datos, "pagina")).Show(); if (PantallaCompleta()) Pagina.Abierta.ConJuego(true);
+        Pagina.SinAnuncios = general["anuncios"]; new Pagina(direccion, Path.Combine(datos, "pagina")).Show(); if (PantallaCompleta()) Pagina.Abierta.ConJuego(true);
     }
     void Recibir(Image m) {
         using (Bitmap b = new Bitmap(m.Width, m.Height, System.Drawing.Imaging.PixelFormat.Format24bppRgb)) {

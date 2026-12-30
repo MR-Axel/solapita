@@ -25,11 +25,23 @@ class Pagina : Form {
         esquina.Cursor = Cursors.SizeNWSE; esquina.Paint += delegate(object o, PaintEventArgs a) { a.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using (Pen p = new Pen(Color.FromArgb(190, 255, 255, 255), 1.6f * e)) for (int k = 1; k < 3; k++) a.Graphics.DrawLine(p, esquina.Width - k * 5 * e, esquina.Height - 3 * e, esquina.Width - 3 * e, esquina.Height - k * 5 * e); };
         esquina.MouseDown += delegate { modo = 2; desde = Cursor.Position; antes = Bounds; esquina.Capture = true; }; esquina.MouseMove += Mueve; esquina.MouseUp += Suelta; Resize += delegate { Acomodar(); };
         // los controles aparecen al acercar el mouse arriba o a la esquina
-        mira.Tick += delegate { Point p = PointToClient(Cursor.Position); bool d = ClientRectangle.Contains(p), t = modo == 1 || modo == 3 || d && p.Y < (tira.Visible ? 44 : 26) * e, q = modo == 2 || d && p.X > Width - 40 * e && p.Y > Height - 40 * e; if (tira.Visible != t) { tira.Visible = t; punto.Visible = mucha && !t; } if (esquina.Visible != q) esquina.Visible = q; };
+        mira.Tick += delegate { if (!Visible) return; Point p = PointToClient(Cursor.Position); bool d = ClientRectangle.Contains(p), t = modo == 1 || modo == 3 || d && p.Y < (tira.Visible ? 44 : 26) * e, q = modo == 2 || d && p.X > Width - 40 * e && p.Y > Height - 40 * e; if (tira.Visible != t) { tira.Visible = t; punto.Visible = mucha && !t; } if (esquina.Visible != q) esquina.Visible = q; };
         Controls.Add(punto); punto.BringToFront(); punto.Visible = false; punto.Bounds = new Rectangle((int)(6 * e), (int)(6 * e), (int)(12 * e), (int)(12 * e)); punto.Paint += delegate(object o, PaintEventArgs a) { a.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using (SolidBrush q = new SolidBrush(Color.FromArgb(224, 170, 70))) a.Graphics.FillEllipse(q, 2 * e, 2 * e, 8 * e, 8 * e); };
         using (GraphicsPath gp = new GraphicsPath()) { gp.AddEllipse(0, 0, punto.Width, punto.Height); punto.Region = new Region(gp); } new ToolTip().SetToolTip(punto, "Esta página está usando mucha memoria para tu PC");
-        pesa.Tick += delegate { Pesar(); }; pesa.Start(); mira.Start(); Abierta = this; FormClosed += delegate { mira.Dispose(); pesa.Dispose(); if (Abierta == this) Abierta = null; web.Dispose(); }; Load += async delegate { try { await Iniciar(); } catch (Exception x) { if (Error != null) Error(x); Close(); } };
+        pesa.Tick += delegate { Pesar(); }; pesa.Start(); mira.Start(); Abierta = this; FormClosed += delegate { mira.Dispose(); pesa.Dispose(); if (ficho != null) { ficho.Close(); ficho.Dispose(); } if (icono != null) icono.Dispose(); if (Abierta == this) Abierta = null; web.Dispose(); }; Load += async delegate { try { await Iniciar(); } catch (Exception x) { if (Error != null) Error(x); Close(); } };
     }
+    // minimizada queda en pausa y con la página cargada: al volver está igual, en el mismo lugar y con el mismo zoom
+    Ficho ficho; Point? lugarFicho; public static bool SinAnuncios = true; Image icono;
+    public void Minimizar() {
+        if (ficho != null) return; tira.Visible = esquina.Visible = punto.Visible = false; modo = 0;
+        ficho = new Ficho(titulo == "" ? new Uri(destino).Host : titulo, Ficho.Dentro(lugarFicho ?? new Point(Left, Top), new Size((int)(46 * e), (int)(46 * e))), delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); });
+        if (icono != null) ficho.Poner(new Bitmap(icono)); ficho.Show(); web.Visible = false; Hide(); Pausar();
+    }
+    async void Pausar() { for (int i = 0; i < 3; i++) try { await Task.Delay(400 + 900 * i); if (ficho == null || !listo || IsDisposed || await web.CoreWebView2.TrySuspendAsync()) return; } catch (InvalidOperationException) { } catch (Exception x) { if (Error != null) Error(x); } }
+    public void Volver() { if (ficho == null) return; lugarFicho = ficho.Location; ficho.Close(); ficho.Dispose(); ficho = null; if (listo && web.CoreWebView2.IsSuspended) web.CoreWebView2.Resume(); web.Visible = true; Show(); SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); }
+    async void Icono() { try { using (Stream s = await web.CoreWebView2.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png)) { if (s == null || IsDisposed) return; using (MemoryStream m = new MemoryStream()) { await s.CopyToAsync(m); if (m.Length < 30) return; m.Position = 0; using (Image i = Image.FromStream(m)) icono = new Bitmap(i); } if (ficho != null) ficho.Poner(new Bitmap(icono)); } } catch (ArgumentException) { } catch (Exception x) { if (Error != null) Error(x); } }
+    // huecos que dejan los avisos que no se cargaron
+    const string Huecos = "(()=>{const c='ins.adsbygoogle,[id^=\"google_ads\"],[id^=\"div-gpt-ad\"],[id^=\"ad-slot\"],[class^=\"ad-slot\"],[class*=\" ad-slot\"],[id^=\"nitro\"],[class*=\"nitro-ad\"],[id^=\"nn_\"],[class*=\"advert-\"],[class~=\"advertisement\"],[class~=\"adthrive-ad\"],[id^=\"AdThrive\"],.adthrive,.mv-ad-box,.pgPrimis,[id^=\"primis\"],[id^=\"pg-ad\"],[class*=\"pgAd\"],[data-ad-slot],[data-google-query-id],[id^=\"taboola-\"],.OUTBRAIN,[aria-label=\"Advertisement\"]{display:none!important}';const p=()=>{if(document.getElementById('sl-ha')||!document.documentElement)return;const s=document.createElement('style');s.id='sl-ha';s.textContent=c;(document.head||document.documentElement).append(s)};p();addEventListener('DOMContentLoaded',p)})()";
     int Min { get { return (int)(220 * e); } }
     void Acomodar() { int a = (int)(32 * e), q = (int)(22 * e); tira.Bounds = new Rectangle(0, 0, ClientSize.Width, a); esquina.Bounds = new Rectangle(ClientSize.Width - q, ClientSize.Height - q, q, q); tira.Invalidate(); }
     async Task Iniciar() {
@@ -37,10 +49,10 @@ class Pagina : Form {
         if (IsDisposed) return; entorno = en; await web.EnsureCoreWebView2Async(en); CoreWebView2 c = web.CoreWebView2; CoreWebView2Settings s = c.Settings;
         s.AreDevToolsEnabled = false; s.AreHostObjectsAllowed = false; s.IsWebMessageEnabled = false; s.IsStatusBarEnabled = false; s.IsPasswordAutosaveEnabled = false; s.IsGeneralAutofillEnabled = false;
         // sin rastreadores ni avisos de terceros: una guía con publicidad usaba 1 GB
-        c.Profile.PreferredTrackingPreventionLevel = CoreWebView2TrackingPreventionLevel.Strict; c.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
-        c.FrameNavigationStarting += delegate(object o, CoreWebView2NavigationStartingEventArgs a) { if (!Recuadro(a.Uri, c.Source)) a.Cancel = true; };
+        c.Profile.PreferredTrackingPreventionLevel = SinAnuncios ? CoreWebView2TrackingPreventionLevel.Strict : CoreWebView2TrackingPreventionLevel.Balanced; if (SinAnuncios) await c.AddScriptToExecuteOnDocumentCreatedAsync("if(!/(^|\\.)youtube\\.com$/.test(location.hostname))" + Huecos); c.FaviconChanged += delegate { Icono(); }; c.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
+        c.FrameNavigationStarting += delegate(object o, CoreWebView2NavigationStartingEventArgs a) { if (SinAnuncios && !Recuadro(a.Uri, c.Source)) a.Cancel = true; };
         c.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Script); c.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Document);
-        c.WebResourceRequested += delegate(object o, CoreWebView2WebResourceRequestedEventArgs a) { if (Aviso(a.Request.Uri)) a.Response = en.CreateWebResourceResponse(null, 403, "No", ""); };
+        c.WebResourceRequested += delegate(object o, CoreWebView2WebResourceRequestedEventArgs a) { if (SinAnuncios && Aviso(a.Request.Uri)) a.Response = en.CreateWebResourceResponse(null, 403, "No", ""); };
         c.PermissionRequested += delegate(object o, CoreWebView2PermissionRequestedEventArgs a) { a.State = CoreWebView2PermissionState.Deny; };
         c.DownloadStarting += delegate(object o, CoreWebView2DownloadStartingEventArgs a) { a.Cancel = true; };
         c.NewWindowRequested += delegate(object o, CoreWebView2NewWindowRequestedEventArgs a) { a.Handled = true; if (a.IsUserInitiated && Sirve(a.Uri)) c.Navigate(a.Uri); };
@@ -64,29 +76,29 @@ class Pagina : Form {
     [DllImport("psapi.dll")] static extern bool GetProcessMemoryInfo(IntPtr h, out Gasto g, uint n);
     public static bool EsMucha(double mb, double total, double libre) { return mb > total * .06 || mb > total * .03 && libre < total * .12; }
     void Pesar() {
-        if (entorno == null) return; double t = 0;
+        if (entorno == null || !Visible) return; double t = 0;
         try { foreach (CoreWebView2ProcessInfo i in entorno.GetProcessInfos()) try { using (System.Diagnostics.Process p = System.Diagnostics.Process.GetProcessById((int)i.ProcessId)) { Gasto g; if (GetProcessMemoryInfo(p.Handle, out g, (uint)Marshal.SizeOf(typeof(Gasto)))) t += Math.Min((double)g.privada, (double)g.uso); } } catch (Exception) { } } catch (Exception) { return; }
         megas = t / 1048576; Mem m = new Mem(); m.largo = (uint)Marshal.SizeOf(typeof(Mem)); GlobalMemoryStatusEx(ref m); mucha = EsMucha(megas, m.total / 1048576.0, m.libre / 1048576.0); punto.Visible = mucha && !tira.Visible; tira.Invalidate();
     }
     string Peso { get { return megas < 1 ? "" : megas < 1000 ? Math.Round(megas / 10) * 10 + " MB" : (megas / 1024).ToString("0.0", CultureInfo.GetCultureInfo("es-AR")) + " GB"; } }
     public static bool Sirve(string t) { Uri u; return Uri.TryCreate(t, UriKind.Absolute, out u) && u.Scheme == "https" && u.Host.Contains(".") && string.IsNullOrEmpty(u.UserInfo); }
-    public void Ir(string u) { destino = u; if (listo) web.CoreWebView2.Navigate(u); }
+    public void Ir(string u) { Volver(); destino = u; if (listo) web.CoreWebView2.Navigate(u); }
     void Acercar(double z) { zoom = Math.Max(.25, Math.Min(4, z)); if (listo) web.ZoomFactor = zoom; tira.Invalidate(); Recordar(); }
     void Recordar() { if (Guardar != null) Guardar(string.Join(",", new[] { (int)Math.Round(opaca * 100), (int)Math.Round(zoom * 100), Left - Programa.Corrida, Top, Width, Height })); }
-    // de derecha a izquierda: cerrar, transparencia, acercar, alejar
-    int Zx(int n) { int d = Width; return n == 3 ? d - (int)(32 * e) : n == 2 ? d - (int)(122 * e) : n == 1 ? d - (int)(150 * e) : d - (int)(178 * e); }
+    // de derecha a izquierda: cerrar, minimizar, transparencia, acercar, alejar
+    int Zx(int n) { int d = Width; return d - (int)((n == 4 ? 32 : n == 3 ? 62 : n == 2 ? 150 : n == 1 ? 178 : 206) * e); }
     void Pintar(object o, PaintEventArgs a) {
         Graphics g = a.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; int h = tira.Height; float y = h / 2f; Color v = Color.FromArgb(102, 194, 187);
         using (Font f = new Font("Segoe UI", 9f)) TextRenderer.DrawText(g, titulo == "" ? new Uri(destino).Host : titulo, f, new Rectangle((int)(10 * e), 0, Math.Max(0, Zx(0) - (int)(72 * e)), h), Color.FromArgb(200, 208, 213), TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         using (Font f = new Font("Segoe UI", 8.5f)) TextRenderer.DrawText(g, Peso, f, new Rectangle(Zx(0) - (int)(62 * e), 0, (int)(58 * e), h), mucha ? Color.FromArgb(224, 170, 70) : Color.FromArgb(140, 152, 160), TextFormatFlags.VerticalCenter | TextFormatFlags.Right | TextFormatFlags.NoPrefix);
         using (Pen p = new Pen(Color.FromArgb(220, 228, 232), 1.7f * e) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
-            float m = Zx(0) + 14 * e, l = Zx(1) + 14 * e, c = Zx(3) + 15 * e, k = 4.5f * e; g.DrawLine(p, m - k, y, m + k, y); g.DrawLine(p, l - k, y, l + k, y); g.DrawLine(p, l, y - k, l, y + k); g.DrawLine(p, c - k, y - k, c + k, y + k); g.DrawLine(p, c + k, y - k, c - k, y + k);
+            float m = Zx(0) + 14 * e, l = Zx(1) + 14 * e, c = Zx(4) + 15 * e, k = 4.5f * e, n = Zx(3) + 15 * e; g.DrawLines(p, new[] { new PointF(n - k, y - 2 * e), new PointF(n, y + 2.5f * e), new PointF(n + k, y - 2 * e) }); g.DrawLine(p, m - k, y, m + k, y); g.DrawLine(p, l - k, y, l + k, y); g.DrawLine(p, l, y - k, l, y + k); g.DrawLine(p, c - k, y - k, c + k, y + k); g.DrawLine(p, c + k, y - k, c - k, y + k);
         }
         float x0 = Zx(2) + 12 * e, x1 = Zx(3) - 10 * e, x = x0 + (x1 - x0) * (float)((opaca - .2) / .8); using (Pen q = new Pen(Color.FromArgb(90, 255, 255, 255), 3 * e)) g.DrawLine(q, x0, y, x1, y); using (Pen q = new Pen(v, 3 * e)) g.DrawLine(q, x0, y, x, y); using (SolidBrush q = new SolidBrush(v)) g.FillEllipse(q, x - 5.5f * e, y - 5.5f * e, 11 * e, 11 * e);
     }
     void Aclarar(int x) { double a = Zx(2) + 12 * e, b = Zx(3) - 10 * e; opaca = .2 + .8 * Math.Max(0, Math.Min(1, (x - a) / (b - a))); Opacity = opaca; tira.Invalidate(); }
     void Baja(object o, MouseEventArgs m) {
-        if (m.Button != MouseButtons.Left) return; if (m.X >= Zx(3)) { Close(); return; }
+        if (m.Button != MouseButtons.Left) return; if (m.X >= Zx(4)) { Close(); return; } if (m.X >= Zx(3)) { BeginInvoke((Action)Minimizar); return; }
         if (m.X >= Zx(2)) { modo = 3; Aclarar(m.X); } else if (m.X >= Zx(1)) Acercar(zoom * 1.15); else if (m.X >= Zx(0)) Acercar(zoom / 1.15); else { modo = 1; desde = Cursor.Position; antes = Bounds; } tira.Capture = modo != 0;
     }
     void Mueve(object o, MouseEventArgs m) {
@@ -94,7 +106,7 @@ class Pagina : Form {
     }
     void Suelta(object o, MouseEventArgs m) { if (modo == 0) return; modo = 0; Rectangle s = SystemInformation.VirtualScreen; s.X += Programa.Corrida; Location = new Point(Math.Max(s.Left - Width + 80, Math.Min(Left, s.Right - 80)), Math.Max(s.Top, Math.Min(Top, s.Bottom - 40))); Recordar(); }
     // con un juego adelante no toma el teclado; en el escritorio se puede escribir normal
-    bool quieta; public void ConJuego(bool j) { if (j) SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); if (quieta == j) return; quieta = j; int x = GetWindowLong(Handle, -20); SetWindowLong(Handle, -20, j ? x | 0x08000000 : x & ~0x08000000); }
+    bool quieta; public void ConJuego(bool j) { if (ficho != null) { if (j) ficho.Encima(); return; } if (j) SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); if (quieta == j) return; quieta = j; int x = GetWindowLong(Handle, -20); SetWindowLong(Handle, -20, j ? x | 0x08000000 : x & ~0x08000000); }
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x88; return c; } }
     protected override void OnHandleCreated(EventArgs a) { base.OnHandleCreated(a); int r = 2; DwmSetWindowAttribute(Handle, 33, ref r, 4); }
