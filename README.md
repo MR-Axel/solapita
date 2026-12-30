@@ -12,9 +12,11 @@ Una barra lateral para Windows con agenda, notas, música y un chat con tu IA qu
 - **Reloj, cronómetro y temporizador.** Siguen corriendo con la barra escondida.
 - **Clima** de la ciudad que elijas, sin usar tu ubicación.
 - **Accesos** a programas y páginas, con un set de íconos.
-- **Notas y checks.**
+- **Notas y checks.** Las notas llevan color e ícono. Si un check dice "sábado" o "mañana 18:30", te avisa ese día.
+- **Aviso cinco minutos antes** de cada evento, con botón para entrar a la reunión.
 - **Varios Google Calendar juntos,** con botón para entrar a la reunión o ver la dirección en el mapa.
 - **Lo que suena,** con pausa, anterior y siguiente.
+- **Memoria en uso** de la PC.
 - **Estado de la red:** aprende cómo anda tu conexión y avisa cuando se aparta de eso.
 - **Modo juego:** captura y chat con tu IA, sin sacarle el foco al juego.
 
@@ -44,7 +46,7 @@ En Google Calendar, entrá a la configuración del calendario y copiá la **dire
 
 ![El panel de juego con una captura y la respuesta](docs/juego.webp)
 
-Se prende en Configuración, General. Usa [Claude Code](https://code.claude.com) o Antigravity si ya los tenés instalados y con la sesión iniciada: cada pregunta gasta de tu plan. Con Perplexity, abre su página y pega la captura.
+Se prende en Configuración, General. Usa [Claude Code](https://code.claude.com) o Antigravity si ya los tenés instalados y con la sesión iniciada: cada pregunta gasta de tu plan. Con Claude usa Haiku, y "Buscar a fondo" repite la pregunta con Sonnet. Con Perplexity, abre su página y pega la captura.
 
 - Cada juego tiene su ficha, de hasta 400 caracteres. La charla se borra al cerrar el juego.
 - Si la captura sale negra, poné el juego en ventana sin bordes.
@@ -56,6 +58,7 @@ Se prende en Configuración, General. Usa [Claude Code](https://code.claude.com)
 - **Google Calendar:** lee tus calendarios cada 3 minutos.
 - **Open-Meteo:** recibe la ciudad que elegís, cada 20 minutos. [Datos de Open-Meteo](https://open-meteo.com/), CC BY 4.0.
 - **1.1.1.1, 8.8.8.8 y Cloudflare:** mide la respuesta cada 10 segundos y la velocidad cada 6 horas. Esa medición puede bajar varios cientos de MB en una conexión rápida. Se apaga con "Mostrar la red".
+- **GitHub:** una vez por día se fija si hay una versión nueva. No se actualiza sola.
 - **Tu IA:** recibe la captura y la pregunta cuando apretás Enter.
 - "Ocultar la hora de Windows" viene prendido: cambia ese ajuste mientras la barra está en el escritorio y lo repone al cerrarla.
 

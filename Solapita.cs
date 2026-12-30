@@ -19,7 +19,7 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("Solapita")]
 [assembly: System.Reflection.AssemblyProduct("Solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -190,6 +190,8 @@ partial class Solapita : Form {
         LeerCals(); LeerClaras(); Aclarar();
         string mr = Path.Combine(datos, "red.json");
         try { if (File.Exists(mr)) memoria = js.Deserialize<Memoria>(File.ReadAllText(mr)) ?? new Memoria(); } catch (Exception x) { Registrar(x); }
+        // reiniciar el programa no adelanta la próxima medición de velocidad
+        proximaMedida = memoria.ultima > 0 ? new DateTime(memoria.ultima, DateTimeKind.Utc).AddHours(6) : memoria.baja.Count > 0 ? DateTime.UtcNow.AddHours(6) : DateTime.UtcNow;
         string y = Path.Combine(datos, "general.json");
         try { if (File.Exists(y)) foreach (KeyValuePair<string, bool> v in js.Deserialize<Dictionary<string, bool>>(File.ReadAllText(y))) if (general.ContainsKey(v.Key)) general[v.Key] = v.Value; } catch (Exception x) { Registrar(x); }
         string g = Path.Combine(datos, "reloj.json");
@@ -213,7 +215,7 @@ partial class Solapita : Form {
                 lista = true; sonaba = ""; string n = Path.Combine(datos, "notas.json");
                 Mandar(new { op = "notas", texto = File.Exists(n) ? File.ReadAllText(n) : "[]" });
                 string r = Path.Combine(datos, "reloj.json"); Mandar(new { op = "reloj", texto = File.Exists(r) ? File.ReadAllText(r) : "{}" });
-                AvisarGeneral(); LeerCiudad(); proximoClima = DateTime.MinValue; botonClima = -1; LeerAccesos(); string z = Path.Combine(datos, "buscador.json"); if (File.Exists(z)) Mandar(new { op = "pref", texto = File.ReadAllText(z) }); AvisarCals(); AvisarAjustes(); proxima = DateTime.Now; break;
+                AvisarGeneral(); AvisarVersion(""); LeerCiudad(); proximoClima = DateTime.MinValue; botonClima = -1; LeerAccesos(); string z = Path.Combine(datos, "buscador.json"); if (File.Exists(z)) Mandar(new { op = "pref", texto = File.ReadAllText(z) }); AvisarCals(); AvisarAjustes(); proxima = DateTime.Now; break;
             case "fijar": Ajustar(!fijada, false); break;
             case "esconder": Ajustar(false, true); break;
             case "notas": Escribir("notas.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
@@ -223,6 +225,8 @@ partial class Solapita : Form {
             case "pref": Escribir("buscador.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
             case "evento": if (System.Text.RegularExpressions.Regex.IsMatch(T(m, "f"), @"^\d{8}T\d{6}/\d{8}T\d{6}$")) { Abrir("https://calendar.google.com/calendar/render?action=TEMPLATE&dates=" + T(m, "f")); apuro = DateTime.Now.AddMinutes(6); proxima = DateTime.Now.AddMinutes(1); } break;
             case "musica": Mover(T(m, "m")); break;
+            case "avisa": Avisar(m); break;
+            case "verversion": Abrir("https://github.com/MR-Axel/solapita/releases/latest"); break;
             case "ciudad": BuscarCiudad(T(m, "q"), T(m, "zona")); break;
             case "ciudadok": ElegirCiudad(T(m, "nombre"), T(m, "lat"), T(m, "lon")); break;
             case "widgets": Abrir("ms-settings:taskbar"); break;
@@ -252,8 +256,8 @@ partial class Solapita : Form {
     void Registrar(Exception x) { try { File.AppendAllText(Path.Combine(datos, "errores.txt"), DateTime.Now.ToString("s") + " " + x.GetType().Name + ": " + x.Message + "\r\n"); } catch { } }
 
     // hora de Windows y red
-    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "solapa", false }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true } };
-    void AvisarGeneral() { Mandar(new { op = "gen", hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
+    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "solapa", false }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "reuniones", true } };
+    void AvisarGeneral() { Mandar(new { op = "gen", hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
     bool cerrando;
     void HoraWindows() { if (!callada) PonerHora(cerrando || escondida || !general["hora"]); }
     public static void PonerHora(bool ver) {
@@ -294,7 +298,7 @@ partial class Solapita : Form {
         Mandar(new { op = "red", estado = e2, baja = vb, sube = vu, ms = Actual(muestras), @base = memoria.ms.Count < 6 ? 0 : bl, ruido = Ruido(muestras), ruidoBase = br, perdida = Perdida(muestras), vd = ult, vu = memoria.sube.Count > 0 ? memoria.sube[memoria.sube.Count - 1] : 0, vb = memoria.baja.Count < 2 ? 0 : nb, enlace = enlace, probando = probando, cuando = memoria.cuando });
     }
     // lo que la barra aprendió de esta conexión
-    public class Memoria { public List<int> ms = new List<int>(); public List<int> ruido = new List<int>(); public List<double> baja = new List<double>(); public List<double> sube = new List<double>(); public double enlace; public string cuando = ""; }
+    public class Memoria { public List<int> ms = new List<int>(); public List<int> ruido = new List<int>(); public List<double> baja = new List<double>(); public List<double> sube = new List<double>(); public double enlace; public string cuando = ""; public long ultima; }
     Memoria memoria = new Memoria(); readonly List<int> muestras = new List<int>(); int limpias; double usoB, usoS, enlace; bool probando;
     readonly DateTime inicio = DateTime.UtcNow; DateTime proximaMedida;
     static int Mediana(List<int> l) { if (l.Count == 0) return 0; List<int> o = new List<int>(l); o.Sort(); return o[o.Count / 2]; }
@@ -323,7 +327,7 @@ partial class Solapita : Form {
         if (probando) return; probando = true;
         try {
             double b = await Task.Run(() => Caudal(false)); double s = b > 0 ? await Task.Run(() => Caudal(true)) : 0;
-            if (b > 0) { memoria.baja.Add(Math.Round(b, 1)); if (s > 0) memoria.sube.Add(Math.Round(s, 1)); while (memoria.baja.Count > 40) memoria.baja.RemoveAt(0); while (memoria.sube.Count > 40) memoria.sube.RemoveAt(0); memoria.cuando = DateTime.Now.ToString("d/M HH:mm"); GuardarRed(); }
+            if (b > 0) { memoria.baja.Add(Math.Round(b, 1)); if (s > 0) memoria.sube.Add(Math.Round(s, 1)); while (memoria.baja.Count > 40) memoria.baja.RemoveAt(0); while (memoria.sube.Count > 40) memoria.sube.RemoveAt(0); memoria.cuando = DateTime.Now.ToString("d/M HH:mm"); memoria.ultima = DateTime.UtcNow.Ticks; GuardarRed(); }
             // si salió baja, se repite en 10 minutos para confirmar
             double nb = Normal(memoria.baja); proximaMedida = DateTime.UtcNow.AddMinutes(b <= 0 ? 60 : memoria.baja.Count >= 3 && b < nb * .5 && ++repite < 2 ? 10 : 360); if (b >= nb * .5) repite = 0;
         } catch (Exception x) { Registrar(x); proximaMedida = DateTime.UtcNow.AddHours(1); } finally { probando = false; }
@@ -535,7 +539,7 @@ partial class Solapita : Form {
         bool quieta = Jugando; int ritmo = quieta && !chat ? 500 : 150;
         if (chat) Encima(); if (reloj.Interval != ritmo) reloj.Interval = ritmo;
         if (lista && general["red"] && !quieta) Red();
-        if (lista && Visible && !quieta) { if (general["clima"] && ciudad != null && !mirandoClima && DateTime.UtcNow >= proximoClima) Clima(); if (DateTime.UtcNow >= proximoBoton) BotonClima(); }
+        if (lista && Visible && !quieta) { if (general["clima"] && ciudad != null && !mirandoClima && DateTime.UtcNow >= proximoClima) Clima(); if (DateTime.UtcNow >= proximoBoton) BotonClima(); if (general["ram"] && DateTime.UtcNow >= proximaRam) Ram(); if (DateTime.UtcNow >= proximaVersion) BuscarVersion(); }
         if (lista && Visible && !quieta && general["musica"] && !mirando && DateTime.UtcNow >= proximaMusica) Musica();
         if (fijada) { bool q = !PantallaCompleta() || chat || sostenida; if (arriba != q) Nivel(q); return; }
         Point p = Cursor.Position; Rectangle s = Screen.PrimaryScreen.Bounds;
