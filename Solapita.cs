@@ -393,8 +393,9 @@ partial class Solapita : Form {
             Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackInfo k = s.GetPlaybackInfo(); bool suena = k.PlaybackStatus == Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
             string cancion = s.SourceAppUserModelId + "|" + p.Title + "|" + p.Artist;
             if (cancion != tapaDe) { tapa = ""; try { tapa = p.Thumbnail == null ? "" : await Tapa(p.Thumbnail); } catch (Exception) { } if (tapa != "") tapaDe = cancion; }
-            string e2 = cancion + suena + k.Controls.IsNextEnabled + k.Controls.IsPreviousEnabled + tapa.Length;
-            if (e2 != sonaba) { sonaba = e2; Mandar(new { op = "musica", titulo = p.Title, artista = p.Artist, suena = suena, sig = k.Controls.IsNextEnabled, ant = k.Controls.IsPreviousEnabled, tapa = tapa }); }
+            Windows.Media.Control.GlobalSystemMediaTransportControlsSessionTimelineProperties li = s.GetTimelineProperties(); double dura = (li.EndTime - li.StartTime).TotalSeconds, pos = (li.Position - li.StartTime).TotalSeconds; long cuando = li.LastUpdatedTime.Year < 2000 ? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() : li.LastUpdatedTime.ToUnixTimeMilliseconds();
+            string e2 = li.LastUpdatedTime.Ticks + "|" + (int)dura + cancion + suena + k.Controls.IsNextEnabled + k.Controls.IsPreviousEnabled + tapa.Length;
+            if (e2 != sonaba) { sonaba = e2; Mandar(new { op = "musica", titulo = p.Title, artista = p.Artist, suena = suena, sig = k.Controls.IsNextEnabled, ant = k.Controls.IsPreviousEnabled, tapa = tapa, dura = dura, pos = pos, cuando = cuando }); }
         } catch (Exception x) { medios = null; proximaMusica = DateTime.UtcNow.AddSeconds(30); Registrar(x); } finally { mirando = false; }
     }
     static async Task<string> Tapa(Windows.Storage.Streams.IRandomAccessStreamReference r) {
