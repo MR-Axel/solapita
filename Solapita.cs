@@ -223,7 +223,7 @@ partial class Solapita : Form {
             case "pref": Escribir("buscador.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
             case "evento": if (System.Text.RegularExpressions.Regex.IsMatch(T(m, "f"), @"^\d{8}T\d{6}/\d{8}T\d{6}$")) { Abrir("https://calendar.google.com/calendar/render?action=TEMPLATE&dates=" + T(m, "f")); apuro = DateTime.Now.AddMinutes(6); proxima = DateTime.Now.AddMinutes(1); } break;
             case "musica": Mover(T(m, "m")); break;
-            case "ciudad": BuscarCiudad(T(m, "q")); break;
+            case "ciudad": BuscarCiudad(T(m, "q"), T(m, "zona")); break;
             case "ciudadok": ElegirCiudad(T(m, "nombre"), T(m, "lat"), T(m, "lon")); break;
             case "widgets": Abrir("ms-settings:taskbar"); break;
             case "pronostico": if (ciudad != null) Abrir("https://www.google.com/search?q=" + Uri.EscapeDataString("clima " + ciudad.nombre)); break;

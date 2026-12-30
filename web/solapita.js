@@ -185,7 +185,7 @@ function clima(m){if(m)KM=m;const b=$('cl');b.hidden=!VC;if(!VC)return;if(!CI||!
  const [n,d]=cielo(KM.cod,KM.dia),x=(t,c)=>{const s=document.createElement('span');s.textContent=t;if(c)s.className=c;return s};b.className='';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';b.append(x(KM.t+'°','gr'),x('↓ '+KM.min+'°   ↑ '+KM.max+'°'));b.title=n+' en '+KM.ciudad+'. Sensación '+KM.st+'°'+(KM.lluvia>=0?'. Lluvia '+KM.lluvia+' %':'');b.setAttribute('aria-label',KM.t+' grados. '+b.title+'. Mínima '+KM.min+', máxima '+KM.max)}
 $('cl').onclick=()=>{if(CI)manda({op:'pronostico'});else{vista(true,3);pideCiudad(true)}};
 function pideCiudad(v){$('kf').hidden=!v;$('kl').replaceChildren();if(v){$('kq').value='';$('kq').focus()}}
-$('kb').onclick=()=>pideCiudad($('kf').hidden);$('kf').onsubmit=e=>{e.preventDefault();const q=$('kq').value.trim();if(q.length>1){$('kl').textContent='Buscando…';manda({op:'ciudad',q:q})}};
+$('kb').onclick=()=>pideCiudad($('kf').hidden);$('kf').onsubmit=e=>{e.preventDefault();const q=$('kq').value.trim();if(q.length>1){$('kl').textContent='Buscando…';manda({op:'ciudad',q:q,zona:Intl.DateTimeFormat().resolvedOptions().timeZone||''})}};
 function ciudades(m){if(m.error){$('kl').textContent=m.error;return}$('kl').replaceChildren(...m.lista.map(c=>{const b=document.createElement('button'),s=document.createElement('small');b.type='button';b.textContent=c.nombre;s.textContent=c.donde;b.append(s);b.onclick=()=>{manda({op:'ciudadok',nombre:c.nombre,lat:c.lat,lon:c.lon});pideCiudad(false)};return b}))}
 $('kw').onclick=e=>{e.preventDefault();manda({op:'widgets'})};
 // calculadora

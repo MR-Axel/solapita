@@ -6,6 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Net.Http;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 
@@ -25,12 +26,28 @@ partial class Solapita {
             Mandar(new { op = "clima", ciudad = c.nombre, t = Math.Round(N(a, "temperature_2m")), st = Math.Round(N(a, "apparent_temperature")), cod = (int)N(a, "weather_code"), dia = N(a, "is_day") == 1, min = Math.Round(N(d, "temperature_2m_min")), max = Math.Round(N(d, "temperature_2m_max")), lluvia = double.IsNaN(ll) ? -1 : (int)ll });
         } catch (Exception x) { proximoClima = DateTime.UtcNow.AddMinutes(2); if (!(x is HttpRequestException || x is TaskCanceledException)) Registrar(x); } finally { mirandoClima = false; }
     }
-    async void BuscarCiudad(string q) {
-        q = q.Trim(); if (q.Length < 2) return; List<object> l = new List<object>(); string error = "";
+    static string Llano(string t) { StringBuilder b = new StringBuilder(); foreach (char c in t.ToLowerInvariant().Normalize(NormalizationForm.FormD)) if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) b.Append(char.IsLetterOrDigit(c) ? c : ' '); return b.ToString(); }
+    async Task<IList> Lugares(string nombre) {
+        object o; Dictionary<string, object> r = js.Deserialize<Dictionary<string, object>>(await http.GetStringAsync("https://geocoding-api.open-meteo.com/v1/search?count=50&language=es&name=" + Uri.EscapeDataString(nombre)));
+        return r.TryGetValue("results", out o) ? (IList)o : new object[0];
+    }
+    // entiende "barrio, ciudad" con o sin coma: el servicio busca un solo nombre y el resto sirve para ordenar
+    async void BuscarCiudad(string q, string zona) {
+        q = q.Trim(); if (q.Length < 2) return; if (q.Length > 80) q = q.Substring(0, 80); List<object> l = new List<object>(); string error = "";
         try {
-            Dictionary<string, object> r = js.Deserialize<Dictionary<string, object>>(await http.GetStringAsync("https://geocoding-api.open-meteo.com/v1/search?count=6&language=es&name=" + Uri.EscapeDataString(q))); object o;
-            if (r.TryGetValue("results", out o)) foreach (object x in (IList)o) { Dictionary<string, object> d = (Dictionary<string, object>)x; l.Add(new { nombre = T(d, "name"), donde = (T(d, "admin1") == "" ? "" : T(d, "admin1") + ", ") + T(d, "country"), lat = Punto(N(d, "latitude")), lon = Punto(N(d, "longitude")) }); }
-            if (l.Count == 0) error = "No encontré esa ciudad.";
+            string nombre = q, resto = ""; int coma = q.IndexOf(','); if (coma > 0) { nombre = q.Substring(0, coma).Trim(); resto = q.Substring(coma + 1); }
+            IList r = await Lugares(nombre);
+            for (int k = 0; k < 5 && r.Count == 0 && nombre.IndexOf(' ') > 0; k++) { int e = nombre.LastIndexOf(' '); resto = nombre.Substring(e) + " " + resto; nombre = nombre.Substring(0, e).Trim(); r = await Lugares(nombre); }
+            zona = zona.Substring(zona.LastIndexOf('/') + 1); // Buenos_Aires figura con dos nombres según el sistema
+            string[] pide = Regex.Replace(Llano(resto), @"\bcaba\b", "autonoma buenos aires").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries); List<KeyValuePair<double, Dictionary<string, object>>> orden = new List<KeyValuePair<double, Dictionary<string, object>>>();
+            for (int n = 0; n < r.Count; n++) {
+                Dictionary<string, object> d = (Dictionary<string, object>)r[n]; string donde = " " + Llano(T(d, "admin1") + " " + T(d, "admin2") + " " + T(d, "admin3") + " " + T(d, "country")) + " "; double p = -n / 100.0;
+                foreach (string w in pide) if (donde.Contains(" " + w)) p += 10; if (zona != "" && T(d, "timezone").EndsWith(zona)) p += 5; if (Llano(T(d, "name")).Trim() == Llano(nombre).Trim()) p += 1;
+                orden.Add(new KeyValuePair<double, Dictionary<string, object>>(p, d));
+            }
+            orden.Sort((a, b) => b.Key.CompareTo(a.Key));
+            foreach (KeyValuePair<double, Dictionary<string, object>> x in orden) { if (l.Count == 6) break; Dictionary<string, object> d = x.Value; l.Add(new { nombre = T(d, "name"), donde = (T(d, "admin1") == "" ? "" : T(d, "admin1") + ", ") + T(d, "country"), lat = Punto(N(d, "latitude")), lon = Punto(N(d, "longitude")) }); }
+            if (l.Count == 0) error = "No encontré ese lugar. Probá con la ciudad más cercana.";
         } catch (Exception x) { error = "No pude buscar. Revisá la conexión."; if (!(x is HttpRequestException || x is TaskCanceledException)) Registrar(x); }
         Mandar(new { op = "ciudades", lista = l, error = error });
     }
