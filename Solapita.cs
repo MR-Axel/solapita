@@ -19,7 +19,7 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("Solapita")]
 [assembly: System.Reflection.AssemblyProduct("Solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.6.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.7.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -152,7 +152,7 @@ partial class Solapita : Form {
         reloj.Tick += delegate { Pulso(); };
         SystemEvents.DisplaySettingsChanged += Pantalla; SystemEvents.UserPreferenceChanged += Tema;
         Load += async delegate { try { await Iniciar(); } catch (Exception x) { Registrar(x); MessageBox.Show("Solapita no pudo arrancar:\n" + x.Message, "Solapita"); Close(); } };
-        FormClosed += delegate { reloj.Stop(); cerrando = true; HoraWindows(); UnhookWinEvent(gancho); UnregisterHotKey(Handle, 1); UnregisterHotKey(Handle, 2); UnregisterHotKey(Handle, 3); UnregisterHotKey(Handle, 4); Soltar(); Cortar(); bandeja.Visible = false; bandeja.Dispose(); SystemEvents.DisplaySettingsChanged -= Pantalla; SystemEvents.UserPreferenceChanged -= Tema; };
+        FormClosed += delegate { reloj.Stop(); cerrando = true; HoraWindows(); UnhookWinEvent(gancho); UnregisterHotKey(Handle, 1); UnregisterHotKey(Handle, 2); UnregisterHotKey(Handle, 3); UnregisterHotKey(Handle, 4); UnregisterHotKey(Handle, 5); UnregisterHotKey(Handle, 6); Soltar(); Cortar(); bandeja.Visible = false; bandeja.Dispose(); SystemEvents.DisplaySettingsChanged -= Pantalla; SystemEvents.UserPreferenceChanged -= Tema; };
     }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x80; return c; } }
     protected override bool ShowWithoutActivation { get { return true; } }
@@ -161,7 +161,7 @@ partial class Solapita : Form {
         int r = 2; DwmSetWindowAttribute(Handle, 33, ref r, 4);
         Marco();
         Margenes g = new Margenes { a = 1, b = 1, c = 1, d = 1 }; DwmExtendFrameIntoClientArea(Handle, ref g);
-        if (!callada) RegisterHotKey(Handle, 4, 0x4007, (uint)Keys.B);
+        if (!callada) { RegisterHotKey(Handle, 4, 0x4007, (uint)Keys.B); RegisterHotKey(Handle, 6, 0x4007, (uint)Keys.S); if (!RegisterHotKey(Handle, 5, 0x4003, (uint)Keys.S)) Registrar(new Exception("Ctrl+Alt+S ya lo usa otro programa")); }
         if (!RegisterHotKey(Handle, 1, 0x4003, (uint)Keys.B)) Registrar(new Exception("Ctrl+Alt+B ya lo usa otro programa"));
     }
     void Marco() { int o = Oscuro() ? 1 : 0; DwmSetWindowAttribute(Handle, 20, ref o, 4); }
@@ -627,7 +627,7 @@ partial class Solapita : Form {
     protected override void WndProc(ref Message m) {
         if (m.Msg == 0x21 && chat && actual.pid != 0 && !IsIconic(actual.ventana)) { m.Result = new IntPtr(3); return; } // el clic en el panel no activa la ventana
         if (m.Msg == 0x31D) Copiaron();
-        if (m.Msg == 0x312) { if ((int)m.WParam == 2 || (int)m.WParam == 3) AbrirJuego(); else Traer(true); } base.WndProc(ref m); }
+        if (m.Msg == 0x312) { if ((int)m.WParam >= 5) Recortar(); else if ((int)m.WParam == 2 || (int)m.WParam == 3) AbrirJuego(); else Traer(true); } base.WndProc(ref m); }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);
     [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] static extern int AssocQueryString(uint f, int s, string a, string e, StringBuilder o, ref uint n);

@@ -36,9 +36,10 @@ Se instala solo para tu usuario, sin permisos de administrador, y arranca con Wi
 | Atajo | Qué hace |
 |---|---|
 | `Ctrl+Alt+B` | Trae la barra al frente |
+| `Ctrl+Alt+S` | Recorta la pantalla sin salir del juego: fijar, copiar o preguntarle a la IA |
 | `Ctrl+Alt+J` | En un juego: saca una captura y abre el chat |
 
-Los dos andan también con Shift apretado.
+Todos andan también con Shift apretado.
 
 ## Conectar un calendario
 

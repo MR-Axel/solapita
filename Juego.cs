@@ -104,6 +104,11 @@ partial class Solapita {
     void AbrirJuego() {
         IntPtr f = GetForegroundWindow(); if (chat && f == Handle && JuegoAqui) Devolver(); // el atajo nunca cierra el panel
         Partida j = JuegoActivo(); if (j != null) { bool otra = j != actual; if (otra) Cortar(); actual = j; if (ia == null) Capturar(); }
+        AbrirChat(j);
+    }
+    void AbrirChat() { AbrirChat(actual.pid != 0 ? actual : null); }
+    void AbrirChat(Partida j) {
+        IntPtr f = GetForegroundWindow();
         if (!chat) { anterior = f; chat = true; porBorde = false; sostenida = false; Panel(122); Aclarar(); }
         NoActivar(j != null); if (!Visible) Visible = true; Nivel(true); MandarJuego(); Esperar();
     }

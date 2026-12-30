@@ -125,6 +125,6 @@ partial class Solapita {
     }
     void ConFija(string id, bool cierra) { int n; if (!int.TryParse(id, out n)) return; IFija f = Fijas.Todas.Find(x => x.Id == n); if (f == null) return; if (cierra) f.Cerrar(); else f.Abrir(); }
     // un juego que vuelve adelante no las tapa
-    void RepasarFijas() { if (Fijada.Todas.Count == 0 && Pagina.Todas.Count == 0 || DateTime.UtcNow < repasoFijas) return; repasoFijas = DateTime.UtcNow.AddMilliseconds(500); bool j = PantallaCompleta(); foreach (Pagina p in Pagina.Todas) p.ConJuego(j); if (j) foreach (Fijada f in Fijada.Todas) f.Encima(); }
+    void RepasarFijas() { if (Fijada.Todas.Count == 0 && Pagina.Todas.Count == 0 && Recorte.Abierto == null || DateTime.UtcNow < repasoFijas) return; repasoFijas = DateTime.UtcNow.AddMilliseconds(500); bool j = PantallaCompleta(); foreach (Pagina p in Pagina.Todas) p.ConJuego(j); if (j && Recorte.Abierto != null) { Recorte.Abierto.Encima(); return; } if (j) foreach (Fijada f in Fijada.Todas) f.Encima(); }
     [DllImport("user32.dll")] static extern bool AddClipboardFormatListener(IntPtr h);
 }
