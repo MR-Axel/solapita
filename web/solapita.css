@@ -93,3 +93,12 @@ h2{display:flex;justify-content:space-between;align-items:center;font-size:12.5p
 #gj{padding:0;color:inherit;font-size:inherit}#gj #gi{font-size:12.5px;color:var(--s)}#gj #ga{background:var(--b);color:var(--t);margin:0;padding:8px 13px;font-size:13.5px;box-shadow:none;white-space:nowrap}
 .gd{margin-top:20px;font-size:13.5px}.gd summary{padding:13px 0;cursor:pointer;color:var(--s)}.gd ul{padding:0 0 12px;margin:0;list-style:none;color:var(--s)}.gd li{padding:5px 0}.gd b{color:var(--t);font-weight:500}
 @media(prefers-color-scheme:light){.gb{box-shadow:0 1px 2px #1a2a3517}#gj #ga{background:#e6ecef}}
+/* las otras pestañas, con los mismos bloques */
+.gn{font-size:12.5px;color:var(--s);padding:10px 10px 0}.gs{margin-top:12px}
+.gb .pr,#as .gb .pr{border-radius:0;padding:0;min-height:48px;gap:0}.gb .pr:hover{background:none}.gb .pr+.pr{border-top:1px solid var(--b)}.gb .pr label{padding:10px 10px 10px 0}#as .pr>button{padding:7px}#as .pr>button+input{margin-left:8px}.pal:disabled{opacity:.45;cursor:default}
+.gb .mas{padding:14px 0;border-radius:0}.gb .mas:hover{background:none;text-decoration:underline;text-underline-offset:3px}.gb>*:first-child:empty+*{border-top:0}#as2:empty{display:none}.gb .er:empty{display:none}.gb .er{border:0;padding:0 0 14px}
+.gb #fw{padding:14px 0}.gb #fw input,.gb .c input,.gb #fw button:not(#wi button),.gb .c form button{background:var(--f)}.gb #fw #wi .on{background:var(--f)}
+#cs .c+.c{border-top:1px solid var(--b)}#cs .c>button{padding:14px 0;border-radius:0}#cs .c>button:hover{background:none}#cs .c form{padding:0 0 14px 20px}#cs:empty{display:none}#cb #cr{color:var(--s);padding:13px 0}
+.gd #ggl{background:var(--b);padding:9px 14px;margin:2px 0 14px;font-size:13.5px}.gd ul+button{border-top:0}
+@media(prefers-color-scheme:light){.gd #ggl{background:#e6ecef}}
+.gb .pr .pal{height:22px}#bs .pr label{padding-right:0}

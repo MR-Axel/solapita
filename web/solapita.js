@@ -8,7 +8,7 @@ let PB={activos:['google','perplexity'],actual:'google'};
 function buscadores(p){if(p&&Array.isArray(p.activos)){const a=p.activos.filter(k=>BU[k]);if(a.length)PB={activos:a,actual:a.includes(p.actual)?p.actual:a[0]}}
  const b=BU[PB.actual],n=PB.activos.length;$('mb').innerHTML=b[1];$('mb').disabled=n<2;$('mb').title=n<2?b[0]:'Buscador: '+b[0]+'. Tocá para cambiar';$('mb').setAttribute('aria-label',$('mb').title);$('q').placeholder='Buscar en '+b[0];$('mm').hidden=true;
  $('mm').replaceChildren(...PB.activos.map(k=>{const x=document.createElement('button');x.innerHTML=BU[k][1];x.append(BU[k][0]);x.classList.toggle('on',k==PB.actual);x.onclick=()=>motor(k);return x}));
- $('bs').replaceChildren(...Object.keys(BU).map(k=>{const d=document.createElement('div'),l=document.createElement('label'),s=document.createElement('span'),c=document.createElement('input');d.className='pr';l.innerHTML=BU[k][1];s.textContent=BU[k][0];c.type='checkbox';c.checked=PB.activos.includes(k);c.disabled=c.checked&&n==1;c.onchange=()=>{PB.activos=c.checked?[...PB.activos,k]:PB.activos.filter(x=>x!=k);prefs()};l.append(s,c);d.append(l);return d}))}
+ $('bs').replaceChildren(...Object.keys(BU).map(k=>{const d=document.createElement('div'),l=document.createElement('label'),s=document.createElement('span'),c=document.createElement('input');d.className='pr';l.innerHTML=BU[k][1];s.textContent=BU[k][0];c.type='checkbox';c.className='pal';c.checked=PB.activos.includes(k);c.disabled=c.checked&&n==1;c.onchange=()=>{PB.activos=c.checked?[...PB.activos,k]:PB.activos.filter(x=>x!=k);prefs()};l.append(s,c);d.append(l);return d}))}
 const prefs=()=>{buscadores(PB);manda({op:'pref',texto:JSON.stringify(PB)})};
 function motor(k){PB.actual=k;prefs();$('q').focus()}
 $('mb').onclick=e=>{e.stopPropagation();const a=PB.activos;if(a.length==2)motor(a[(a.indexOf(PB.actual)+1)%2]);else $('mm').hidden=!$('mm').hidden};
@@ -81,7 +81,7 @@ const vista=(c,n)=>{$('vp').hidden=c;$('vc').hidden=!c;$('ae').textContent=$('ce
 hijos('pe',pest);$('cf').onclick=()=>vista(true);$('vol').onclick=()=>vista(false);$('ggl').onclick=()=>manda({op:'google'});
 let CL=[],F=null; // F: formulario abierto; id 0 es uno nuevo
 function abre(c){F=F&&F.id==c.id?null:{id:c.id,nombre:c.nombre,url:'',seg:0};$('ce').textContent='';cals(CL);const i=$('cs').querySelector(c.id?'[name=url]':'[name=nombre]');if(i)i.focus()}
-function cals(l){CL=l;const fo=document.activeElement&&document.activeElement.name;
+function cals(l){CL=l;sinc();const fo=document.activeElement&&document.activeElement.name;
  $('cs').replaceChildren(...l.concat(F&&F.id==0?[{id:0,nombre:'',color:'#98a4ac',estado:''}]:[]).map(c=>{const d=document.createElement('div');d.className='c';d.style.setProperty('--c',c.color);
   if(c.id){const a=document.createElement('button'),m=document.createElement('em');m.textContent=c.estado;if(c.estado=='conectado')m.className='bien';a.append(c.nombre,m);a.onclick=()=>abre(c);d.append(a)}
   if(F&&F.id==c.id){const f=document.createElement('form'),campo=(n,p,t)=>{const i=document.createElement('input');i.name=n;i.type=t;i.placeholder=p;i.setAttribute('aria-label',p);i.autocomplete='off';i.value=F[n];i.oninput=()=>F[n]=i.value;f.append(i)};
@@ -89,7 +89,7 @@ function cals(l){CL=l;const fo=document.activeElement&&document.activeElement.na
    const e=document.createElement('button'),g=document.createElement('button');e.type='button';e.className='el';e.textContent=!c.id?'Cancelar':F.seg?'¿Seguro?':'Eliminar';e.onclick=()=>{if(!c.id){F=null;cals(CL)}else if(F.seg){F=null;manda({op:'calborrar',id:c.id})}else{F.seg=1;e.textContent='¿Seguro?'}};
    g.className='gu';g.textContent='Guardar';f.onsubmit=x=>{x.preventDefault();manda({op:'cal',id:c.id,nombre:F.nombre.trim(),url:F.url.trim()})};f.append(e,g);d.append(f)}return d}));
  if(fo&&F){const i=$('cs').querySelector('[name='+fo+']');if(i)i.focus()}}
-let HS='';const sinc=t=>{$('cr').hidden=!CL.some(c=>c.tiene);$('cr').textContent=t||'↻ Actualizar ahora'+(HS?' (última: '+HS+')':'')};$('cr').onclick=()=>{sinc('Actualizando…');manda({op:'sinc'})};sinc();
+let HS='';const sinc=t=>{$('cb').hidden=!CL.some(c=>c.tiene);$('cy').open=!CL.length;$('cr').textContent=t||'↻ Actualizar ahora'+(HS?' (última: '+HS+')':'')};$('cr').onclick=()=>{sinc('Actualizando…');manda({op:'sinc'})};sinc();
 $('cn').onclick=()=>{if(!F||F.id)abre({id:0,nombre:''})};
 // iconos de arriba
 $('pin').onclick=()=>manda({op:'fijar'});$('esc').onclick=()=>manda({op:'esconder'});
@@ -110,8 +110,8 @@ function musica(m){MU=m||MU;$('mu').hidden=!MO||!MU.titulo;if($('mu').hidden)ret
 [['m1','ant'],['m2','pausa'],['m3','sig']].forEach(([i,k])=>$(i).onclick=()=>manda({op:'musica',m:k}));
 const rango=(i,k)=>{const r=$('t'+i),n=()=>$('n'+i).textContent=r.value+' %';r.oninput=()=>{n();manda({op:'jclara',k:k,v:+r.value})};r.onchange=()=>manda({op:'jclara',k:k,v:+r.value,fin:true});return v=>{r.value=v;n()}},r1=rango(1,'barra'),r2=rango(2,'panel');
 function general(m){r1(m.claraBarra);r2(m.claraPanel);MO=m.musica;musica();$('gj').hidden=!m.juego;const ia=(m.ias||[]).map(x=>NI[x]);$('gi').textContent=ia.length?'Con '+ia.join(' o ')+'. Gasta de tu plan.':'No encontré Claude Code ni Antigravity. Podés usar Perplexity en el navegador.';$('red').style.visibility=m.red?'':'hidden';
- document.querySelectorAll('.pal').forEach(c=>c.checked=!!m[c.dataset.k])}
-document.querySelectorAll('.pal').forEach(c=>c.onchange=()=>manda({op:'gen',k:c.dataset.k}));
+ document.querySelectorAll('#p3 .pal').forEach(c=>c.checked=!!m[c.dataset.k])}
+document.querySelectorAll('#p3 .pal').forEach(c=>c.onchange=()=>manda({op:'gen',k:c.dataset.k}));
 // modo juego
 const NI={claude:'Claude',antigravity:'Antigravity',perplexity:'Perplexity'};let JO=false,JT=null;
 // texto simple con negritas, listas y enlaces; nada de lo que llega se interpreta como HTML
@@ -160,9 +160,9 @@ function dib(a){const k=[...(a.dibujo||a.id)].reduce((x,y)=>x+y.charCodeAt(0),0)
 function calc(v){$('calc').hidden=!v;if(v)$('cu').focus()}
 function accesos(l){const on=l.filter(a=>a.activo>=0).sort((a,b)=>a.activo-b.activo),n=on.length;$('ac').hidden=!n;$('ac').style.gridTemplateColumns='repeat('+Math.min(n||1,n>5?Math.ceil(n/Math.ceil(n/6)):5)+',minmax(0,1fr))';
  $('ac').replaceChildren(...on.map(a=>{const b=document.createElement('button');b.title=a.nombre;b.setAttribute('aria-label',a.nombre);b.append(dib(a));if(n<3)b.append(a.nombre);b.onclick=()=>a.id=='calc'?calc($('calc').hidden):manda({op:'acc',id:a.id});return b}));if(!on.some(a=>a.id=='calc'))$('calc').hidden=true;
- $('as').replaceChildren(...l.map(a=>{const d=document.createElement('div'),b=document.createElement('label'),s=document.createElement('span'),c=document.createElement('input');d.className='pr';s.textContent=a.nombre;if(a.app){const y=document.createElement('small');y.textContent='Abre la app instalada';s.append(y)}c.type='checkbox';c.checked=a.activo>=0;c.setAttribute('aria-label','Mostrar '+a.nombre);c.onchange=()=>manda({op:'accver',id:a.id});const q=document.createElement('span');q.className='caj';q.append(dib(a));b.append(q,s);d.append(b);
+ const filaA=a=>{const d=document.createElement('div'),b=document.createElement('label'),s=document.createElement('span'),c=document.createElement('input');d.className='pr';s.textContent=a.nombre;if(a.app){const y=document.createElement('small');y.textContent='Abre la app instalada';s.append(y)}c.type='checkbox';c.className='pal';c.checked=a.activo>=0;c.setAttribute('aria-label','Mostrar '+a.nombre);c.onchange=()=>manda({op:'accver',id:a.id});const q=document.createElement('span');q.className='caj';q.append(dib(a));b.append(q,s);d.append(b);
   if(a.propio)for(const [t,ic,f] of [['Editar','<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',()=>formu(a)],['Eliminar','<path d="M7 7l10 10M17 7L7 17"/>',()=>manda({op:'accborrar',id:a.id})]]){const x=document.createElement('button');x.innerHTML='<svg viewBox="0 0 24 24">'+ic+'</svg>';x.title=t;x.setAttribute('aria-label',t+' '+a.nombre);x.onclick=f;d.append(x)}
-  b.onclick=e=>{e.preventDefault();c.click()};d.append(c);return d}))}
+  b.onclick=e=>{e.preventDefault();c.click()};d.append(c);return d};const W=['calc','captura','carpetas','bloc','tareas','ajustes'],g=[[],[],[]];l.forEach(a=>g[a.propio?2:W.includes(a.id)?0:1].push(filaA(a)));g.forEach((x,n)=>$('as'+n).replaceChildren(...x))}
 // formulario de página nueva (sin a) o de edición (con a)
 let FA=null;
 function formu(a){FA={id:a?a.id:'',dibujo:a?a.dibujo:'web'};$('fw').hidden=false;$('wn').value=a?a.nombre:'';$('wu').value='';$('wu').hidden=!!a;$('ae').textContent='';

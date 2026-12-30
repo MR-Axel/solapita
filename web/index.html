@@ -24,15 +24,15 @@
 </main>
 <main id="vc" hidden><div class="tit"><button class="ic" id="vol" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><b>Configuración</b></div>
 <div class="sw an" id="pe"><button>Buscador</button><button>Accesos</button><button>Calendarios</button><button>General</button></div>
-<section id="p0"><p class="nada">Tildá los que uses. Se cambia tocando el ícono de la barra de búsqueda.</p><div id="bs"></div></section>
+<section id="p0"><h3 class="gt">Buscadores</h3><div class="gb" id="bs"></div><p class="gn">Se cambia tocando el ícono de la barra de búsqueda.</p></section>
 <section id="p1" hidden>
-<p class="nada">Hasta dos se ven con nombre. Con tres o más, solo el ícono.</p>
-<div id="as"></div>
+<div id="as"><h3 class="gt">De Windows</h3><div class="gb" id="as0"></div><h3 class="gt">Páginas y apps</h3><div class="gb" id="as1"></div><h3 class="gt">Tuyos</h3><div class="gb"><div id="as2"></div>
 <form id="fw" hidden><input id="wn" placeholder="Nombre" aria-label="Nombre" autocomplete="off"><input id="wu" placeholder="Dirección web" aria-label="Dirección web" autocomplete="off"><div id="wi"></div><button type="button" id="wc">Cancelar</button><button class="gu">Guardar</button></form>
-<button class="mas" id="aw">+ Agregar página web</button><button class="mas" id="ap">+ Agregar programa</button><p id="ae" class="er"></p></section>
-<section id="p2" hidden>
-<div id="cs"></div><button id="cn" class="mas">+ Agregar calendario</button><button id="cr" class="mas"></button><p id="ce" class="er"></p>
-<div class="ay"><b>Cómo conectar uno</b><ol><li>Abrí la configuración de Google Calendar.</li><li>Elegí el calendario en la columna izquierda.</li><li>Copiá la <b>dirección secreta en formato iCal</b>.</li><li>Tocá el calendario acá arriba, pegala y guardá.</li></ol><p>Google solo le muestra esa dirección a la cuenta dueña del calendario. Si es de otra cuenta tuya, entrá a Google Calendar con esa.</p><button id="ggl">Abrir Google Calendar</button></div></section>
+<button class="mas" id="aw">+ Agregar página web</button><button class="mas" id="ap">+ Agregar programa</button><p id="ae" class="er"></p></div></div><p class="gn">Hasta dos se ven con nombre. Con tres o más, solo el ícono.</p></section>
+<section id="p2" hidden><h3 class="gt">Mis calendarios</h3><div class="gb"><div id="cs"></div><button id="cn" class="mas">+ Agregar calendario</button><p id="ce" class="er"></p></div>
+<div class="gb gs" id="cb"><button id="cr" class="mas"></button></div>
+<details class="gb gd" id="cy"><summary>Cómo conectar uno</summary><ul><li>Abrí la configuración de Google Calendar.</li><li>Elegí el calendario en la columna izquierda.</li><li>Copiá la <b>dirección secreta en formato iCal</b>.</li><li>Tocá el calendario acá arriba, pegala y guardá.</li><li>Google solo se la muestra a la cuenta dueña. Si es de otra cuenta tuya, entrá con esa.</li></ul><button id="ggl">Abrir Google Calendar</button></details>
+</section>
 <section id="p3" hidden>
 <h3 class="gt">Barra</h3><div class="gb"><div class="ra"><label for="t1">Transparencia</label><span id="n1"></span><input type="range" id="t1" min="0" max="60" step="5"></div><label class="fi"><span>Ocultar la hora de Windows<small>Mientras la barra se ve</small></span><input type="checkbox" class="pal" data-k="hora"></label><label class="fi"><span>Ocultar la solapita<small>Aparece al acercar el mouse</small></span><input type="checkbox" class="pal" data-k="solapa"></label></div>
 <h3 class="gt">Qué se muestra</h3><div class="gb"><label class="fi"><span>Estado de la red</span><input type="checkbox" class="pal" data-k="red"></label><label class="fi"><span>Lo que suena</span><input type="checkbox" class="pal" data-k="musica"></label></div>
