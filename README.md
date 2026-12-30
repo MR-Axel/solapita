@@ -16,6 +16,7 @@ Una barra lateral para Windows con agenda, notas, música y un chat con tu IA qu
 - **Aviso cinco minutos antes** de cada evento, con botón para entrar a la reunión.
 - **Varios Google Calendar juntos,** con botón para entrar a la reunión o ver la dirección en el mapa.
 - **Lo que suena,** con pausa, anterior y siguiente.
+- **Imágenes fijadas:** copiás una captura y la dejás siempre encima, del tamaño y la transparencia que quieras. Sirve para tener una guía a la vista mientras jugás. La última captura queda en memoria, no se guarda.
 - **Memoria en uso** de la PC.
 - **Estado de la red:** aprende cómo anda tu conexión y avisa cuando se aparta de eso.
 - **Modo juego:** captura y chat con tu IA, sin sacarle el foco al juego.

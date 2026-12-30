@@ -19,7 +19,7 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("Solapita")]
 [assembly: System.Reflection.AssemblyProduct("Solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -32,7 +32,7 @@ static class Programa {
         if (a.Length > 0 && a[0] == "--desinstalar") { Desinstalar(); return; }
         string datos = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Solapita");
         bool prueba = a.Length > 1 && a[0] == "--datos";
-        if (prueba) { datos = a[1]; if (a.Length < 3) Corrida = 6000; }
+        if (prueba) { datos = a[1]; if (Array.IndexOf(a, "--visible") < 0) Corrida = 6000; }
         bool nuevo;
         using (new Mutex(true, prueba ? "SolapitaPrueba" : "SolapitaUnica", out nuevo)) {
             if (!nuevo) return;
@@ -200,7 +200,7 @@ partial class Solapita : Form {
         gancho = SetWinEventHook(3, 3, IntPtr.Zero, evento, 0, 0, 0);
         reloj.Start();
         if (escondida) { arriba = false; Visible = false; } else Acomodar();
-        HoraWindows(); Tirador(); AtajoJuego();
+        HoraWindows(); Tirador(); AtajoJuego(); if (!callada || Array.IndexOf(Environment.GetCommandLineArgs(), "--copia") > 0) AddClipboardFormatListener(Handle);
     }
     static readonly System.Text.RegularExpressions.Regex Video = new System.Text.RegularExpressions.Regex(@"^(meet\.google\.com|([\w-]+\.)*zoom\.us|teams\.(microsoft|live)\.com|([\w-]+\.)*webex\.com|whereby\.com)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     static readonly Dictionary<string, string> Buscadores = new Dictionary<string, string> {
@@ -225,6 +225,8 @@ partial class Solapita : Form {
             case "pref": Escribir("buscador.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
             case "evento": if (System.Text.RegularExpressions.Regex.IsMatch(T(m, "f"), @"^\d{8}T\d{6}/\d{8}T\d{6}$")) { Abrir("https://calendar.google.com/calendar/render?action=TEMPLATE&dates=" + T(m, "f")); apuro = DateTime.Now.AddMinutes(6); proxima = DateTime.Now.AddMinutes(1); } break;
             case "musica": Mover(T(m, "m")); break;
+            case "fijaimg": Fijar(); break;
+            case "sincaptura": ultima = null; break;
             case "avisa": Avisar(m); break;
             case "verversion": Abrir("https://github.com/MR-Axel/solapita/releases/latest"); break;
             case "ciudad": BuscarCiudad(T(m, "q"), T(m, "zona")); break;
@@ -256,8 +258,8 @@ partial class Solapita : Form {
     void Registrar(Exception x) { try { File.AppendAllText(Path.Combine(datos, "errores.txt"), DateTime.Now.ToString("s") + " " + x.GetType().Name + ": " + x.Message + "\r\n"); } catch { } }
 
     // hora de Windows y red
-    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "solapa", false }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "reuniones", true } };
-    void AvisarGeneral() { Mandar(new { op = "gen", hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
+    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "solapa", false }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "reuniones", true }, { "capturas", true } };
+    void AvisarGeneral() { Mandar(new { op = "gen", hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], capturas = general["capturas"], claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
     bool cerrando;
     void HoraWindows() { if (!callada) PonerHora(cerrando || escondida || !general["hora"]); }
     public static void PonerHora(bool ver) {
@@ -537,7 +539,8 @@ partial class Solapita : Form {
         if (general["juego"]) { MirarJuegos(); if (teclado != null && DateTime.UtcNow - ultimaTecla > TimeSpan.FromSeconds(60)) Soltar(); if (!chat && a >= proximoVistazo) { proximoVistazo = a.AddSeconds(2); Partida j = JuegoActivo(); if (j != null) actual = j; } }
         // mientras se juega no se consulta nada: ni red, ni calendario, ni música
         bool quieta = Jugando; int ritmo = quieta && !chat ? 500 : 150;
-        if (chat) Encima(); if (reloj.Interval != ritmo) reloj.Interval = ritmo;
+        if (chat) Encima();
+        RepasarFijas(); if (reloj.Interval != ritmo) reloj.Interval = ritmo;
         if (lista && general["red"] && !quieta) Red();
         if (lista && Visible && !quieta) { if (general["clima"] && ciudad != null && !mirandoClima && DateTime.UtcNow >= proximoClima) Clima(); if (DateTime.UtcNow >= proximoBoton) BotonClima(); if (general["ram"] && DateTime.UtcNow >= proximaRam) Ram(); if (DateTime.UtcNow >= proximaVersion) BuscarVersion(); }
         if (lista && Visible && !quieta && general["musica"] && !mirando && DateTime.UtcNow >= proximaMusica) Musica();
@@ -621,6 +624,7 @@ partial class Solapita : Form {
     }
     protected override void WndProc(ref Message m) {
         if (m.Msg == 0x21 && chat && actual.pid != 0 && !IsIconic(actual.ventana)) { m.Result = new IntPtr(3); return; } // el clic en el panel no activa la ventana
+        if (m.Msg == 0x31D) Copiaron();
         if (m.Msg == 0x312) { if ((int)m.WParam == 2 || (int)m.WParam == 3) AbrirJuego(); else Traer(true); } base.WndProc(ref m); }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);

@@ -235,7 +235,7 @@ partial class Solapita {
         actual.captura = null; actual.mini = ""; string q = (actual.pid != 0 ? actual.nombre + ": " : "") + (t == "" ? "¿qué es lo importante de esta captura y qué me conviene hacer?" : t);
         if (foto == null) { CerrarChat(false); Abrir("https://www.perplexity.ai/search?q=" + Uri.EscapeDataString(q)); return; }
         try {
-            using (MemoryStream m = new MemoryStream(foto)) using (Image i = Image.FromStream(m)) Clipboard.SetImage(i);
+            copiaPropia = DateTime.UtcNow.AddSeconds(3); using (MemoryStream m = new MemoryStream(foto)) using (Image i = Image.FromStream(m)) Clipboard.SetImage(i);
             CerrarChat(false); Abrir("https://www.perplexity.ai/");
             for (int i = 0; i < 40 && !EsPerplexity(); i++) await Task.Delay(300);
             await Task.Delay(1800); if (!EsPerplexity()) return; SendKeys.SendWait("^v");
