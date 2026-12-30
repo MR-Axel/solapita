@@ -10,6 +10,7 @@ Una barra lateral para Windows con agenda, notas, música y un chat con tu IA qu
 
 - **Buscador** con Google, Perplexity, ChatGPT, Claude, YouTube, Maps, Wikipedia y GitHub.
 - **Reloj, cronómetro y temporizador.** Siguen corriendo con la barra escondida.
+- **Clima** de la ciudad que elijas, sin usar tu ubicación.
 - **Accesos** a programas y páginas, con un set de íconos.
 - **Notas y checks.**
 - **Varios Google Calendar juntos,** con botón para entrar a la reunión o ver la dirección en el mapa.
@@ -53,6 +54,7 @@ Se prende en Configuración, General. Usa [Claude Code](https://code.claude.com)
 
 - Los datos quedan en `%LOCALAPPDATA%\Solapita`. Las direcciones de los calendarios se cifran con tu usuario de Windows.
 - **Google Calendar:** lee tus calendarios cada 3 minutos.
+- **Open-Meteo:** recibe la ciudad que elegís, cada 20 minutos. [Datos de Open-Meteo](https://open-meteo.com/), CC BY 4.0.
 - **1.1.1.1, 8.8.8.8 y Cloudflare:** mide la respuesta cada 10 segundos y la velocidad cada 6 horas. Esa medición puede bajar varios cientos de MB en una conexión rápida. Se apaga con "Mostrar la red".
 - **Tu IA:** recibe la captura y la pregunta cuando apretás Enter.
 - "Ocultar la hora de Windows" viene prendido: cambia ese ajuste mientras la barra está en el escritorio y lo repone al cerrarla.

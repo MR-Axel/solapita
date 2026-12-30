@@ -117,7 +117,7 @@ partial class Solapita : Form {
     readonly NotifyIcon bandeja = new NotifyIcon();
     readonly System.Windows.Forms.Timer reloj = new System.Windows.Forms.Timer { Interval = 150 };
     readonly JavaScriptSerializer js = new JavaScriptSerializer { MaxJsonLength = 100000000 };
-    readonly HttpClient http = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate }) { Timeout = TimeSpan.FromSeconds(40), MaxResponseContentBufferSize = 40000000 };
+    readonly HttpClient http = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip }) { Timeout = TimeSpan.FromSeconds(40), MaxResponseContentBufferSize = 40000000 };
     readonly WinEvento evento;
     IntPtr gancho, anterior;
     bool lista, arriba, porBorde, bajando, fijada, escondida;
@@ -213,7 +213,7 @@ partial class Solapita : Form {
                 lista = true; sonaba = ""; string n = Path.Combine(datos, "notas.json");
                 Mandar(new { op = "notas", texto = File.Exists(n) ? File.ReadAllText(n) : "[]" });
                 string r = Path.Combine(datos, "reloj.json"); Mandar(new { op = "reloj", texto = File.Exists(r) ? File.ReadAllText(r) : "{}" });
-                AvisarGeneral(); LeerAccesos(); string z = Path.Combine(datos, "buscador.json"); if (File.Exists(z)) Mandar(new { op = "pref", texto = File.ReadAllText(z) }); AvisarCals(); AvisarAjustes(); proxima = DateTime.Now; break;
+                AvisarGeneral(); LeerCiudad(); proximoClima = DateTime.MinValue; botonClima = -1; LeerAccesos(); string z = Path.Combine(datos, "buscador.json"); if (File.Exists(z)) Mandar(new { op = "pref", texto = File.ReadAllText(z) }); AvisarCals(); AvisarAjustes(); proxima = DateTime.Now; break;
             case "fijar": Ajustar(!fijada, false); break;
             case "esconder": Ajustar(false, true); break;
             case "notas": Escribir("notas.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
@@ -223,6 +223,10 @@ partial class Solapita : Form {
             case "pref": Escribir("buscador.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
             case "evento": if (System.Text.RegularExpressions.Regex.IsMatch(T(m, "f"), @"^\d{8}T\d{6}/\d{8}T\d{6}$")) { Abrir("https://calendar.google.com/calendar/render?action=TEMPLATE&dates=" + T(m, "f")); apuro = DateTime.Now.AddMinutes(6); proxima = DateTime.Now.AddMinutes(1); } break;
             case "musica": Mover(T(m, "m")); break;
+            case "ciudad": BuscarCiudad(T(m, "q")); break;
+            case "ciudadok": ElegirCiudad(T(m, "nombre"), T(m, "lat"), T(m, "lon")); break;
+            case "widgets": Abrir("ms-settings:taskbar"); break;
+            case "pronostico": if (ciudad != null) Abrir("https://www.google.com/search?q=" + Uri.EscapeDataString("clima " + ciudad.nombre)); break;
             case "sinc": proxima = DateTime.Now; break;
             case "google": Abrir("https://calendar.google.com/calendar/r/settings"); break;
             case "reunion": { Uri u; if (Uri.TryCreate(T(m, "url"), UriKind.Absolute, out u) && u.Scheme == "https" && Video.IsMatch(u.Host)) Abrir(u.AbsoluteUri); break; }
@@ -248,8 +252,8 @@ partial class Solapita : Form {
     void Registrar(Exception x) { try { File.AppendAllText(Path.Combine(datos, "errores.txt"), DateTime.Now.ToString("s") + " " + x.GetType().Name + ": " + x.Message + "\r\n"); } catch { } }
 
     // hora de Windows y red
-    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "solapa", false }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false } };
-    void AvisarGeneral() { Mandar(new { op = "gen", hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
+    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "solapa", false }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true } };
+    void AvisarGeneral() { Mandar(new { op = "gen", hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
     bool cerrando;
     void HoraWindows() { if (!callada) PonerHora(cerrando || escondida || !general["hora"]); }
     public static void PonerHora(bool ver) {
@@ -530,6 +534,7 @@ partial class Solapita : Form {
         bool quieta = Jugando; int ritmo = quieta && !chat ? 500 : 150;
         if (chat) Encima(); if (reloj.Interval != ritmo) reloj.Interval = ritmo;
         if (lista && general["red"] && !quieta) Red();
+        if (lista && Visible && !quieta) { if (general["clima"] && ciudad != null && !mirandoClima && DateTime.UtcNow >= proximoClima) Clima(); if (DateTime.UtcNow >= proximoBoton) BotonClima(); }
         if (lista && Visible && !quieta && general["musica"] && !mirando && DateTime.UtcNow >= proximaMusica) Musica();
         if (fijada) { bool q = !PantallaCompleta() || chat || sostenida; if (arriba != q) Nivel(q); return; }
         Point p = Cursor.Position; Rectangle s = Screen.PrimaryScreen.Bounds;
