@@ -165,13 +165,14 @@ let HJ=false;
 function juego(m){$('vp').hidden=$('vc').hidden=$('vi').hidden=true;document.body.classList.remove('foto');$('vj').hidden=false;HJ=m.hay;$('jn').textContent=$('jn').title=m.hay?m.nombre:'Preguntar';$('jk').hidden=!m.hay;if(document.activeElement!=$('jt'))$('jt').value=m.ficha;foto(m.mini);
  $('ja').textContent=NI[m.ia]+(m.ias.length>1?' ▾':'');$('ja').dataset.ia=m.ia;$('ja').onclick=()=>{manda({op:'jia',ia:m.ias[(m.ias.indexOf(m.ia)+1)%m.ias.length]});manda({op:'jescribir'})};
  $('jh').textContent='';
- if(!m.ocupada||!JT){$('jc').replaceChildren();JT=null;m.turnos.forEach(t=>turno(t.p,t.r,t.mini))}ocupa(!!m.ocupada);baja()}
+ if(!m.ocupada||!JT){$('jc').replaceChildren();JT=null;m.turnos.forEach(t=>turno(t.p,t.r,t.mini))}if(!m.ocupada)hondo([...document.querySelectorAll('#jc .el')].pop());ocupa(!!m.ocupada);baja()}
 // con un juego adelante las letras llegan del programa; el cursor es un signo al final
 let EA=false,ES='';const CU='\u258f',dibuja=()=>{$('ji').value=ES+(EA?CU:'');$('ji').scrollTop=9999;alto()};
 function escribe(v){if(v&&!EA)ES=$('ji').value;EA=v;$('jq').classList.toggle('act',v);dibuja()}
 function tecla(m){if(!EA)return;if(m.o=='enter'){if(!JO)pregunta();return}if(m.o=='borrar')ES=[...ES].slice(0,-1).join('');else if(m.o=='palabra')ES=ES.replace(/\S*\s*$/,'');else ES=(ES+m.t).slice(0,2000);dibuja()}
 function pregunta(){if(JO)return manda({op:'jcortar'});const t=(EA?ES:$('ji').value).trim(),f=FO;if(!t&&!f)return EA?0:$('ji').focus();ES='';EA=false;$('jq').classList.remove('act');const px=$('ja').dataset.ia;manda({op:'jpregunta',texto:t,foto:!!f});$('ji').value='';alto();foto('');$('ji').placeholder='Escribí y Enter';if(px=='perplexity')return;JT=turno(t,'',f);ocupa(true)}
-function jfin(m){if(JT){if(m.texto)texto(JT,m.texto);else JT.textContent='Cortada.'}JT=null;if(document.activeElement!=$('jt'))$('jt').value=m.ficha;ocupa(false);baja()}
+function hondo(b){document.querySelectorAll('.ho').forEach(x=>x.remove());if($('ja').dataset.ia!='claude'||!b)return;const h=document.createElement('button');h.className='ho';h.type='button';h.textContent='Buscar a fondo';h.title='Repite la pregunta con un modelo más grande. Tarda y gasta más';h.onclick=()=>{if(JO)return;JT=b;b.innerHTML='<span class="pensa">Buscando a fondo…</span>';ocupa(true);manda({op:'jhondo'})};b.append(h)}
+function jfin(m){if(JT){if(m.texto){texto(JT,m.texto);hondo(JT)}else JT.textContent='Cortada.'}JT=null;if(document.activeElement!=$('jt'))$('jt').value=m.ficha;ocupa(false);baja()}
 $('jq').onsubmit=e=>{e.preventDefault();pregunta()};$('ji').oninput=alto;$('ji').onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!JO)pregunta()}};$('ji').onpointerdown=()=>manda({op:'jescribir'});
 $('jg').onpointerdown=e=>{if(e.button==0&&!e.target.closest('button'))manda({op:'jmover'})};$('jx').onclick=()=>manda({op:'jcerrar'});$('jl').onclick=()=>{JT=null;manda({op:'jnueva'})};$('jo').onclick=()=>manda({op:'jfoto'});$('jz').onclick=()=>{foto('');manda({op:'jquitar'});manda({op:'jescribir'})};$('jk').onclick=()=>{$('jd').hidden=!$('jd').hidden};$('jt').onchange=()=>manda({op:'jficha',texto:$('jt').value});$('ga').onclick=()=>manda({op:'jabrir'});
 // el panel mide lo que mide su contenido
