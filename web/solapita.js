@@ -92,7 +92,9 @@ function age(){expande();$('mt').textContent=M.toLocaleDateString('es-AR',{month
  $('d').replaceChildren(...c);if($('ev').dataset.d!=S){$('ev').dataset.d=S;$('ev').scrollTop=0}lista()}
 function fila(e){const d=document.createElement('div'),s=document.createElement('span');d.className='e';d.style.setProperty('--c',e.c);const t=document.createElement('time');t.textContent=e.h;s.textContent=e.t;d.append(t,s);if(e.v)d.append(ir('v','Entrar a la reunión',()=>manda({op:'reunion',url:e.v})));if(e.m)d.append(ir('m','Ver en el mapa: '+e.m,()=>manda({op:'mapa',q:e.m})));return d}
 // hoy muestra también mañana; otro día, solo ese
-function lista(){if(!K.length){const x=document.createElement('button');x.className='nada';x.textContent='Conectar mis calendarios';x.onclick=()=>vista(true,2);return $('ev').replaceChildren(x)}
+let HC=null; // si hay calendarios cargados: null todavía no se sabe
+function lista(){if(!K.length&&HC!==false){const x=document.createElement('div');x.className='nada';x.textContent=HC===null?'':HC;return $('ev').replaceChildren(x)}
+ if(!K.length){const d=document.createElement('div'),x=document.createElement('button');d.className='vacio inv';d.innerHTML='<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/></svg>';x.textContent='Conectar mis calendarios';x.onclick=()=>vista(true,2);d.append(x);return $('ev').replaceChildren(d)}
  const b=new Date(S),man=new Date();man.setDate(man.getDate()+1);const nom=d=>{const k=d.toDateString(),f=d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:d.getMonth()==b.getMonth()?undefined:'long'}).replace(',','');return k==hoy?'Hoy':k==man.toDateString()?'Mañana':f[0].toUpperCase()+f.slice(1)};
  const r=[],tit=(t,x)=>{const h=document.createElement('h3');h.textContent=t;if(x){const s=document.createElement('span');s.textContent=x;h.append(s)}r.push(h)};
  for(let i=0;i<(S==hoy?2:1);i++){const d=new Date(b.getFullYear(),b.getMonth(),b.getDate()+i),v=E[d.toDateString()]||[];if(v.length||S==hoy){tit(nom(d),v.length?'':'sin eventos');v.forEach(e=>r.push(fila(e)))}
@@ -109,7 +111,7 @@ const vista=(c,n)=>{$('vp').hidden=c;$('vc').hidden=!c;$('ae').textContent=$('ce
 hijos('pe',pest);$('cf').onclick=()=>vista(true);$('vol').onclick=()=>vista(false);$('ggl').onclick=()=>manda({op:'google'});
 let CL=[],F=null; // F: formulario abierto; id 0 es uno nuevo
 function abre(c){F=F&&F.id==c.id?null:{id:c.id,nombre:c.nombre,url:'',seg:0};$('ce').textContent='';cals(CL);const i=$('cs').querySelector(c.id?'[name=url]':'[name=nombre]');if(i)i.focus()}
-function cals(l){CL=l;sinc();const fo=document.activeElement&&document.activeElement.name;
+function cals(l){CL=l;sinc();const co=l.filter(c=>c.tiene);HC=co.length?(co.some(c=>c.estado=='leyendo'||c.estado=='conectado')?'Leyendo tus calendarios…':'No pude leer tus calendarios. Reintento en un minuto.'):false;if(!K.length)lista();const fo=document.activeElement&&document.activeElement.name;
  $('cs').replaceChildren(...l.concat(F&&F.id==0?[{id:0,nombre:'',color:'#98a4ac',estado:''}]:[]).map(c=>{const d=document.createElement('div');d.className='c';d.style.setProperty('--c',c.color);
   if(c.id){const a=document.createElement('button'),m=document.createElement('em');m.textContent=c.estado;if(c.estado=='conectado')m.className='bien';a.append(c.nombre,m);a.onclick=()=>abre(c);d.append(a)}
   if(F&&F.id==c.id){const f=document.createElement('form'),campo=(n,p,t)=>{const i=document.createElement('input');i.name=n;i.type=t;i.placeholder=p;i.setAttribute('aria-label',p);i.autocomplete='off';i.value=F[n];i.oninput=()=>F[n]=i.value;f.append(i)};

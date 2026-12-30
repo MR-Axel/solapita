@@ -111,3 +111,4 @@ h2{display:flex;justify-content:space-between;align-items:center;font-size:12.5p
 .ic2{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}.ic2 button{height:33px;padding:0;display:grid;place-items:center}.ic2 .on{background:var(--b)}
 @media(prefers-color-scheme:light){.ed{box-shadow:0 1px 2px #1a2a3517}.mk svg{filter:saturate(1.35) brightness(.78)}}
 .f.ab .eq{visibility:hidden}
+.vacio.inv{height:165px}.inv button{color:var(--v);padding:8px 14px;font-size:14px}
