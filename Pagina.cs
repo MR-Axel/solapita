@@ -12,15 +12,15 @@ using Microsoft.Web.WebView2.WinForms;
 
 class Tira : Control { public Tira() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true); SetStyle(ControlStyles.Selectable, false); BackColor = Color.FromArgb(24, 29, 33); } }
 
-class Pagina : Form {
-    public static Pagina Abierta; public static string Recuerdo = ""; public static Action<string> Guardar; public static Action<Exception> Error;
+class Pagina : Form, IFija {
+    public static readonly System.Collections.Generic.List<Pagina> Todas = new System.Collections.Generic.List<Pagina>(); public static string Recuerdo = ""; public static Action<string> Guardar; public static Action<Exception> Error;
     readonly WebView2 web = new WebView2(); readonly Tira tira = new Tira(), esquina = new Tira(); readonly System.Windows.Forms.Timer mira = new System.Windows.Forms.Timer { Interval = 120 }; readonly float e; readonly string carpeta;
     double opaca = .95, zoom = 1; int modo; Point desde; Rectangle antes; string titulo = "", destino; bool listo; // modo: 1 mover, 2 tamaño, 3 transparencia
     public Pagina(string url, string dir) {
         destino = url; carpeta = dir; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f; Text = "Solapita, página fijada"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; BackColor = Color.FromArgb(24, 29, 33);
         Rectangle s = Screen.PrimaryScreen.WorkingArea; Rectangle b = new Rectangle(s.Left + (int)(24 * e), s.Top + (int)(s.Height * .14), (int)(s.Width * .34), (int)(s.Height * .56)); string[] r = Recuerdo.Split(','); int[] v = new int[6]; bool bien = r.Length == 6; for (int i = 0; bien && i < 6; i++) bien = int.TryParse(r[i], out v[i]);
         if (bien) { opaca = Math.Max(20, Math.Min(100, v[0])) / 100.0; zoom = Math.Max(25, Math.Min(400, v[1])) / 100.0; if (SystemInformation.VirtualScreen.Contains(new Point(v[2] + 40, v[3] + 10))) b.Location = new Point(v[2], v[3]); b.Size = new Size(Math.Max(Min, Math.Min(v[4], s.Width)), Math.Max(Min, Math.Min(v[5], s.Height))); }
-        b.X += Programa.Corrida; Bounds = b; Opacity = opaca; web.DefaultBackgroundColor = BackColor; web.Dock = DockStyle.Fill; Controls.Add(web); Controls.Add(tira); Controls.Add(esquina); tira.Visible = false; esquina.Visible = false; tira.BringToFront(); esquina.BringToFront(); Acomodar();
+        int co = Todas.Count % 6 * (int)(30 * e); b.X += Programa.Corrida + co; b.Y += co; Bounds = b; Opacity = opaca; web.DefaultBackgroundColor = BackColor; web.Dock = DockStyle.Fill; Controls.Add(web); Controls.Add(tira); Controls.Add(esquina); tira.Visible = false; esquina.Visible = false; tira.BringToFront(); esquina.BringToFront(); Acomodar();
         tira.Paint += Pintar; tira.MouseDown += Baja; tira.MouseMove += Mueve; tira.MouseUp += Suelta; tira.MouseDoubleClick += delegate(object o, MouseEventArgs m) { if (m.X < Zx(0)) Acercar(1); };
         esquina.Cursor = Cursors.SizeNWSE; esquina.Paint += delegate(object o, PaintEventArgs a) { a.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using (Pen p = new Pen(Color.FromArgb(190, 255, 255, 255), 1.6f * e)) for (int k = 1; k < 3; k++) a.Graphics.DrawLine(p, esquina.Width - k * 5 * e, esquina.Height - 3 * e, esquina.Width - 3 * e, esquina.Height - k * 5 * e); };
         esquina.MouseDown += delegate { modo = 2; desde = Cursor.Position; antes = Bounds; esquina.Capture = true; }; esquina.MouseMove += Mueve; esquina.MouseUp += Suelta; Resize += delegate { Acomodar(); };
@@ -28,18 +28,20 @@ class Pagina : Form {
         mira.Tick += delegate { if (!Visible) return; Point p = PointToClient(Cursor.Position); bool d = ClientRectangle.Contains(p), t = modo == 1 || modo == 3 || d && p.Y < (tira.Visible ? 44 : 26) * e, q = modo == 2 || d && p.X > Width - 40 * e && p.Y > Height - 40 * e; if (tira.Visible != t) { tira.Visible = t; punto.Visible = mucha && !t; } if (esquina.Visible != q) esquina.Visible = q; };
         Controls.Add(punto); punto.BringToFront(); punto.Visible = false; punto.Bounds = new Rectangle((int)(6 * e), (int)(6 * e), (int)(12 * e), (int)(12 * e)); punto.Paint += delegate(object o, PaintEventArgs a) { a.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using (SolidBrush q = new SolidBrush(Color.FromArgb(224, 170, 70))) a.Graphics.FillEllipse(q, 2 * e, 2 * e, 8 * e, 8 * e); };
         using (GraphicsPath gp = new GraphicsPath()) { gp.AddEllipse(0, 0, punto.Width, punto.Height); punto.Region = new Region(gp); } new ToolTip().SetToolTip(punto, "Esta página está usando mucha memoria para tu PC");
-        pesa.Tick += delegate { Pesar(); }; pesa.Start(); mira.Start(); Abierta = this; FormClosed += delegate { mira.Dispose(); pesa.Dispose(); if (ficho != null) { ficho.Close(); ficho.Dispose(); } if (icono != null) icono.Dispose(); if (Abierta == this) Abierta = null; web.Dispose(); }; Load += async delegate { try { await Iniciar(); } catch (Exception x) { if (Error != null) Error(x); Close(); } };
+        pesa.Tick += delegate { Pesar(); }; pesa.Start(); mira.Start(); Todas.Add(this); Fijas.Todas.Add(this); Fijas.Avisar(); FormClosed += delegate { mira.Dispose(); pesa.Dispose(); if (ficho != null) { ficho.Close(); ficho.Dispose(); } if (icono != null) icono.Dispose(); Todas.Remove(this); Fijas.Todas.Remove(this); web.Dispose(); Fijas.Avisar(); }; Load += async delegate { try { await Iniciar(); } catch (Exception x) { if (Error != null) Error(x); Close(); } };
     }
     // minimizada queda en pausa y con la página cargada: al volver está igual, en el mismo lugar y con el mismo zoom
-    Ficho ficho; Point? lugarFicho; public static bool SinAnuncios = true; Image icono;
+    readonly int id = Fijas.Numero(); public int Id { get { return id; } } public string Tipo { get { return "pagina"; } } public string Nombre { get { return titulo == "" ? new Uri(destino).Host : titulo; } } public bool Minimizada { get { return ficho != null; } } public Image Mini { get { return icono; } } public string Destino { get { return destino; } }
+    public void Abrir() { if (ficho != null) Volver(); Fijas.ALaVista(this); SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); } public void Cerrar() { Close(); }
+    Ficho ficho; public static bool SinAnuncios = true; Image icono;
     public void Minimizar() {
         if (ficho != null) return; tira.Visible = esquina.Visible = punto.Visible = false; modo = 0;
-        ficho = new Ficho(titulo == "" ? new Uri(destino).Host : titulo, Ficho.Dentro(lugarFicho ?? new Point(Left, Top), new Size((int)(46 * e), (int)(46 * e))), delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); });
-        if (icono != null) ficho.Poner(new Bitmap(icono)); ficho.Show(); web.Visible = false; Hide(); Pausar();
+        ficho = new Ficho(titulo == "" ? new Uri(destino).Host : titulo, Fijas.EnElMouse(e), delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); });
+        if (icono != null) ficho.Poner(new Bitmap(icono)); ficho.Show(); web.Visible = false; Hide(); Pausar(); Fijas.Avisar();
     }
     async void Pausar() { for (int i = 0; i < 3; i++) try { await Task.Delay(400 + 900 * i); if (ficho == null || !listo || IsDisposed || await web.CoreWebView2.TrySuspendAsync()) return; } catch (InvalidOperationException) { } catch (Exception x) { if (Error != null) Error(x); } }
-    public void Volver() { if (ficho == null) return; lugarFicho = ficho.Location; ficho.Close(); ficho.Dispose(); ficho = null; if (listo && web.CoreWebView2.IsSuspended) web.CoreWebView2.Resume(); web.Visible = true; Show(); SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); }
-    async void Icono() { try { using (Stream s = await web.CoreWebView2.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png)) { if (s == null || IsDisposed) return; using (MemoryStream m = new MemoryStream()) { await s.CopyToAsync(m); if (m.Length < 30) return; m.Position = 0; using (Image i = Image.FromStream(m)) icono = new Bitmap(i); } if (ficho != null) ficho.Poner(new Bitmap(icono)); } } catch (ArgumentException) { } catch (Exception x) { if (Error != null) Error(x); } }
+    public void Volver() { if (ficho == null) return; ficho.Close(); ficho.Dispose(); ficho = null; if (listo && web.CoreWebView2.IsSuspended) web.CoreWebView2.Resume(); web.Visible = true; Show(); SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); Fijas.Avisar(); }
+    async void Icono() { try { using (Stream s = await web.CoreWebView2.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png)) { if (s == null || IsDisposed) return; using (MemoryStream m = new MemoryStream()) { await s.CopyToAsync(m); if (m.Length < 30) return; m.Position = 0; using (Image i = Image.FromStream(m)) icono = new Bitmap(i); } if (ficho != null) ficho.Poner(new Bitmap(icono)); Fijas.Avisar(); } } catch (ArgumentException) { } catch (Exception x) { if (Error != null) Error(x); } }
     // huecos que dejan los avisos que no se cargaron
     const string Huecos = "(()=>{const c='ins.adsbygoogle,[id^=\"google_ads\"],[id^=\"div-gpt-ad\"],[id^=\"ad-slot\"],[class^=\"ad-slot\"],[class*=\" ad-slot\"],[id^=\"nitro\"],[class*=\"nitro-ad\"],[id^=\"nn_\"],[class*=\"advert-\"],[class~=\"advertisement\"],[class~=\"adthrive-ad\"],[id^=\"AdThrive\"],.adthrive,.mv-ad-box,.pgPrimis,[id^=\"primis\"],[id^=\"pg-ad\"],[class*=\"pgAd\"],[data-ad-slot],[data-google-query-id],[id^=\"taboola-\"],.OUTBRAIN,[aria-label=\"Advertisement\"]{display:none!important}';const p=()=>{if(document.getElementById('sl-ha')||!document.documentElement)return;const s=document.createElement('style');s.id='sl-ha';s.textContent=c;(document.head||document.documentElement).append(s)};p();addEventListener('DOMContentLoaded',p)})()";
     int Min { get { return (int)(220 * e); } }
@@ -57,7 +59,7 @@ class Pagina : Form {
         c.DownloadStarting += delegate(object o, CoreWebView2DownloadStartingEventArgs a) { a.Cancel = true; };
         c.NewWindowRequested += delegate(object o, CoreWebView2NewWindowRequestedEventArgs a) { a.Handled = true; if (a.IsUserInitiated && Sirve(a.Uri)) c.Navigate(a.Uri); };
         c.NavigationStarting += delegate(object o, CoreWebView2NavigationStartingEventArgs a) { if (!Sirve(a.Uri)) a.Cancel = true; };
-        c.DocumentTitleChanged += delegate { titulo = c.DocumentTitle; tira.Invalidate(); };
+        c.DocumentTitleChanged += delegate { titulo = c.DocumentTitle; tira.Invalidate(); Fijas.Avisar(); };
         web.ZoomFactor = zoom; web.ZoomFactorChanged += delegate { zoom = web.ZoomFactor; tira.Invalidate(); Recordar(); }; listo = true; c.Navigate(destino);
     }
     // para que una guía no ocupe un giga: nada de recuadros de otros sitios, salvo videos y verificaciones, ni redes de avisos

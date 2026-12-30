@@ -5,17 +5,31 @@ using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
+// lo que está fijado, para listarlo en la barra
+interface IFija { int Id { get; } string Nombre { get; } string Tipo { get; } bool Minimizada { get; } Image Mini { get; } void Abrir(); void Cerrar(); }
+static class Fijas {
+    public static readonly System.Collections.Generic.List<IFija> Todas = new System.Collections.Generic.List<IFija>(); static int ultimo; public static Action Cambio;
+    public static int Numero() { return ++ultimo; } public static void Avisar() { if (Cambio != null) Cambio(); }
+    // una ventana que quedó fuera de la vista vuelve a la pantalla
+    public static void ALaVista(Form f) { Rectangle s = Screen.PrimaryScreen.WorkingArea; s.X += Programa.Corrida; Rectangle v = Rectangle.Intersect(s, f.Bounds); if (v.Width < 80 || v.Height < 60) f.Location = new Point(s.Left + (s.Width - Math.Min(f.Width, s.Width)) / 2, s.Top + (s.Height - Math.Min(f.Height, s.Height)) / 2); }
+    public static Point EnElMouse(float e) { int n = (int)(46 * e); Point c = Cursor.Position; return Ficho.Dentro(new Point(c.X - n / 2 + Programa.Corrida, c.Y - n / 2), new Size(n, n)); }
+}
+
 class Ficho : Form {
     Image imagen; readonly string letra; readonly Action abrir, cerrar; readonly float e; bool dentro, movio; Point desde; Point? antes; readonly ToolTip pista = new ToolTip();
     public Ficho(string nombre, Point lugar, Action alAbrir, Action alCerrar) {
         abrir = alAbrir; cerrar = alCerrar; letra = nombre == "" ? "?" : nombre.Substring(0, 1).ToUpperInvariant(); using (Graphics g = CreateGraphics()) e = g.DpiX / 96f; int n = (int)(46 * e);
         Text = "Solapita, minimizada"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; DoubleBuffered = true; BackColor = Color.FromArgb(36, 44, 50); Bounds = new Rectangle(lugar, new Size(n, n)); Opacity = .9; Cursor = Cursors.Hand; pista.SetToolTip(this, nombre + "\nClic para abrir, con la rueda se cierra");
     }
+    // destello al aparecer, para que no se pierda de vista
+    int pulso = 14; readonly System.Windows.Forms.Timer late = new System.Windows.Forms.Timer { Interval = 70 };
+    protected override void OnShown(EventArgs a) { base.OnShown(a); Encima(); late.Tick += delegate { if (--pulso <= 0) late.Stop(); Invalidate(); }; late.Start(); }
     public void Poner(Image i) { Image v = imagen; imagen = i; if (v != null) v.Dispose(); Invalidate(); }
     protected override void OnPaint(PaintEventArgs a) {
         Graphics g = a.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.InterpolationMode = InterpolationMode.HighQualityBicubic; if (dentro) using (SolidBrush q = new SolidBrush(Color.FromArgb(54, 66, 74))) g.FillRectangle(q, ClientRectangle);
         if (imagen != null) { float m = Math.Min(26 * e / imagen.Width, 26 * e / imagen.Height), w = imagen.Width * m, h = imagen.Height * m; g.DrawImage(imagen, (Width - w) / 2, (Height - h) / 2, w, h); }
         else using (Font f = new Font("Segoe UI Semibold", 15f)) TextRenderer.DrawText(g, letra, f, ClientRectangle, Color.FromArgb(102, 194, 187), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        if (pulso > 0) { double f = Math.Abs(Math.Sin(pulso * Math.PI / 5)); using (Pen p = new Pen(Color.FromArgb((int)(40 + 215 * f), 102, 194, 187), 4 * e)) g.DrawRectangle(p, 2 * e, 2 * e, Width - 4 * e, Height - 4 * e); }
         using (Pen p = new Pen(Color.FromArgb(70, 102, 194, 187), 2 * e)) g.DrawLine(p, Width * .3f, Height - 3 * e, Width * .7f, Height - 3 * e);
     }
     protected override void OnMouseDown(MouseEventArgs m) { if (m.Button == MouseButtons.Middle) { cerrar(); return; } if (m.Button != MouseButtons.Left) return; desde = Cursor.Position; antes = Location; movio = false; Capture = true; }
@@ -24,7 +38,7 @@ class Ficho : Form {
     protected override void OnMouseLeave(EventArgs a) { dentro = false; Invalidate(); }
     public static Point Dentro(Point p, Size t) { Rectangle s = SystemInformation.VirtualScreen; s.X += Programa.Corrida; return new Point(Math.Max(s.Left, Math.Min(p.X, s.Right - t.Width)), Math.Max(s.Top, Math.Min(p.Y, s.Bottom - t.Height))); }
     public void Encima() { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); }
-    protected override void Dispose(bool d) { if (d) { if (imagen != null) imagen.Dispose(); pista.Dispose(); } base.Dispose(d); }
+    protected override void Dispose(bool d) { if (d) { if (imagen != null) imagen.Dispose(); pista.Dispose(); late.Dispose(); } base.Dispose(d); }
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x08000088; return c; } }
     protected override void OnHandleCreated(EventArgs a) { base.OnHandleCreated(a); int r = 2; DwmSetWindowAttribute(Handle, 33, ref r, 4); }

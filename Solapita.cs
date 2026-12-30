@@ -19,7 +19,7 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("Solapita")]
 [assembly: System.Reflection.AssemblyProduct("Solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.6.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -215,7 +215,7 @@ partial class Solapita : Form {
                 lista = true; sonaba = ""; string n = Path.Combine(datos, "notas.json");
                 Mandar(new { op = "notas", texto = File.Exists(n) ? File.ReadAllText(n) : "[]" });
                 string r = Path.Combine(datos, "reloj.json"); Mandar(new { op = "reloj", texto = File.Exists(r) ? File.ReadAllText(r) : "{}" });
-                AvisarGeneral(); AvisarVersion(""); LeerCiudad(); proximoClima = DateTime.MinValue; botonClima = -1; LeerAccesos(); string z = Path.Combine(datos, "buscador.json"); if (File.Exists(z)) Mandar(new { op = "pref", texto = File.ReadAllText(z) }); AvisarCals(); AvisarAjustes(); proxima = DateTime.Now; break;
+                AvisarGeneral(); AvisarFijas(); AvisarVersion(""); LeerCiudad(); proximoClima = DateTime.MinValue; botonClima = -1; LeerAccesos(); string z = Path.Combine(datos, "buscador.json"); if (File.Exists(z)) Mandar(new { op = "pref", texto = File.ReadAllText(z) }); AvisarCals(); AvisarAjustes(); proxima = DateTime.Now; break;
             case "fijar": Ajustar(!fijada, false); break;
             case "esconder": Ajustar(false, true); break;
             case "notas": Escribir("notas.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
@@ -225,6 +225,8 @@ partial class Solapita : Form {
             case "pref": Escribir("buscador.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
             case "evento": if (System.Text.RegularExpressions.Regex.IsMatch(T(m, "f"), @"^\d{8}T\d{6}/\d{8}T\d{6}$")) { Abrir("https://calendar.google.com/calendar/render?action=TEMPLATE&dates=" + T(m, "f")); apuro = DateTime.Now.AddMinutes(6); proxima = DateTime.Now.AddMinutes(1); } break;
             case "musica": Mover(T(m, "m")); break;
+            case "fijaabre": ConFija(T(m, "id"), false); break;
+            case "fijacierra": ConFija(T(m, "id"), true); break;
             case "fijaimg": Fijar(); break;
             case "sincaptura": ultima = null; direccion = ""; break;
             case "avisa": Avisar(m); break;

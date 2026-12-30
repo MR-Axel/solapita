@@ -10,7 +10,7 @@ using System.Windows.Forms;
 
 // imagen siempre encima: la rueda acerca, la esquina cambia el tamaño y abajo está la transparencia.
 // Con zoom, arrastrar recorre la imagen y la franja de arriba mueve la ventana
-class Fijada : Form {
+class Fijada : Form, IFija {
     public static readonly List<Fijada> Todas = new List<Fijada>();
     readonly Image imagen; readonly float e; readonly System.Windows.Forms.Timer afina = new System.Windows.Forms.Timer { Interval = 140 }; Bitmap lista; bool dentro; int modo; Point desde; Rectangle antes; // modo: 1 mover, 2 agrandar, 3 transparencia, 4 recorrer
     double opaca = .95, zoom = 1; PointF origen, origenAntes; // origen: la esquina de la imagen que se ve, en sus propios píxeles
@@ -23,8 +23,8 @@ class Fijada : Form {
         // la próxima sale como quedó la última: transparencia, tamaño y lugar
         string[] r = Recuerdo.Split(','); int o, a, x, y; if (r.Length == 4 && int.TryParse(r[0], out o) && int.TryParse(r[1], out a) && int.TryParse(r[2], out x) && int.TryParse(r[3], out y)) { opaca = Math.Max(20, Math.Min(100, o)) / 100.0; t = Medida(Math.Sqrt((double)a * i.Width / i.Height)); l = new Point(x, y); Rectangle v = SystemInformation.VirtualScreen; if (!v.Contains(new Point(x + 30, y + 30))) l = new Point(s.Left + (int)(24 * e), s.Top + (int)(24 * e)); }
         Opacity = opaca; Bounds = new Rectangle(new Point(l.X + n + Programa.Corrida, l.Y + n), t);
-        afina.Tick += delegate { afina.Stop(); Preparar(); Invalidate(); }; Preparar(); Todas.Add(this);
-        FormClosed += delegate { Todas.Remove(this); if (ficho != null) { ficho.Close(); ficho.Dispose(); } afina.Dispose(); if (lista != null) lista.Dispose(); imagen.Dispose(); };
+        afina.Tick += delegate { afina.Stop(); Preparar(); Invalidate(); }; Preparar(); Todas.Add(this); mini = Miniatura(); Fijas.Todas.Add(this); Fijas.Avisar();
+        FormClosed += delegate { Todas.Remove(this); Fijas.Todas.Remove(this); Fijas.Avisar(); if (ficho != null) { ficho.Close(); ficho.Dispose(); } afina.Dispose(); if (lista != null) lista.Dispose(); imagen.Dispose(); };
     }
     Size Medida(double ancho) { Rectangle s = Screen.PrimaryScreen.Bounds; double p = (double)imagen.Height / imagen.Width, a = Math.Max(150 * e, Math.Min(ancho, s.Width * .95)); if (a * p > s.Height * .95) a = s.Height * .95 / p; if (a * p < 60 * e) a = 60 * e / p; return new Size((int)a, Math.Max(1, (int)(a * p))); }
     void Preparar() { Bitmap b = new Bitmap(ClientSize.Width, ClientSize.Height); using (Graphics g = Graphics.FromImage(b)) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.DrawImage(imagen, new Rectangle(Point.Empty, b.Size), Vista, GraphicsUnit.Pixel); } if (lista != null) lista.Dispose(); lista = b; }
@@ -36,9 +36,12 @@ class Fijada : Form {
     Rectangle Franja { get { return new Rectangle(0, 0, Width, (int)(36 * e)); } }
     Rectangle Cierra { get { int n = (int)(26 * e); return new Rectangle(Width - n - (int)(8 * e), (int)(8 * e), n, n); } }
     Rectangle Baja { get { Rectangle c = Cierra; c.X -= c.Width + (int)(6 * e); return c; } }
-    Ficho ficho; Point? lugarFicho;
-    void Minimizar() { if (ficho != null) return; modo = 0; Capture = false; ficho = new Ficho("Imagen", Ficho.Dentro(lugarFicho ?? Location, new Size((int)(46 * e), (int)(46 * e))), delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); }); int n = Math.Min(imagen.Width, imagen.Height); Bitmap b = new Bitmap(64, 64); using (Graphics g = Graphics.FromImage(b)) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(imagen, new Rectangle(0, 0, 64, 64), new Rectangle((imagen.Width - n) / 2, (imagen.Height - n) / 2, n, n), GraphicsUnit.Pixel); } ficho.Poner(b); ficho.Show(); Hide(); }
-    void Volver() { if (ficho == null) return; lugarFicho = ficho.Location; ficho.Close(); ficho.Dispose(); ficho = null; dentro = false; Show(); Encima(); }
+    readonly int id = Fijas.Numero(); Bitmap mini; public int Id { get { return id; } } public string Tipo { get { return "imagen"; } } public string Nombre { get { return "Imagen " + imagen.Width + " × " + imagen.Height; } } public bool Minimizada { get { return ficho != null; } } public Image Mini { get { return mini; } }
+    public void Abrir() { if (ficho != null) Volver(); Fijas.ALaVista(this); Encima(); } public void Cerrar() { Close(); }
+    Bitmap Miniatura() { int n = Math.Min(imagen.Width, imagen.Height); Bitmap b = new Bitmap(64, 64); using (Graphics g = Graphics.FromImage(b)) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(imagen, new Rectangle(0, 0, 64, 64), new Rectangle((imagen.Width - n) / 2, (imagen.Height - n) / 2, n, n), GraphicsUnit.Pixel); } return b; }
+    Ficho ficho;
+    void Minimizar() { if (ficho != null) return; modo = 0; Capture = false; ficho = new Ficho("Imagen", Fijas.EnElMouse(e), delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); }); ficho.Poner(new Bitmap(mini)); ficho.Show(); Hide(); Fijas.Avisar(); }
+    void Volver() { if (ficho == null) return; ficho.Close(); ficho.Dispose(); ficho = null; dentro = false; Show(); Encima(); Fijas.Avisar(); }
     Rectangle Esquina { get { int n = (int)(24 * e); return new Rectangle(Width - n, Height - n, n, n); } }
     Rectangle Barra { get { int a = Math.Min((int)(150 * e), Width - (int)(60 * e)); return new Rectangle((int)(12 * e), Height - (int)(32 * e), a, (int)(24 * e)); } }
     protected override void OnPaint(PaintEventArgs a) {
@@ -102,9 +105,9 @@ partial class Solapita {
         direccion = u.AbsoluteUri; ultima = null; Mandar(new { op = "pagina", sitio = u.Host.StartsWith("www.") ? u.Host.Substring(4) : u.Host });
     }
     void FijarPagina() {
-        if (direccion == "") return; if (Pagina.Abierta != null) { Pagina.Abierta.Ir(direccion); return; }
+        if (direccion == "") return; foreach (Pagina p in Pagina.Todas) if (p.Destino == direccion) { p.Abrir(); return; } Fijas.Cambio = AvisarFijas;
         if (Pagina.Guardar == null) { string f = Path.Combine(datos, "pagina.txt"); try { if (File.Exists(f)) Pagina.Recuerdo = File.ReadAllText(f); } catch (IOException x) { Registrar(x); } Pagina.Error = Registrar; Pagina.Guardar = t => { Pagina.Recuerdo = t; try { Escribir("pagina.txt", System.Text.Encoding.UTF8.GetBytes(t)); } catch (IOException x) { Registrar(x); } }; }
-        Pagina.SinAnuncios = general["anuncios"]; new Pagina(direccion, Path.Combine(datos, "pagina")).Show(); if (PantallaCompleta()) Pagina.Abierta.ConJuego(true);
+        Pagina.SinAnuncios = general["anuncios"]; new Pagina(direccion, Path.Combine(datos, "pagina")).Show(); if (PantallaCompleta()) Pagina.Todas[Pagina.Todas.Count - 1].ConJuego(true);
     }
     void Recibir(Image m) {
         using (Bitmap b = new Bitmap(m.Width, m.Height, System.Drawing.Imaging.PixelFormat.Format24bppRgb)) {
@@ -113,10 +116,15 @@ partial class Solapita {
         }
     }
     void Fijar() {
-        if (ultima == null) { FijarPagina(); return; }
+        if (ultima == null) { FijarPagina(); return; } Fijas.Cambio = AvisarFijas;
         if (Fijada.Guardar == null) { string f = Path.Combine(datos, "fijada.txt"); try { if (File.Exists(f)) Fijada.Recuerdo = File.ReadAllText(f); } catch (IOException x) { Registrar(x); } Fijada.Guardar = t => { try { Escribir("fijada.txt", System.Text.Encoding.UTF8.GetBytes(t)); } catch (IOException x) { Registrar(x); } }; }
         using (MemoryStream s = new MemoryStream(ultima)) using (Image i = Image.FromStream(s)) new Fijada(new Bitmap(i)).Show(); }
+    void AvisarFijas() {
+        List<object> l = new List<object>(); foreach (IFija f in Fijas.Todas) { string i = ""; try { if (f.Mini != null) using (Bitmap b = new Bitmap(f.Mini, new Size(48, 48))) using (MemoryStream s = new MemoryStream()) { b.Save(s, System.Drawing.Imaging.ImageFormat.Png); i = "data:image/png;base64," + Convert.ToBase64String(s.ToArray()); } } catch (Exception x) { Registrar(x); } l.Add(new { id = f.Id, nombre = f.Nombre, tipo = f.Tipo, min = f.Minimizada, icono = i }); }
+        Mandar(new { op = "fijas", lista = l });
+    }
+    void ConFija(string id, bool cierra) { int n; if (!int.TryParse(id, out n)) return; IFija f = Fijas.Todas.Find(x => x.Id == n); if (f == null) return; if (cierra) f.Cerrar(); else f.Abrir(); }
     // un juego que vuelve adelante no las tapa
-    void RepasarFijas() { if (Fijada.Todas.Count == 0 && Pagina.Abierta == null || DateTime.UtcNow < repasoFijas) return; repasoFijas = DateTime.UtcNow.AddMilliseconds(500); bool j = PantallaCompleta(); if (Pagina.Abierta != null) Pagina.Abierta.ConJuego(j); if (j) foreach (Fijada f in Fijada.Todas) f.Encima(); }
+    void RepasarFijas() { if (Fijada.Todas.Count == 0 && Pagina.Todas.Count == 0 || DateTime.UtcNow < repasoFijas) return; repasoFijas = DateTime.UtcNow.AddMilliseconds(500); bool j = PantallaCompleta(); foreach (Pagina p in Pagina.Todas) p.ConJuego(j); if (j) foreach (Fijada f in Fijada.Todas) f.Encima(); }
     [DllImport("user32.dll")] static extern bool AddClipboardFormatListener(IntPtr h);
 }
