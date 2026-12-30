@@ -603,8 +603,15 @@ partial class Solapita : Form {
     }
     static string Clase(IntPtr h) { StringBuilder b = new StringBuilder(80); GetClassName(h, b, 80); return b.ToString(); }
     static bool EsEscritorio(IntPtr h) { string k = Clase(h); return k == "Progman" || k == "WorkerW"; }
+    // los recortadores de pantalla y los paneles de Windows ocupan todo, pero no son un juego ni un video
+    static readonly HashSet<string> DePaso = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SnippingTool", "ScreenClippingHost", "ScreenSketch", "ShareX", "Lightshot", "Greenshot", "Flameshot", "StartMenuExperienceHost", "SearchHost", "ShellExperienceHost", "TextInputHost" };
+    IntPtr miradaDePaso; bool esDePaso;
+    bool EsDePaso(IntPtr h) {
+        if (h == miradaDePaso) return esDePaso; miradaDePaso = h; esDePaso = false; uint p; GetWindowThreadProcessId(h, out p);
+        try { using (Process q = Process.GetProcessById((int)p)) esDePaso = DePaso.Contains(q.ProcessName); } catch (Exception) { } return esDePaso;
+    }
     bool PantallaCompleta() {
-        IntPtr h = GetForegroundWindow(); if (h == Handle || EsEscritorio(h) || IsZoomed(h)) return false;
+        IntPtr h = GetForegroundWindow(); if (h == Handle || EsEscritorio(h) || IsZoomed(h) || EsDePaso(h)) return false;
         Rect r; Rectangle s = Screen.PrimaryScreen.Bounds; return GetWindowRect(h, out r) && r.l <= s.Left && r.t <= s.Top && r.r >= s.Right && r.b >= s.Bottom;
     }
     protected override void WndProc(ref Message m) {
