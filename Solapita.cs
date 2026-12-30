@@ -226,7 +226,7 @@ partial class Solapita : Form {
             case "evento": if (System.Text.RegularExpressions.Regex.IsMatch(T(m, "f"), @"^\d{8}T\d{6}/\d{8}T\d{6}$")) { Abrir("https://calendar.google.com/calendar/render?action=TEMPLATE&dates=" + T(m, "f")); apuro = DateTime.Now.AddMinutes(6); proxima = DateTime.Now.AddMinutes(1); } break;
             case "musica": Mover(T(m, "m")); break;
             case "fijaimg": Fijar(); break;
-            case "sincaptura": ultima = null; break;
+            case "sincaptura": ultima = null; direccion = ""; break;
             case "avisa": Avisar(m); break;
             case "verversion": Abrir("https://github.com/MR-Axel/solapita/releases/latest"); break;
             case "ciudad": BuscarCiudad(T(m, "q"), T(m, "zona")); break;

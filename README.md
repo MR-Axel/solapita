@@ -49,7 +49,7 @@ En Google Calendar, entrá a la configuración del calendario y copiá la **dire
 
 Se prende en Configuración, General. Usa [Claude Code](https://code.claude.com) o Antigravity si ya los tenés instalados y con la sesión iniciada: cada pregunta gasta de tu plan. Con Claude usa Haiku, y "Buscar a fondo" repite la pregunta con Sonnet. Con Perplexity, abre su página y pega la captura.
 
-- Cada juego tiene su ficha, de hasta 400 caracteres. La charla se borra al cerrar el juego.
+- Cada juego tiene su ficha, de hasta 700 caracteres. La charla se borra al cerrar el juego.
 - Si la captura sale negra, poné el juego en ventana sin bordes.
 - Mientras escribís en el panel, Solapita recibe las teclas con un gancho de teclado de Windows, para que no lleguen al juego. Funciona solo con el cuadro activo y el juego adelante, y no guarda nada. No lee ni modifica el juego, pero no puedo asegurar cómo lo toma cada sistema antitrampas.
 

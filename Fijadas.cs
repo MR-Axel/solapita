@@ -83,23 +83,35 @@ partial class Solapita {
             await Task.Delay(250);
             for (int i = 0; i < 4; i++) {
                 try {
-                    if (!Clipboard.ContainsImage()) return;
+                    if (!Clipboard.ContainsImage()) { if (Clipboard.ContainsText()) Direccion(Clipboard.GetText()); return; }
                     using (Image m = Clipboard.GetImage()) { if (m == null || m.Width < 24 || m.Height < 24) return; Recibir(m); } return;
                 } catch (ExternalException) { } await Task.Delay(200);
             }
         } catch (Exception x) { Registrar(x); } finally { esperandoCopia = false; }
     }
+    // una dirección copiada se ofrece para fijar. No se abre nada hasta que la persona lo pide
+    string direccion = "";
+    void Direccion(string t) {
+        t = t.Trim(); if (t.Length > 2000 || t.IndexOfAny(new[] { ' ', '\n', '\r', '\t' }) >= 0 || !Pagina.Sirve(t)) return; Uri u = new Uri(t);
+        if (u.AbsolutePath.StartsWith("/calendar/ical/") || Video.IsMatch(u.Host)) return; // las direcciones secretas y las reuniones no
+        direccion = u.AbsoluteUri; ultima = null; Mandar(new { op = "pagina", sitio = u.Host.StartsWith("www.") ? u.Host.Substring(4) : u.Host });
+    }
+    void FijarPagina() {
+        if (direccion == "") return; if (Pagina.Abierta != null) { Pagina.Abierta.Ir(direccion); return; }
+        if (Pagina.Guardar == null) { string f = Path.Combine(datos, "pagina.txt"); try { if (File.Exists(f)) Pagina.Recuerdo = File.ReadAllText(f); } catch (IOException x) { Registrar(x); } Pagina.Error = Registrar; Pagina.Guardar = t => { Pagina.Recuerdo = t; try { Escribir("pagina.txt", System.Text.Encoding.UTF8.GetBytes(t)); } catch (IOException x) { Registrar(x); } }; }
+        new Pagina(direccion, Path.Combine(datos, "pagina")).Show(); if (PantallaCompleta()) Pagina.Abierta.ConJuego(true);
+    }
     void Recibir(Image m) {
         using (Bitmap b = new Bitmap(m.Width, m.Height, System.Drawing.Imaging.PixelFormat.Format24bppRgb)) {
-            using (Graphics g = Graphics.FromImage(b)) { g.Clear(Color.Black); g.DrawImage(m, 0, 0, m.Width, m.Height); } using (MemoryStream s = new MemoryStream()) { b.Save(s, System.Drawing.Imaging.ImageFormat.Png); ultima = s.ToArray(); }
+            using (Graphics g = Graphics.FromImage(b)) { g.Clear(Color.Black); g.DrawImage(m, 0, 0, m.Width, m.Height); } using (MemoryStream s = new MemoryStream()) { b.Save(s, System.Drawing.Imaging.ImageFormat.Png); ultima = s.ToArray(); direccion = ""; }
             Mandar(new { op = "captura", mini = "data:image/jpeg;base64," + Convert.ToBase64String(Achicar(b, 200, 82)), ancho = b.Width, alto = b.Height });
         }
     }
     void Fijar() {
-        if (ultima == null) return;
+        if (ultima == null) { FijarPagina(); return; }
         if (Fijada.Guardar == null) { string f = Path.Combine(datos, "fijada.txt"); try { if (File.Exists(f)) Fijada.Recuerdo = File.ReadAllText(f); } catch (IOException x) { Registrar(x); } Fijada.Guardar = t => { try { Escribir("fijada.txt", System.Text.Encoding.UTF8.GetBytes(t)); } catch (IOException x) { Registrar(x); } }; }
         using (MemoryStream s = new MemoryStream(ultima)) using (Image i = Image.FromStream(s)) new Fijada(new Bitmap(i)).Show(); }
     // un juego que vuelve adelante no las tapa
-    void RepasarFijas() { if (Fijada.Todas.Count == 0 || DateTime.UtcNow < repasoFijas) return; repasoFijas = DateTime.UtcNow.AddMilliseconds(700); if (PantallaCompleta()) foreach (Fijada f in Fijada.Todas) f.Encima(); }
+    void RepasarFijas() { if (Fijada.Todas.Count == 0 && Pagina.Abierta == null || DateTime.UtcNow < repasoFijas) return; repasoFijas = DateTime.UtcNow.AddMilliseconds(500); bool j = PantallaCompleta(); if (Pagina.Abierta != null) Pagina.Abierta.ConJuego(j); if (j) foreach (Fijada f in Fijada.Todas) f.Encima(); }
     [DllImport("user32.dll")] static extern bool AddClipboardFormatListener(IntPtr h);
 }

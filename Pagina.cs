@@ -1,0 +1,79 @@
+// Una página web fijada: solo la ventana, siempre encima. Usa el motor que trae Windows, con su propia carpeta y sin permisos.
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+class Tira : Control { public Tira() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true); SetStyle(ControlStyles.Selectable, false); BackColor = Color.FromArgb(24, 29, 33); } }
+
+class Pagina : Form {
+    public static Pagina Abierta; public static string Recuerdo = ""; public static Action<string> Guardar; public static Action<Exception> Error;
+    readonly WebView2 web = new WebView2(); readonly Tira tira = new Tira(), esquina = new Tira(); readonly System.Windows.Forms.Timer mira = new System.Windows.Forms.Timer { Interval = 120 }; readonly float e; readonly string carpeta;
+    double opaca = .95, zoom = 1; int modo; Point desde; Rectangle antes; string titulo = "", destino; bool listo; // modo: 1 mover, 2 tamaño, 3 transparencia
+    public Pagina(string url, string dir) {
+        destino = url; carpeta = dir; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f; Text = "Solapita, página fijada"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; BackColor = Color.FromArgb(24, 29, 33);
+        Rectangle s = Screen.PrimaryScreen.WorkingArea; Rectangle b = new Rectangle(s.Left + (int)(24 * e), s.Top + (int)(s.Height * .14), (int)(s.Width * .34), (int)(s.Height * .56)); string[] r = Recuerdo.Split(','); int[] v = new int[6]; bool bien = r.Length == 6; for (int i = 0; bien && i < 6; i++) bien = int.TryParse(r[i], out v[i]);
+        if (bien) { opaca = Math.Max(20, Math.Min(100, v[0])) / 100.0; zoom = Math.Max(25, Math.Min(400, v[1])) / 100.0; if (SystemInformation.VirtualScreen.Contains(new Point(v[2] + 40, v[3] + 10))) b.Location = new Point(v[2], v[3]); b.Size = new Size(Math.Max(Min, Math.Min(v[4], s.Width)), Math.Max(Min, Math.Min(v[5], s.Height))); }
+        b.X += Programa.Corrida; Bounds = b; Opacity = opaca; web.DefaultBackgroundColor = BackColor; web.Dock = DockStyle.Fill; Controls.Add(web); Controls.Add(tira); Controls.Add(esquina); tira.Visible = false; esquina.Visible = false; tira.BringToFront(); esquina.BringToFront(); Acomodar();
+        tira.Paint += Pintar; tira.MouseDown += Baja; tira.MouseMove += Mueve; tira.MouseUp += Suelta; tira.MouseDoubleClick += delegate(object o, MouseEventArgs m) { if (m.X < Zx(0)) Acercar(1); };
+        esquina.Cursor = Cursors.SizeNWSE; esquina.Paint += delegate(object o, PaintEventArgs a) { a.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using (Pen p = new Pen(Color.FromArgb(190, 255, 255, 255), 1.6f * e)) for (int k = 1; k < 3; k++) a.Graphics.DrawLine(p, esquina.Width - k * 5 * e, esquina.Height - 3 * e, esquina.Width - 3 * e, esquina.Height - k * 5 * e); };
+        esquina.MouseDown += delegate { modo = 2; desde = Cursor.Position; antes = Bounds; esquina.Capture = true; }; esquina.MouseMove += Mueve; esquina.MouseUp += Suelta; Resize += delegate { Acomodar(); };
+        // los controles aparecen al acercar el mouse arriba o a la esquina
+        mira.Tick += delegate { Point p = PointToClient(Cursor.Position); bool d = ClientRectangle.Contains(p), t = modo == 1 || modo == 3 || d && p.Y < (tira.Visible ? 44 : 26) * e, q = modo == 2 || d && p.X > Width - 40 * e && p.Y > Height - 40 * e; if (tira.Visible != t) tira.Visible = t; if (esquina.Visible != q) esquina.Visible = q; };
+        mira.Start(); Abierta = this; FormClosed += delegate { mira.Dispose(); if (Abierta == this) Abierta = null; web.Dispose(); }; Load += async delegate { try { await Iniciar(); } catch (Exception x) { if (Error != null) Error(x); Close(); } };
+    }
+    int Min { get { return (int)(220 * e); } }
+    void Acomodar() { int a = (int)(32 * e), q = (int)(22 * e); tira.Bounds = new Rectangle(0, 0, ClientSize.Width, a); esquina.Bounds = new Rectangle(ClientSize.Width - q, ClientSize.Height - q, q, q); tira.Invalidate(); }
+    async Task Iniciar() {
+        CoreWebView2Environment en = await CoreWebView2Environment.CreateAsync(null, carpeta, new CoreWebView2EnvironmentOptions("--disable-background-networking --disable-component-update --no-first-run --renderer-process-limit=2"));
+        if (IsDisposed) return; await web.EnsureCoreWebView2Async(en); CoreWebView2 c = web.CoreWebView2; CoreWebView2Settings s = c.Settings;
+        s.AreDevToolsEnabled = false; s.AreHostObjectsAllowed = false; s.IsWebMessageEnabled = false; s.IsStatusBarEnabled = false; s.IsPasswordAutosaveEnabled = false; s.IsGeneralAutofillEnabled = false;
+        // sin rastreadores ni avisos de terceros: una guía con publicidad usaba 1 GB
+        c.Profile.PreferredTrackingPreventionLevel = CoreWebView2TrackingPreventionLevel.Strict; c.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
+        c.PermissionRequested += delegate(object o, CoreWebView2PermissionRequestedEventArgs a) { a.State = CoreWebView2PermissionState.Deny; };
+        c.DownloadStarting += delegate(object o, CoreWebView2DownloadStartingEventArgs a) { a.Cancel = true; };
+        c.NewWindowRequested += delegate(object o, CoreWebView2NewWindowRequestedEventArgs a) { a.Handled = true; if (a.IsUserInitiated && Sirve(a.Uri)) c.Navigate(a.Uri); };
+        c.NavigationStarting += delegate(object o, CoreWebView2NavigationStartingEventArgs a) { if (!Sirve(a.Uri)) a.Cancel = true; };
+        c.DocumentTitleChanged += delegate { titulo = c.DocumentTitle; tira.Invalidate(); };
+        web.ZoomFactor = zoom; web.ZoomFactorChanged += delegate { zoom = web.ZoomFactor; tira.Invalidate(); Recordar(); }; listo = true; c.Navigate(destino);
+    }
+    public static bool Sirve(string t) { Uri u; return Uri.TryCreate(t, UriKind.Absolute, out u) && u.Scheme == "https" && u.Host.Contains(".") && string.IsNullOrEmpty(u.UserInfo); }
+    public void Ir(string u) { destino = u; if (listo) web.CoreWebView2.Navigate(u); }
+    void Acercar(double z) { zoom = Math.Max(.25, Math.Min(4, z)); if (listo) web.ZoomFactor = zoom; tira.Invalidate(); Recordar(); }
+    void Recordar() { if (Guardar != null) Guardar(string.Join(",", new[] { (int)Math.Round(opaca * 100), (int)Math.Round(zoom * 100), Left - Programa.Corrida, Top, Width, Height })); }
+    // de derecha a izquierda: cerrar, transparencia, acercar, alejar
+    int Zx(int n) { int d = Width; return n == 3 ? d - (int)(32 * e) : n == 2 ? d - (int)(122 * e) : n == 1 ? d - (int)(150 * e) : d - (int)(178 * e); }
+    void Pintar(object o, PaintEventArgs a) {
+        Graphics g = a.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; int h = tira.Height; float y = h / 2f; Color v = Color.FromArgb(102, 194, 187);
+        using (Font f = new Font("Segoe UI", 9f)) TextRenderer.DrawText(g, titulo == "" ? new Uri(destino).Host : titulo, f, new Rectangle((int)(10 * e), 0, Math.Max(0, Zx(0) - (int)(16 * e)), h), Color.FromArgb(200, 208, 213), TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        using (Pen p = new Pen(Color.FromArgb(220, 228, 232), 1.7f * e) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
+            float m = Zx(0) + 14 * e, l = Zx(1) + 14 * e, c = Zx(3) + 15 * e, k = 4.5f * e; g.DrawLine(p, m - k, y, m + k, y); g.DrawLine(p, l - k, y, l + k, y); g.DrawLine(p, l, y - k, l, y + k); g.DrawLine(p, c - k, y - k, c + k, y + k); g.DrawLine(p, c + k, y - k, c - k, y + k);
+        }
+        float x0 = Zx(2) + 12 * e, x1 = Zx(3) - 10 * e, x = x0 + (x1 - x0) * (float)((opaca - .2) / .8); using (Pen q = new Pen(Color.FromArgb(90, 255, 255, 255), 3 * e)) g.DrawLine(q, x0, y, x1, y); using (Pen q = new Pen(v, 3 * e)) g.DrawLine(q, x0, y, x, y); using (SolidBrush q = new SolidBrush(v)) g.FillEllipse(q, x - 5.5f * e, y - 5.5f * e, 11 * e, 11 * e);
+    }
+    void Aclarar(int x) { double a = Zx(2) + 12 * e, b = Zx(3) - 10 * e; opaca = .2 + .8 * Math.Max(0, Math.Min(1, (x - a) / (b - a))); Opacity = opaca; tira.Invalidate(); }
+    void Baja(object o, MouseEventArgs m) {
+        if (m.Button != MouseButtons.Left) return; if (m.X >= Zx(3)) { Close(); return; }
+        if (m.X >= Zx(2)) { modo = 3; Aclarar(m.X); } else if (m.X >= Zx(1)) Acercar(zoom * 1.15); else if (m.X >= Zx(0)) Acercar(zoom / 1.15); else { modo = 1; desde = Cursor.Position; antes = Bounds; } tira.Capture = modo != 0;
+    }
+    void Mueve(object o, MouseEventArgs m) {
+        Point p = Cursor.Position; if (modo == 1) Location = new Point(antes.X + p.X - desde.X, antes.Y + p.Y - desde.Y); else if (modo == 2) Size = new Size(Math.Max(Min, antes.Width + p.X - desde.X), Math.Max(Min, antes.Height + p.Y - desde.Y)); else if (modo == 3) Aclarar(m.X); else if (o == tira) tira.Cursor = m.X >= Zx(0) ? Cursors.Hand : Cursors.SizeAll;
+    }
+    void Suelta(object o, MouseEventArgs m) { if (modo == 0) return; modo = 0; Rectangle s = SystemInformation.VirtualScreen; s.X += Programa.Corrida; Location = new Point(Math.Max(s.Left - Width + 80, Math.Min(Left, s.Right - 80)), Math.Max(s.Top, Math.Min(Top, s.Bottom - 40))); Recordar(); }
+    // con un juego adelante no toma el teclado; en el escritorio se puede escribir normal
+    bool quieta; public void ConJuego(bool j) { if (j) SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); if (quieta == j) return; quieta = j; int x = GetWindowLong(Handle, -20); SetWindowLong(Handle, -20, j ? x | 0x08000000 : x & ~0x08000000); }
+    protected override bool ShowWithoutActivation { get { return true; } }
+    protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x88; return c; } }
+    protected override void OnHandleCreated(EventArgs a) { base.OnHandleCreated(a); int r = 2; DwmSetWindowAttribute(Handle, 33, ref r, 4); }
+    protected override void WndProc(ref Message m) { if (m.Msg == 0x21 && quieta) { m.Result = new IntPtr(3); return; } base.WndProc(ref m); }
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr d, int x, int y, int w, int a, uint f);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+    [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int n);
+}
