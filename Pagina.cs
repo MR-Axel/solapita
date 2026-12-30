@@ -25,17 +25,22 @@ class Pagina : Form {
         esquina.Cursor = Cursors.SizeNWSE; esquina.Paint += delegate(object o, PaintEventArgs a) { a.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using (Pen p = new Pen(Color.FromArgb(190, 255, 255, 255), 1.6f * e)) for (int k = 1; k < 3; k++) a.Graphics.DrawLine(p, esquina.Width - k * 5 * e, esquina.Height - 3 * e, esquina.Width - 3 * e, esquina.Height - k * 5 * e); };
         esquina.MouseDown += delegate { modo = 2; desde = Cursor.Position; antes = Bounds; esquina.Capture = true; }; esquina.MouseMove += Mueve; esquina.MouseUp += Suelta; Resize += delegate { Acomodar(); };
         // los controles aparecen al acercar el mouse arriba o a la esquina
-        mira.Tick += delegate { Point p = PointToClient(Cursor.Position); bool d = ClientRectangle.Contains(p), t = modo == 1 || modo == 3 || d && p.Y < (tira.Visible ? 44 : 26) * e, q = modo == 2 || d && p.X > Width - 40 * e && p.Y > Height - 40 * e; if (tira.Visible != t) tira.Visible = t; if (esquina.Visible != q) esquina.Visible = q; };
-        mira.Start(); Abierta = this; FormClosed += delegate { mira.Dispose(); if (Abierta == this) Abierta = null; web.Dispose(); }; Load += async delegate { try { await Iniciar(); } catch (Exception x) { if (Error != null) Error(x); Close(); } };
+        mira.Tick += delegate { Point p = PointToClient(Cursor.Position); bool d = ClientRectangle.Contains(p), t = modo == 1 || modo == 3 || d && p.Y < (tira.Visible ? 44 : 26) * e, q = modo == 2 || d && p.X > Width - 40 * e && p.Y > Height - 40 * e; if (tira.Visible != t) { tira.Visible = t; punto.Visible = mucha && !t; } if (esquina.Visible != q) esquina.Visible = q; };
+        Controls.Add(punto); punto.BringToFront(); punto.Visible = false; punto.Bounds = new Rectangle((int)(6 * e), (int)(6 * e), (int)(12 * e), (int)(12 * e)); punto.Paint += delegate(object o, PaintEventArgs a) { a.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using (SolidBrush q = new SolidBrush(Color.FromArgb(224, 170, 70))) a.Graphics.FillEllipse(q, 2 * e, 2 * e, 8 * e, 8 * e); };
+        using (GraphicsPath gp = new GraphicsPath()) { gp.AddEllipse(0, 0, punto.Width, punto.Height); punto.Region = new Region(gp); } new ToolTip().SetToolTip(punto, "Esta página está usando mucha memoria para tu PC");
+        pesa.Tick += delegate { Pesar(); }; pesa.Start(); mira.Start(); Abierta = this; FormClosed += delegate { mira.Dispose(); pesa.Dispose(); if (Abierta == this) Abierta = null; web.Dispose(); }; Load += async delegate { try { await Iniciar(); } catch (Exception x) { if (Error != null) Error(x); Close(); } };
     }
     int Min { get { return (int)(220 * e); } }
     void Acomodar() { int a = (int)(32 * e), q = (int)(22 * e); tira.Bounds = new Rectangle(0, 0, ClientSize.Width, a); esquina.Bounds = new Rectangle(ClientSize.Width - q, ClientSize.Height - q, q, q); tira.Invalidate(); }
     async Task Iniciar() {
-        CoreWebView2Environment en = await CoreWebView2Environment.CreateAsync(null, carpeta, new CoreWebView2EnvironmentOptions("--disable-background-networking --disable-component-update --no-first-run --renderer-process-limit=2"));
-        if (IsDisposed) return; await web.EnsureCoreWebView2Async(en); CoreWebView2 c = web.CoreWebView2; CoreWebView2Settings s = c.Settings;
+        CoreWebView2Environment en = await CoreWebView2Environment.CreateAsync(null, carpeta, new CoreWebView2EnvironmentOptions("--disable-background-networking --disable-component-update --no-first-run --renderer-process-limit=2 --enable-low-end-device-mode"));
+        if (IsDisposed) return; entorno = en; await web.EnsureCoreWebView2Async(en); CoreWebView2 c = web.CoreWebView2; CoreWebView2Settings s = c.Settings;
         s.AreDevToolsEnabled = false; s.AreHostObjectsAllowed = false; s.IsWebMessageEnabled = false; s.IsStatusBarEnabled = false; s.IsPasswordAutosaveEnabled = false; s.IsGeneralAutofillEnabled = false;
         // sin rastreadores ni avisos de terceros: una guía con publicidad usaba 1 GB
         c.Profile.PreferredTrackingPreventionLevel = CoreWebView2TrackingPreventionLevel.Strict; c.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
+        c.FrameNavigationStarting += delegate(object o, CoreWebView2NavigationStartingEventArgs a) { if (!Recuadro(a.Uri, c.Source)) a.Cancel = true; };
+        c.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Script); c.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Document);
+        c.WebResourceRequested += delegate(object o, CoreWebView2WebResourceRequestedEventArgs a) { if (Aviso(a.Request.Uri)) a.Response = en.CreateWebResourceResponse(null, 403, "No", ""); };
         c.PermissionRequested += delegate(object o, CoreWebView2PermissionRequestedEventArgs a) { a.State = CoreWebView2PermissionState.Deny; };
         c.DownloadStarting += delegate(object o, CoreWebView2DownloadStartingEventArgs a) { a.Cancel = true; };
         c.NewWindowRequested += delegate(object o, CoreWebView2NewWindowRequestedEventArgs a) { a.Handled = true; if (a.IsUserInitiated && Sirve(a.Uri)) c.Navigate(a.Uri); };
@@ -43,6 +48,27 @@ class Pagina : Form {
         c.DocumentTitleChanged += delegate { titulo = c.DocumentTitle; tira.Invalidate(); };
         web.ZoomFactor = zoom; web.ZoomFactorChanged += delegate { zoom = web.ZoomFactor; tira.Invalidate(); Recordar(); }; listo = true; c.Navigate(destino);
     }
+    // para que una guía no ocupe un giga: nada de recuadros de otros sitios, salvo videos y verificaciones, ni redes de avisos
+    static readonly string[] Bienvenidos = { "youtube.com", "youtube-nocookie.com", "player.vimeo.com", "player.twitch.tv", "challenges.cloudflare.com", "hcaptcha.com", "recaptcha.net" };
+    static readonly string[] Avisos = { "doubleclick.net", "googlesyndication.com", "googletagservices.com", "googletagmanager.com", "google-analytics.com", "googleadservices.com", "adservice.google.com", "amazon-adsystem.com", "adnxs.com", "pubmatic.com", "rubiconproject.com", "criteo.com", "criteo.net", "openx.net", "casalemedia.com", "indexww.com", "taboola.com", "outbrain.com", "adthrive.com", "raptive.com", "cafemedia.com", "mediavine.com", "nitropay.com", "playwire.com", "intergi.com", "venatusmedia.com", "vntsm.com", "snigelweb.com", "ezoic.net", "ezojs.com", "teads.tv", "sharethrough.com", "33across.com", "smartadserver.com", "bidswitch.net", "id5-sync.com", "scorecardresearch.com", "quantserve.com", "moatads.com", "adsafeprotected.com", "doubleverify.com", "connatix.com", "primis.tech", "ex.co", "btloader.com", "blockthrough.com", "hotjar.com", "clarity.ms", "facebook.net" };
+    static bool Es(string h, string[] l) { foreach (string d in l) if (h == d || h.EndsWith("." + d)) return true; return false; }
+    static string Raiz(string h) { string[] p = h.Split('.'); int n = p.Length; return n <= 2 ? h : p[n - 1].Length == 2 && p[n - 2].Length <= 3 ? string.Join(".", p, n - 3, 3) : p[n - 2] + "." + p[n - 1]; }
+    static bool Aviso(string t) { Uri u; return Uri.TryCreate(t, UriKind.Absolute, out u) && Es(u.Host, Avisos); }
+    static bool Recuadro(string t, string pagina) { Uri u, p; if (!Uri.TryCreate(t, UriKind.Absolute, out u)) return false; if (u.Scheme == "about" || u.Scheme == "blob" || u.Scheme == "data") return true; if (u.Scheme != "https" || !Uri.TryCreate(pagina, UriKind.Absolute, out p)) return false; return Raiz(u.Host) == Raiz(p.Host) && !Aviso(t) || Es(u.Host, Bienvenidos); }
+
+    // cuánta memoria usa, y si es mucha para esta PC: un punto ámbar a la vista y el dato en la franja
+    readonly Tira punto = new Tira(); readonly System.Windows.Forms.Timer pesa = new System.Windows.Forms.Timer { Interval = 5000 }; double megas; bool mucha; CoreWebView2Environment entorno;
+    [StructLayout(LayoutKind.Sequential)] struct Mem { public uint largo, uso; public ulong total, libre, a, b, c, d, e; }
+    [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref Mem m);
+    [StructLayout(LayoutKind.Sequential)] struct Gasto { public uint cb, fallas; public UIntPtr pico, uso, a, b, c, d, archivo, picoArchivo, privada; }
+    [DllImport("psapi.dll")] static extern bool GetProcessMemoryInfo(IntPtr h, out Gasto g, uint n);
+    public static bool EsMucha(double mb, double total, double libre) { return mb > total * .06 || mb > total * .03 && libre < total * .12; }
+    void Pesar() {
+        if (entorno == null) return; double t = 0;
+        try { foreach (CoreWebView2ProcessInfo i in entorno.GetProcessInfos()) try { using (System.Diagnostics.Process p = System.Diagnostics.Process.GetProcessById((int)i.ProcessId)) { Gasto g; if (GetProcessMemoryInfo(p.Handle, out g, (uint)Marshal.SizeOf(typeof(Gasto)))) t += Math.Min((double)g.privada, (double)g.uso); } } catch (Exception) { } } catch (Exception) { return; }
+        megas = t / 1048576; Mem m = new Mem(); m.largo = (uint)Marshal.SizeOf(typeof(Mem)); GlobalMemoryStatusEx(ref m); mucha = EsMucha(megas, m.total / 1048576.0, m.libre / 1048576.0); punto.Visible = mucha && !tira.Visible; tira.Invalidate();
+    }
+    string Peso { get { return megas < 1 ? "" : megas < 1000 ? Math.Round(megas / 10) * 10 + " MB" : (megas / 1024).ToString("0.0", CultureInfo.GetCultureInfo("es-AR")) + " GB"; } }
     public static bool Sirve(string t) { Uri u; return Uri.TryCreate(t, UriKind.Absolute, out u) && u.Scheme == "https" && u.Host.Contains(".") && string.IsNullOrEmpty(u.UserInfo); }
     public void Ir(string u) { destino = u; if (listo) web.CoreWebView2.Navigate(u); }
     void Acercar(double z) { zoom = Math.Max(.25, Math.Min(4, z)); if (listo) web.ZoomFactor = zoom; tira.Invalidate(); Recordar(); }
@@ -51,7 +77,8 @@ class Pagina : Form {
     int Zx(int n) { int d = Width; return n == 3 ? d - (int)(32 * e) : n == 2 ? d - (int)(122 * e) : n == 1 ? d - (int)(150 * e) : d - (int)(178 * e); }
     void Pintar(object o, PaintEventArgs a) {
         Graphics g = a.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; int h = tira.Height; float y = h / 2f; Color v = Color.FromArgb(102, 194, 187);
-        using (Font f = new Font("Segoe UI", 9f)) TextRenderer.DrawText(g, titulo == "" ? new Uri(destino).Host : titulo, f, new Rectangle((int)(10 * e), 0, Math.Max(0, Zx(0) - (int)(16 * e)), h), Color.FromArgb(200, 208, 213), TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        using (Font f = new Font("Segoe UI", 9f)) TextRenderer.DrawText(g, titulo == "" ? new Uri(destino).Host : titulo, f, new Rectangle((int)(10 * e), 0, Math.Max(0, Zx(0) - (int)(72 * e)), h), Color.FromArgb(200, 208, 213), TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        using (Font f = new Font("Segoe UI", 8.5f)) TextRenderer.DrawText(g, Peso, f, new Rectangle(Zx(0) - (int)(62 * e), 0, (int)(58 * e), h), mucha ? Color.FromArgb(224, 170, 70) : Color.FromArgb(140, 152, 160), TextFormatFlags.VerticalCenter | TextFormatFlags.Right | TextFormatFlags.NoPrefix);
         using (Pen p = new Pen(Color.FromArgb(220, 228, 232), 1.7f * e) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
             float m = Zx(0) + 14 * e, l = Zx(1) + 14 * e, c = Zx(3) + 15 * e, k = 4.5f * e; g.DrawLine(p, m - k, y, m + k, y); g.DrawLine(p, l - k, y, l + k, y); g.DrawLine(p, l, y - k, l, y + k); g.DrawLine(p, c - k, y - k, c + k, y + k); g.DrawLine(p, c + k, y - k, c - k, y + k);
         }
