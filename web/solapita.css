@@ -122,3 +122,8 @@ h2{display:flex;justify-content:space-between;align-items:center;font-size:12.5p
 #ag.vhoy .dias,#ag.vhoy #ant,#ag.vhoy #sig{display:none}#ag.vhoy #ev{height:auto;max-height:200px;margin-top:4px;padding-bottom:6px}#ag.vhoy .vacio{height:110px}
 @media(prefers-color-scheme:light){#rj,#mu{box-shadow:0 1px 2px #1a2a3517}#rj #ctl button,#rj #tm input{background:#e6ecef;box-shadow:none}}
 #ez{position:relative}#ez #nue{position:absolute;top:12px;right:2px;padding:4px 7px;margin:0}#ag.vhoy #ez #nue{top:8px}#nue[hidden]{display:none}#ez #nue svg{width:18px;height:18px;display:block;stroke:var(--v);stroke-width:2}#ev h3:first-child{padding-right:42px}
+/* cronómetro y temporizador: el número a la izquierda y los controles a la derecha */
+#rj{height:114px;box-sizing:border-box;align-content:center}#rel:not(.esh) #cl,#rel:not(.esh) #cx{display:none}
+#rel:not(.esh) #rj #ctl{grid-column:2;height:auto;margin:0;justify-content:flex-end;gap:10px}
+#rj #ctl #play,#rj #ctl #cero{padding:0;display:grid;place-items:center;border-radius:44px}#rj #ctl #play{width:44px;height:44px;background:var(--v)}#rj #ctl #play:hover{background:var(--v);opacity:.88}#rj #ctl #cero{width:36px;height:36px}#rj #ctl [hidden]{display:none}#play svg{stroke:var(--w);stroke-width:2.2;display:block}#cero svg{stroke:var(--t);width:18px;height:18px;display:block}
+#rj #tm{display:grid;grid-template-columns:58px 58px;gap:7px}#rj #tm button,#rj #tm input{width:58px;height:32px;padding:0;text-align:center}

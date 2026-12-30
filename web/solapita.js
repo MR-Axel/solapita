@@ -19,6 +19,8 @@ $('fb').onsubmit=e=>{e.preventDefault();const v=$('q').value.trim();if(v){manda(
 let R={r:0,fin:0,c:{cor:0,ini:0,acu:0},t:{cor:0,fin:0,res:0,av:0}};
 const guarda=()=>{R.fin=R.t.cor?R.t.fin:0;manda({op:'timer',fin:R.fin,texto:JSON.stringify(R)});tic()};
 const fm=ms=>{const t=Math.floor(ms/1000),h=Math.floor(t/3600);return(h?h+':':'')+dd(Math.floor(t/60)%60)+':'+dd(t%60)},pon=(e,x)=>{if(e.textContent!=x)e.textContent=x};
+const DB={Listo:'M6 12.500l4 4 8-9',Pausar:'M9 6v12M15 6v12',Iniciar:'M8 5.500v13l11-6.500z',Seguir:'M8 5.500v13l11-6.500z'};
+function boton(t){const b=$('play');if(b.title==t)return;b.title=t;b.setAttribute('aria-label',t);b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+DB[t]+'"/></svg>'}
 function tic(){const a=new Date(),n=+a,h=dd(a.getHours())+':'+dd(a.getMinutes()),{c,t}=R;
  if(t.cor&&n>=t.fin){t.cor=t.res=0;t.av=1;R.r=2;R.fin=0;manda({op:'reloj',texto:JSON.stringify(R)})}
  const r=R.r,mc=c.acu+(c.cor?n-c.ini:0),b=$('mr').children;
@@ -26,7 +28,7 @@ function tic(){const a=new Date(),n=+a,h=dd(a.getHours())+':'+dd(a.getMinutes())
  pon(b[0],r?h:'Hora');[0,1,2].forEach(i=>b[i].classList.toggle('on',i==r));b[1].classList.toggle('vivo',!!c.cor&&r!=1);b[2].classList.toggle('vivo',!!t.cor&&r!=2);
  $('rel').className=(r==2&&t.av?'fin ':'')+(r?'':'esh');const eli=r==2&&!t.cor&&!t.res&&!t.av;
  $('sub').hidden=!(r==0||r==2&&t.av);pon($('sub'),r==0?a.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'}):'¡Terminó!');
- $('tm').hidden=!eli;$('play').hidden=r==0||eli;pon($('play'),r==2&&t.av?'Listo':(r==1?c:t).cor?'Pausar':r==1&&!mc?'Iniciar':'Seguir');$('cero').hidden=r==0||eli||r==2&&!!t.av||r==1&&!mc}
+ $('tm').hidden=!eli;$('play').hidden=r==0||eli;boton(r==2&&t.av?'Listo':(r==1?c:t).cor?'Pausar':r==1&&!mc?'Iniciar':'Seguir');$('cero').hidden=r==0||eli||r==2&&!!t.av||r==1&&!mc}
 function arranca(m){if(!(m>0&&m<=1440))return;R.t={cor:1,fin:Date.now()+m*6e4,res:0,av:0};guarda()}
 function juega(){const n=Date.now(),{c,t}=R;if(R.r==1){if(c.cor){c.acu+=n-c.ini;c.cor=0}else{c.ini=n;c.cor=1}}else if(t.av)t.av=0;else if(t.cor){t.res=Math.max(1,t.fin-n);t.cor=0}else if(t.res){t.fin=n+t.res;t.res=0;t.cor=1}else return $('min').focus();guarda()}
 $('hora').onclick=()=>{if(R.r==0){R.r=1;if(R.c.cor)return guarda()}juega()};$('play').onclick=juega;
