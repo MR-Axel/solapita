@@ -36,20 +36,29 @@ $('min').onkeydown=e=>{if(e.key=='Enter'){arranca(parseFloat($('min').value.repl
 setInterval(tic,250);tic();
 // notas y checks
 let L=null,ti=0;
-hijos('tip',n=>{ti=n;marca('tip',n);$('gl').className=n?'n':'';$('t').setAttribute('aria-label',n?'Agregar nota':'Agregar check');$('t').focus()});
+hijos('tip',n=>{ti=n;marca('tip',n);borrador(false);$('t').setAttribute('aria-label',n?'Agregar nota':'Agregar check');$('t').focus()});
 const TN=['#d98a5f','#e0b04f','#6fae6f','#4db6ac','#5b9bd5','#8f7fe0','#d5738f','#98a4ac'],NT=['Naranja','Amarillo','Verde','Turquesa','Azul','Violeta','Rosa','Gris'];let NA2=null;
 const color=x=>TN.includes(x.c)?x.c:TN[0],dibujo=k=>EX[k]||IC[k]||'';
 function marca2(x){const m=document.createElement('i');m.className='mk';m.style.setProperty('--c',color(x));if(dibujo(x.i))m.innerHTML='<svg viewBox="0 0 24 24">'+dibujo(x.i)+'</svg>';return m}
-// colores e íconos de una nota, desplegados debajo
-function estilo(x){const d=document.createElement('div'),a=document.createElement('div'),b=document.createElement('div');d.className='ed';a.className='co';b.className='ic2';
- TN.forEach((c,n)=>{const e=document.createElement('button');e.type='button';e.style.setProperty('--c',c);e.title=NT[n];e.setAttribute('aria-label',NT[n]);e.className=c==color(x)?'on':'';e.onclick=()=>{x.c=c;notas()};a.append(e)});
- ['',...SET.slice(0,-1)].forEach(k=>{const e=document.createElement('button');e.type='button';e.title=k?'':'Sin ícono';e.setAttribute('aria-label',k||'Sin ícono');e.className=(x.i||'')==k?'on':'';e.append(marca2({c:x.c,i:k}));e.onclick=()=>{x.i=k;notas()};b.append(e)});d.append(a,b);return d}
-function pinta(){const y=$('l').scrollTop;$('l').replaceChildren(...(L||[]).flatMap((x,n)=>{const d=document.createElement(x.n?'div':'label');d.className='f'+(x.n?' nota':'')+(x.ok?' ok':'');if(x.n)d.append(marca2(x));else{const c=document.createElement('input');c.type='checkbox';c.checked=!!x.ok;c.onchange=()=>{x.ok=c.checked;notas()};d.append(c)}
- const s=document.createElement('span');s.textContent=x.t;const q=document.createElement('button');q.type='button';q.textContent='×';q.setAttribute('aria-label','Borrar');q.onclick=e=>{e.preventDefault();e.stopPropagation();if(NA2==x)NA2=null;L.splice(n,1);notas()};d.append(s,q);
- if(!x.n)return[d];d.tabIndex=0;d.title='Tocá para cambiar el color o el ícono';d.setAttribute('role','button');d.setAttribute('aria-expanded',NA2==x);const ab=()=>{if(!getSelection().isCollapsed)return;NA2=NA2==x?null:x;pinta()};d.onclick=ab;d.onkeydown=e=>{if((e.key=='Enter'||e.key==' ')&&e.target==d){e.preventDefault();ab()}};
- if(NA2!=x)return[d];d.classList.add('ab');return[d,estilo(x)]}));$('l').scrollTop=y;const e=$('l').querySelector('.ed');if(e)e.scrollIntoView({block:'nearest'})}
+// colores e íconos, desplegados debajo de una nota o del cuadro mientras se escribe
+function estilo(x,hecho){const d=document.createElement('div'),a=document.createElement('div'),b=document.createElement('div');d.className='ed';a.className='co';b.className='ic2';
+ TN.forEach((c,n)=>{const e=document.createElement('button');e.type='button';e.style.setProperty('--c',c);e.title=NT[n];e.setAttribute('aria-label',NT[n]);e.className=c==color(x)?'on':'';e.onclick=()=>{x.c=c;hecho()};a.append(e)});
+ ['',...SET.slice(0,-1)].forEach(k=>{const e=document.createElement('button');e.type='button';e.title=k?'':'Sin ícono';e.setAttribute('aria-label',k||'Sin ícono');e.className=(x.i||'')==k?'on':'';e.append(marca2({c:x.c,i:k}));e.onclick=()=>{x.i=k;hecho()};b.append(e)});d.append(a,b);return d}
+// tocar el texto lo edita ahí mismo: Enter o salir guarda, Esc deja el que estaba
+function edita(s,x,e){if(s.isContentEditable)return;s.contentEditable='plaintext-only';s.focus();const g=getSelection(),r=e&&document.caretRangeFromPoint(e.clientX,e.clientY);if(r&&s.contains(r.startContainer)){g.removeAllRanges();g.addRange(r)}else{g.selectAllChildren(s);g.collapseToEnd()}
+ let no=false;s.onkeydown=k=>{k.stopPropagation();if(k.key=='Enter'&&!k.isComposing){k.preventDefault();s.blur()}else if(k.key=='Escape'){no=true;s.blur()}};
+ s.onblur=()=>{s.onblur=s.onkeydown=null;const t=s.textContent.replace(/\s+/g,' ').trim();s.contentEditable='false';if(!no&&t&&t!=x.t){x.t=t;notas()}else s.textContent=x.t}}
+function pinta(){const y=$('l').scrollTop;$('l').replaceChildren(...(L||[]).flatMap((x,n)=>{const d=document.createElement('div');d.className='f'+(x.n?' nota':'')+(x.ok?' ok':'');
+ if(x.n){const m=document.createElement('button');m.type='button';m.className='mb';m.title='Color e ícono';m.setAttribute('aria-label','Color e ícono de la nota');m.setAttribute('aria-expanded',NA2==x);m.append(marca2(x));m.onclick=()=>{NA2=NA2==x?null:x;borrador(false);pinta()};d.append(m)}
+ else{const c=document.createElement('input');c.type='checkbox';c.checked=!!x.ok;c.setAttribute('aria-label',x.t);c.onchange=()=>{x.ok=c.checked;notas()};d.append(c)}
+ const s=document.createElement('span');s.textContent=x.t;s.title='Tocá para editar';s.onclick=e=>edita(s,x,e);const q=document.createElement('button');q.type='button';q.className='eq';q.textContent='×';q.setAttribute('aria-label','Borrar');q.onclick=()=>{if(NA2==x)NA2=null;L.splice(n,1);notas()};d.append(s,q);
+ return x.n&&NA2==x?[d,estilo(x,notas)]:[d]}));$('l').scrollTop=y;const e=$('l').querySelector('.ed');if(e)e.scrollIntoView({block:'nearest'})}
+// el estilo de la nota que se está escribiendo
+let BO={},BA=false;
+function borrador(v){BA=v&&ti==1;$('gl').replaceChildren(...(ti?[marca2(BO)]:[]));$('gl').className=ti?'n':'';$('gl').title=ti?'Color e ícono':'';$('gl').disabled=!ti;const z=$('ne');z.replaceChildren(...(BA?[estilo(BO,()=>{borrador(true);$('t').focus()})]:[]))}
+$('gl').onclick=()=>{if(!ti)return;NA2=null;pinta();borrador(!BA)};
 function notas(){pinta();manda({op:'notas',texto:JSON.stringify(L)})}
-$('fn').onsubmit=e=>{e.preventDefault();const v=$('t').value.trim();if(v&&L){NA2=null;L.unshift(ti?{t:v,n:1}:{t:v});$('t').value='';notas()}};
+$('fn').onsubmit=e=>{e.preventDefault();const v=$('t').value.trim();if(v&&L){NA2=null;L.unshift(ti?{t:v,n:1,...BO}:{t:v});BO={};borrador(false);$('t').value='';notas()}};
 // agenda
 let hoy=new Date().toDateString(),M=new Date(new Date().getFullYear(),new Date().getMonth(),1),S=hoy,K=[],E={};
 function lee(c){const comp=new ICAL.Component(ICAL.parse(c.texto));comp.getAllSubcomponents('vtimezone').forEach(z=>{const id=z.getFirstPropertyValue('tzid');if(!ICAL.TimezoneService.has(id))ICAL.TimezoneService.register(z)});
