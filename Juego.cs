@@ -16,7 +16,7 @@ partial class Solapita {
     class Ficha { public string nombre = ""; public string ficha = ""; public int avisos; }
     readonly Dictionary<string, Partida> partidas = new Dictionary<string, Partida>(); Partida actual = new Partida();
     bool chat, atajoJ; Process ia; DateTime proximoJuego; string motorIA = "";
-    static readonly HashSet<string> NoJuegos = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "chrome", "msedge", "brave", "firefox", "opera", "explorer", "vlc", "mpc-hc64", "powerpnt", "spotify", "netflix", "teams", "ms-teams", "zoom", "obs64", "code", "wallpaper32", "wallpaper64", "applicationframehost", "lockapp", "mstsc", "photos", "solapita" };
+    static readonly HashSet<string> NoJuegos = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "chrome", "msedge", "brave", "firefox", "opera", "explorer", "vlc", "mpc-hc64", "powerpnt", "spotify", "netflix", "teams", "ms-teams", "zoom", "obs64", "code", "wallpaper32", "wallpaper64", "applicationframehost", "lockapp", "systemsettings", "winstore.app", "video.ui", "microsoft.media.player", "whatsapp", "discord", "steam", "steamwebhelper", "epicgameslauncher", "galaxyclient", "xboxpcapp", "xboxapp", "gamebar", "amazon games", "amazon games ui", "eadesktop", "ubisoftconnect", "upc", "battle.net", "playnite.fullscreenapp", "playnite.desktopapp", "mstsc", "photos", "solapita" };
     const string Sistema = "Sos un ayudante de videojuegos que responde en un panel angosto mientras la persona juega. Contestá en español, directo y corto: primero lo que tiene que hacer, después el porqué, con listas breves.\n\n"
         + "La ficha es lo que ya se sabe de la partida: dala por cierta, no vuelvas a preguntar lo que dice y decidí en función de esa clase y ese build. Si la persona te corrige, vale lo que dice la persona.\n\n"
         + "La zona, el acto, el nivel y la misión de la ficha son los últimos conocidos y cambian al avanzar: si la pregunta o la captura muestran otra zona, vale esa. Para decir a qué acto o región pertenece una zona, buscala en la web por su nombre exacto; nunca lo deduzcas de la ficha ni de memoria.\n\n"
@@ -32,11 +32,16 @@ partial class Solapita {
     }
     string CarpetaJuegos { get { string d = Path.Combine(datos, "juegos"); Directory.CreateDirectory(d); return d; } }
 
-    // qué juego hay: la ventana activa a pantalla completa que no sea un navegador ni un reproductor
+    // los juegos de Microsoft Store y Xbox hechos como app viven adentro de una ventana de Windows: el proceso real está en la ventana hija
+    delegate bool PorHija(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, PorHija f, IntPtr l);
+    static uint AppDe(IntPtr h, uint marco) { uint r = marco; PorHija f = delegate(IntPtr c, IntPtr l) { uint p; GetWindowThreadProcessId(c, out p); if (p == 0 || p == marco) return true; r = p; return false; }; EnumChildWindows(h, f, IntPtr.Zero); GC.KeepAlive(f); return r; }
+    // qué juego hay, de la tienda que sea: la ventana activa a pantalla completa que no sea un navegador ni un reproductor
     Partida JuegoActivo() {
         IntPtr h = GetForegroundWindow(); if (Programa.Corrida != 0 ? Programa.JuegoDePrueba == 0 || !Vive(Programa.JuegoDePrueba) : !PantallaCompleta()) return null; // una prueba fuera de pantalla no mira juegos reales
         uint pid; GetWindowThreadProcessId(h, out pid); if (Programa.Corrida != 0) pid = (uint)Programa.JuegoDePrueba; string exe;
         try { using (Process p = Process.GetProcessById((int)pid)) exe = p.ProcessName; } catch (Exception) { return null; }
+        if (exe.Equals("applicationframehost", StringComparison.OrdinalIgnoreCase)) try { pid = AppDe(h, pid); using (Process p = Process.GetProcessById((int)pid)) exe = p.ProcessName; } catch (Exception) { return null; }
         if (NoJuegos.Contains(exe)) return null;
         string k = Regex.Replace(exe.ToLowerInvariant(), "[^a-z0-9_-]", ""); if (k == "") k = "juego";
         Partida j; if (!partidas.TryGetValue(k, out j)) {
