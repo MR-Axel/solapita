@@ -1,12 +1,16 @@
 # Solapita
 
-Una barra lateral para Windows con agenda, notas, música y un chat con tu IA que ve lo que estás jugando.
+Una barra lateral para Windows y Ubuntu con agenda, notas, música y un chat con tu IA que ve lo que estás jugando.
 
-*A Windows sidebar with calendar, notes, music and a chat with your AI about the game you have open. The interface is in Spanish.*
+*A sidebar for Windows and Ubuntu with calendar, notes, music and a chat with your AI about the game you have open. The interface is in Spanish.*
 
 ### [Descargar para Windows](https://github.com/MR-Axel/solapita/releases/latest/download/Solapita.zip)
 
 Descomprimís la carpeta y abrís `Solapita.exe`. Windows 10 u 11, sin permisos de administrador.
+
+### [Descargar para Ubuntu, en prueba](https://github.com/MR-Axel/solapita/releases/tag/ubuntu-prueba-1)
+
+Ubuntu 22.04, 24.04 y 26.04 con GNOME. Todavía no se probó en una PC con un juego de verdad. [Qué cambia respecto de Windows](https://github.com/MR-Axel/solapita/blob/linux/linux/LEEME.md).
 
 ![El escritorio con la barra, una guía fijada y una captura lista para fijar](docs/solapita.webp)
 
