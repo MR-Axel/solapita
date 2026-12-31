@@ -218,13 +218,14 @@ partial class Solapita {
     }
     string elegida, modelo; static readonly string[] Modelos = { "haiku", "sonnet", "opus" };
     string ModeloClaude() { if (modelo == null) { string f = Path.Combine(datos, "modelo.txt"); modelo = File.Exists(f) ? File.ReadAllText(f).Trim() : ""; } return Array.IndexOf(Modelos, modelo) >= 0 ? modelo : "haiku"; }
-    // instala la herramienta oficial con el gestor de Windows y abre su inicio de sesión, todo a la vista
-    void InstalarIA(string id) {
-        string paquete = id == "claude" ? "Anthropic.ClaudeCode" : "OpenAI.Codex", exe = id == "claude" ? "claude" : "codex", nombre = id == "claude" ? "Claude Code" : "Codex, de OpenAI";
-        string g = "$Host.UI.RawUI.WindowTitle='Solapita: instalar " + nombre + "'; Write-Host 'Instalando " + nombre + ". Al terminar se abre el inicio de sesion de tu cuenta.'; if(-not(Get-Command winget -EA SilentlyContinue)){Write-Host 'Falta winget: instala App Installer desde Microsoft Store.'; Read-Host 'Enter para cerrar'; exit}; "
-            + "winget install --id " + paquete + " -e --accept-source-agreements --accept-package-agreements; $x=@($env:LOCALAPPDATA+'\\Microsoft\\WinGet\\Links\\" + exe + ".exe')+@(Get-ChildItem ($env:LOCALAPPDATA+'\\Microsoft\\WinGet\\Packages\\" + paquete + "_*') -Recurse -Filter '" + exe + "*.exe' -EA SilentlyContinue | Where-Object {$_.Name -match '^" + exe + "(-x86_64-pc-windows-msvc)?\\.exe$'} | ForEach-Object {$_.FullName}) | Where-Object {Test-Path $_} | Select-Object -First 1; "
-            + "if($x){& $x " + (id == "claude" ? "auth login" : "login") + "; Write-Host ''; Write-Host 'Listo. Volve a Solapita y elegi la IA arriba del chat.'}else{Write-Host 'No se pudo instalar.'}; Read-Host 'Enter para cerrar'";
-        try { Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(g))) { UseShellExecute = true }); } catch (Exception x) { Registrar(x); }
+    // instala la herramienta oficial con el gestor de Windows, a la vista, y después abre su inicio de sesión
+    async void InstalarIA(string id) {
+        string web = id == "claude" ? "https://code.claude.com/docs/en/setup" : "https://developers.openai.com/codex/cli";
+        try {
+            using (Process p = Process.Start(new ProcessStartInfo("winget.exe", "install --id " + (id == "claude" ? "Anthropic.ClaudeCode" : "OpenAI.Codex") + " -e") { UseShellExecute = true })) { Mandar(new { op = "javiso", texto = "Instalando. Seguí los pasos en la ventana que se abrió." }); while (!p.HasExited) await Task.Delay(700); }
+            encontradas = null; string exe; if (!IAs().TryGetValue(id, out exe)) { Abrir(web); return; }
+            Process.Start(new ProcessStartInfo(exe, id == "claude" ? "auth login" : "login") { UseShellExecute = true }); Mandar(new { op = "javiso", texto = "Entrá con tu cuenta y después elegí la IA arriba." });
+        } catch (Exception x) { Registrar(x); Abrir(web); }
     }
     string MotorIA() {
         Dictionary<string, string> d = IAs(); if (elegida == null) { string f = Path.Combine(datos, "ia.txt"); elegida = File.Exists(f) ? File.ReadAllText(f).Trim() : ""; }

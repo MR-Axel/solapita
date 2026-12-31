@@ -32,7 +32,7 @@ Abrís el archivo y listo. Windows 10 u 11, sin permisos de administrador.
 
 ## Instalar
 
-Necesitás Windows 10 (versión 2004 o más nueva) o Windows 11, de 64 bits. Usa WebView2, que casi siempre ya está; si falta, el instalador lo baja de Microsoft.
+Necesitás Windows 10 (versión 2004 o más nueva) o Windows 11, de 64 bits. Usa WebView2, que casi siempre ya está; si falta, el instalador te abre la descarga oficial de Microsoft.
 
 La uso en Windows 11. En Windows 10 todavía no la probé en una PC real: si algo falla, abrí un issue.
 
@@ -95,7 +95,7 @@ Los que armás desde una guía ajena son para tu uso. Para compartir uno, escrib
 - **Google Calendar:** lee tus calendarios cada 3 minutos.
 - **Open-Meteo:** recibe la ciudad que elegís, cada 20 minutos. [Datos de Open-Meteo](https://open-meteo.com/), CC BY 4.0.
 - **1.1.1.1, 8.8.8.8 y Cloudflare:** mide la respuesta cada 10 segundos y la velocidad cada 6 horas. Esa medición puede bajar varios cientos de MB en una conexión rápida. Se apaga con "Estado de la red".
-- **GitHub:** una vez por día se fija si hay una versión nueva. Si hay una, aparece un cartel con "Actualizar": baja el instalador publicado, comprueba que sea el mismo y lo abre. Sin ese clic no cambia nada.
+- **GitHub:** una vez por día se fija si hay una versión nueva. Si hay una, aparece un cartel que abre la página de descarga. La app no baja ni ejecuta nada por su cuenta.
 - **Tu IA:** cuando apretás Enter recibe la pregunta, la captura, la ficha del juego y lo que hay en las ventanas fijadas abiertas. Las de correo y mensajes conocidos arrancan apagadas.
 - **Las páginas fijadas** guardan sus sesiones en una carpeta aparte. "Cerrar sesiones" borra todo.
 - En Windows 11, "Ocultar la hora de Windows" viene prendido: cambia ese ajuste mientras la barra está en el escritorio y lo repone al cerrarla.

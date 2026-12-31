@@ -19,7 +19,10 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("Solapita")]
 [assembly: System.Reflection.AssemblyProduct("Solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.17.0.0")]
+[assembly: System.Reflection.AssemblyCompany("Axel Rosso")]
+[assembly: System.Reflection.AssemblyCopyright("2026 Axel Rosso, licencia MIT")]
+[assembly: System.Reflection.AssemblyDescription("Barra lateral para Windows. Código: github.com/MR-Axel/solapita")]
+[assembly: System.Reflection.AssemblyVersion("1.18.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -52,9 +55,9 @@ static class Programa {
         File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Solapita.lnk"));
         // solo los archivos que puso el instalador, no la carpeta entera
         string d = Path.GetDirectoryName(yo);
-        foreach (string f in new[] { "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll", "solapita.ico", @"web\index.html", @"web\solapita.css", @"web\solapita.js", @"web\ical.js", @"licencias\WebView2.txt", @"licencias\ical.js.txt", @"licencias\Solapita.txt" })
+        foreach (string f in new[] { "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll", "solapita.ico", @"web\index.html", @"web\solapita.css", @"web\solapita.js", @"web\ical.js", @"web\lite.js", @"licencias\WebView2.txt", @"licencias\ical.js.txt", @"licencias\Solapita.txt" })
             try { File.Delete(Path.Combine(d, f)); } catch { }
-        Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 3 127.0.0.1 >nul & del \"" + yo + "\" & rd \"" + Path.Combine(d, "web") + "\" & rd \"" + Path.Combine(d, "licencias") + "\" & rd \"" + d + "\"") { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
+        try { File.Move(yo, Path.Combine(Path.GetTempPath(), "Solapita-" + Guid.NewGuid().ToString("N") + ".tmp")); foreach (string c in new[] { "web", "licencias", "" }) { string q = Path.Combine(d, c); if (Directory.Exists(q) && Directory.GetFileSystemEntries(q).Length == 0) Directory.Delete(q); } } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 }
 
