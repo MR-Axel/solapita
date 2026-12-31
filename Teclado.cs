@@ -7,6 +7,12 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
+static class Papel {
+    public static string Prueba = "";
+    public static string Leer() { if (Programa.Corrida != 0) return Prueba; for (int i = 0; i < 5; i++) try { return Clipboard.ContainsText() ? Clipboard.GetText() : ""; } catch (ExternalException) { Thread.Sleep(40); } return ""; }
+    public static bool Poner(string t) { if (t == "") return false; if (Programa.Corrida != 0) { Prueba = t; return true; } try { Clipboard.SetDataObject(t, true, 5, 60); return true; } catch (ExternalException) { return false; } }
+}
+
 class Teclado : IDisposable {
     readonly IntPtr juego; readonly Action<string, string> recibe; readonly Thread hilo; readonly HashSet<uint> tomadas = new HashSet<uint>();
     Gancho g; IntPtr h; uint id; volatile bool activo = true; readonly ManualResetEvent listo = new ManualResetEvent(false);
@@ -33,7 +39,7 @@ class Teclado : IDisposable {
         if (k >= 0x10 && k <= 0x14 || k >= 0x5B && k <= 0x5D || k >= 0x70 && k <= 0x87 || k >= 0xA0 && k <= 0xB7 || k == 0x2C || k == 0x90 || k == 0x91) return CallNextHookEx(h, n, w, ref d);
         if (win || (alt && !altgr)) return CallNextHookEx(h, n, w, ref d);
         string t = "", o = "";
-        if (k == 0x0D) o = "enter"; else if (k == 0x1B) o = "esc"; else if (k == 0x08) o = ctrl ? "palabra" : "borrar"; else if (ctrl && !altgr) { if (k == 0x56) o = "pegar"; else return CallNextHookEx(h, n, w, ref d); }
+        if (k == 0x0D) o = "enter"; else if (k == 0x1B) o = "esc"; else if (k == 0x08) o = ctrl ? "palabra" : "borrar"; else if (ctrl && !altgr) { if (k == 0x56) o = "pegar"; else if (k == 0x43 && Pagina.HayMarcado) o = "copiar"; else return CallNextHookEx(h, n, w, ref d); }
         else {
             byte[] e = new byte[256]; if (Baja(0x10)) e[0x10] = 0x80; if (altgr) { e[0x11] = 0x80; e[0x12] = 0x80; } if ((GetKeyState(0x14) & 1) != 0) e[0x14] = 1; if ((GetKeyState(0x90) & 1) != 0) e[0x90] = 1;
             uint p; IntPtr l = GetKeyboardLayout(GetWindowThreadProcessId(juego, out p)); StringBuilder b = new StringBuilder(8); int c = ToUnicodeEx(k, d.scan, e, b, 8, 0, l); if (c > 0) t = b.ToString(0, Math.Min(c, b.Length));

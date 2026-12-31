@@ -52,6 +52,7 @@ partial class Solapita {
         pendientes.Remove(clave); AvisarFijas();
     }
     void PrepararPaginas() {
+        if (Pagina.AlChat == null) { Pagina.AlChat = Pegar; Pagina.Copiado = delegate { copiaPropia = DateTime.UtcNow.AddSeconds(2); }; }
         if (Pagina.Guardar == null) { string f = Path.Combine(datos, "pagina.txt"); try { if (File.Exists(f)) Pagina.Recuerdo = File.ReadAllText(f); } catch (IOException x) { Registrar(x); } Pagina.Error = Registrar; Pagina.Guardar = t => { Pagina.Recuerdo = t; try { Escribir("pagina.txt", Encoding.UTF8.GetBytes(t)); } catch (IOException x) { Registrar(x); } }; }
         if (Pagina.Descargan == null) { Pagina.Descargan = new HashSet<string>(StringComparer.OrdinalIgnoreCase); string f = Path.Combine(datos, "descargas.txt"); try { if (File.Exists(f)) foreach (string s in File.ReadAllLines(f)) if (s != "") Pagina.Descargan.Add(s); } catch (IOException x) { Registrar(x); } Pagina.GuardarDescargan = delegate { try { Escribir("descargas.txt", Encoding.UTF8.GetBytes(string.Join("\n", Pagina.Descargan))); } catch (IOException x) { Registrar(x); } }; }
         Pagina.SinAnuncios = general["anuncios"];

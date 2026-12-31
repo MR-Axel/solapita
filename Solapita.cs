@@ -19,12 +19,12 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("Solapita")]
 [assembly: System.Reflection.AssemblyProduct("Solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.9.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.10.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public const string Quitar = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Solapita";
-    public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
+    public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static bool AdelanteDePrueba; public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
     [STAThread]
     static void Main(string[] a) {
         ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; ServicePointManager.DefaultConnectionLimit = 16;
@@ -32,7 +32,7 @@ static class Programa {
         if (a.Length > 0 && a[0] == "--desinstalar") { Desinstalar(); return; }
         string datos = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Solapita");
         bool prueba = a.Length > 1 && a[0] == "--datos";
-        if (prueba) { datos = a[1]; if (Array.IndexOf(a, "--visible") < 0) Corrida = 6000; int jp = Array.IndexOf(a, "--juego"); if (jp > 0 && jp + 1 < a.Length) int.TryParse(a[jp + 1], out JuegoDePrueba); int ep = Array.IndexOf(a, "--espera"); if (ep > 0 && ep + 1 < a.Length) int.TryParse(a[ep + 1], out EsperaDePrueba); int vp = Array.IndexOf(a, "--version"); if (vp > 0 && vp + 1 < a.Length) VersionDePrueba = a[vp + 1]; }
+        if (prueba) { datos = a[1]; if (Array.IndexOf(a, "--visible") < 0) Corrida = 6000; int jp = Array.IndexOf(a, "--juego"); if (jp > 0 && jp + 1 < a.Length) int.TryParse(a[jp + 1], out JuegoDePrueba); int ep = Array.IndexOf(a, "--espera"); if (ep > 0 && ep + 1 < a.Length) int.TryParse(a[ep + 1], out EsperaDePrueba); AdelanteDePrueba = Array.IndexOf(a, "--adelante") > 0; int vp = Array.IndexOf(a, "--version"); if (vp > 0 && vp + 1 < a.Length) VersionDePrueba = a[vp + 1]; }
         bool nuevo;
         using (new Mutex(true, prueba ? "SolapitaPrueba" : "SolapitaUnica", out nuevo)) {
             if (!nuevo) return;
@@ -616,7 +616,7 @@ partial class Solapita : Form {
         if (foco) { anterior = f; SetForegroundWindow(Handle); web.Focus(); Mandar(new { op = "foco" }); }
     }
     void AlCambiar(IntPtr h, uint ev, IntPtr w, int o, int c, uint t, uint ms) {
-        if (w != Handle) ultimaAdelante = w;
+        if (!Mia(w)) ultimaAdelante = w;
         if (!Visible || bajando || dialogo) return;
         if (w == Handle) { Nivel(true); if (chat && JuegoAqui) Devolver(); return; }
         if (chat) { porBorde = false; Acomodar(); return; }
@@ -638,6 +638,7 @@ partial class Solapita : Form {
         try { using (Process q = Process.GetProcessById((int)p)) esDePaso = DePaso.Contains(q.ProcessName); } catch (Exception) { } return esDePaso;
     }
     bool PantallaCompleta() {
+        if (Programa.AdelanteDePrueba) return Vive(Programa.JuegoDePrueba);
         IntPtr h = GetForegroundWindow(); if (h == Handle || EsEscritorio(h) || IsZoomed(h) || EsDePaso(h)) return false;
         Rect r; Rectangle s = Screen.PrimaryScreen.Bounds; return GetWindowRect(h, out r) && r.l <= s.Left && r.t <= s.Top && r.r >= s.Right && r.b >= s.Bottom;
     }

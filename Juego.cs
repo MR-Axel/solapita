@@ -96,8 +96,9 @@ partial class Solapita {
     }
     IntPtr ultimaAdelante; // la última ventana activa que no es esta
     // el juego está a la vista aunque un clic en el panel haya tomado el foco un instante
-    bool JuegoAqui { get { IntPtr f = GetForegroundWindow(); return actual.pid != 0 && IsWindow(actual.ventana) && !IsIconic(actual.ventana) && (f == actual.ventana || f == Handle && ultimaAdelante == actual.ventana); } }
-    void Devolver() { if (GetForegroundWindow() == Handle) { NoActivar(true); SetForegroundWindow(actual.ventana); } }
+    bool JuegoAqui { get { if (Programa.AdelanteDePrueba) return actual.pid != 0; IntPtr f = GetForegroundWindow(); return actual.pid != 0 && IsWindow(actual.ventana) && !IsIconic(actual.ventana) && (f == actual.ventana || Mia(f) && ultimaAdelante == actual.ventana); } }
+    bool Mia(IntPtr h) { if (h == Handle) return true; uint p; GetWindowThreadProcessId(h, out p); return p == yo; } readonly uint yo = (uint)Process.GetCurrentProcess().Id;
+    void Devolver() { if (Mia(GetForegroundWindow())) { NoActivar(true); SetForegroundWindow(actual.ventana); } }
     // un juego que vuelve adelante puede taparlo: mientras el panel esté abierto se controla que siga encima
     void Encima() {
         if (!Visible) Visible = true;
@@ -129,8 +130,13 @@ partial class Solapita {
     void Llega(string o, string x) {
         ultimaTecla = DateTime.UtcNow;
         if (o == "esc") { if (ancho > 360) Mandar(new { op = "jchica" }); else CerrarChat(false); return; }
-        if (o == "pegar") { try { x = Clipboard.ContainsText() ? Corto(Clipboard.GetText(), 1000) : ""; } catch (ExternalException) { x = ""; } o = ""; }
+        if (o == "pegar") { Pegar(Papel.Leer()); return; } if (o == "copiar") { Pagina.CopiarMarcado(); return; }
         Mandar(new { op = "jtecla", o = o, t = x });
+    }
+    // pega en la pregunta, esté o no el teclado con el juego
+    void Pegar(string t) {
+        if (!chat) AbrirJuego(); else if (teclado == null) Esperar(); t = t.Replace("\r\n", "\n").Trim();
+        if (t == "") Mandar(new { op = "javiso", texto = "No hay texto copiado." }); else Mandar(new { op = "jpega", t = t.Length > 2000 ? t.Substring(0, 2000) : t });
     }
     void CerrarChat(bool volver) {
         chat = false; ancho = 360; Soltar(); NoActivar(false); Mandar(new { op = "jcerrar" });
@@ -303,6 +309,8 @@ partial class Solapita {
             case "jalto": ancho = T(m, "a") == "1280" ? 1280 : 360; if (chat) Aclarar(); if (chat) Panel((int)double.Parse(T(m, "h"), System.Globalization.CultureInfo.InvariantCulture)); return true;
             case "jescribir": if (chat && teclado == null) Esperar(); return true;
             case "jclara": { int v = Tope((int)double.Parse(T(m, "v"), System.Globalization.CultureInfo.InvariantCulture)); if (T(m, "k") == "panel") claraPanel = v; else claraBarra = v; Aclarar(v); if (T(m, "fin") == "True") { Aclarar(); Escribir("transparencia.txt", Encoding.UTF8.GetBytes(claraBarra + "," + claraPanel)); } return true; }
+            case "jpegar": if (chat) Pegar(Papel.Leer()); return true;
+            case "jprueba": if (callada) { if (T(m, "k") == "marca") Pagina.Todas[0].Marcar(); else if (T(m, "k") == "papel") Papel.Prueba = T(m, "t"); else if (T(m, "k") == "suelta") Soltar(); else Llega(T(m, "k"), T(m, "t")); } return true; // solo en pruebas
             case "jmover": Arrastrar(); return true;
             case "jnueva": Cortar(); actual.turnos.Clear(); GuardarSesion(actual); MandarJuego(); return true;
             case "jficha": GuardarFicha(actual, T(m, "texto")); return true;
