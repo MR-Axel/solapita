@@ -33,7 +33,7 @@ juego = subprocess.Popen([sys.executable, '-c', '''
 import gi; gi.require_version("Gtk","3.0")
 from gi.repository import Gtk
 w=Gtk.Window(title="Juego inventado"); w.fullscreen(); l=Gtk.Label(); l.set_markup("<span size='40000'>Juego inventado</span>"); w.add(l); w.show_all(); Gtk.main()'''],
-                         env=dict(os.environ, SteamAppId='999999', SteamGameId='999999'))
+                         env=dict(os.environ, SteamAppId='999999', SteamGameId='999999', GDK_BACKEND='x11'))  # como Proton
 
 from solapita import principal  # noqa: E402
 
@@ -52,7 +52,12 @@ def main():
     mandados = []
 
     def foto(nombre):
-        subprocess.run(['import', '-window', 'root', str(SALIDA / (nombre + '.png'))], check=False)
+        destino = str(SALIDA / (nombre + '.png'))
+        if os.environ.get('SOLAPITA_FOTO') == 'gnome-shell':
+            subprocess.run(['gdbus', 'call', '--session', '--dest', 'org.gnome.Shell.Screenshot', '--object-path', '/org/gnome/Shell/Screenshot',
+                            '--method', 'org.gnome.Shell.Screenshot.Screenshot', 'false', 'false', destino], check=False, timeout=10)
+        else:
+            subprocess.run(['import', '-window', 'root', destino], check=False)
 
     def ve(cond, que):
         print(('bien  ' if cond else 'MAL   ') + que, flush=True)

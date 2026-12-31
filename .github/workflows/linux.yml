@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04]
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -26,10 +26,18 @@ jobs:
       - name: Abrirla y capturarla
         run: dbus-run-session -- xvfb-run -a -s "-screen 0 1600x900x24" bash linux/pruebas/pantalla.sh
       - name: Usarla
-        if: always()
+        if: always() && matrix.os != 'ubuntu-26.04'
         run: |
           mkdir -p linux/salida
           dbus-run-session -- xvfb-run -a -s "-screen 0 1600x900x24" bash -c 'mutter --x11 --replace --sm-disable > linux/salida/mutter.txt 2>&1 & sleep 4; timeout 90 python3 linux/pruebas/recorrido.py' 2>&1 | tee linux/salida/recorrido.txt
+          exit ${PIPESTATUS[0]}
+      # 26.04 ya no trae sesión X11: se prueba en el escritorio GNOME con Wayland
+      - name: Usarla en GNOME con Wayland
+        if: always() && matrix.os == 'ubuntu-26.04'
+        run: |
+          mkdir -p linux/salida
+          sudo apt-get install -y gnome-shell libglib2.0-bin
+          dbus-run-session -- bash linux/pruebas/gnome.sh gnome-shell 2>&1 | tee linux/salida/recorrido.txt
           exit ${PIPESTATUS[0]}
       - uses: actions/upload-artifact@v4
         if: always()
