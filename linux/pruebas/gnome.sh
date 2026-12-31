@@ -13,10 +13,11 @@ S=$!
 for i in $(seq 30); do [ -S "$XDG_RUNTIME_DIR/wayland-prueba" ] && break; sleep .5; done
 sleep 4
 export WAYLAND_DISPLAY=wayland-prueba
-export DISPLAY=$(ls /tmp/.X11-unix 2>/dev/null | sed 's/^X/:/' | tail -1)
+# GNOME abre dos pantallas X: la pública es la que ven las apps
+export DISPLAY=$(sed -n 's/.*public X11 display \(:[0-9]*\).*/\1/p' salida/gnome.txt salida/mutter.txt 2>/dev/null | tail -1)
 for f in "$XDG_RUNTIME_DIR"/.mutter-Xwaylandauth.*; do [ -f "$f" ] && export XAUTHORITY=$f; done
 echo "sesión: $1 $WAYLAND_DISPLAY X=$DISPLAY"
-timeout 80 python3 pruebas/recorrido.py
+timeout 90 python3 -u pruebas/recorrido.py
 R=$?
 kill $S 2>/dev/null
 exit $R
