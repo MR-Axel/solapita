@@ -54,7 +54,7 @@ static class Programa {
             if (p.Id != Process.GetCurrentProcess().Id) try { p.Kill(); p.WaitForExit(4000); } catch { }
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Correr, true)) if (k != null) k.DeleteValue("Solapita", false);
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", true)) if (k != null) k.DeleteValue("Solapita", false);
-        Solapita.PonerHora(true);
+        Solapita.PonerHora(true, true);
         Registry.CurrentUser.DeleteSubKeyTree(Quitar, false);
         File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Solapita.lnk"));
         // solo los archivos que puso el instalador, no la carpeta entera
@@ -314,13 +314,32 @@ partial class Solapita : Form {
         using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Aprobados)) k.SetValue(Clave, v, RegistryValueKind.Binary);
     }
     bool cerrando;
-    void HoraWindows() { if (!callada && Programa.Once) PonerHora(cerrando || escondida || !general["hora"]); }
-    public static void PonerHora(bool ver) {
+    void HoraWindows() { if (!callada && Programa.Once) PonerHora(cerrando || escondida || !general["hora"] || sinHora, cerrando); }
+    // si otra ventana tapa el reloj de la barra, el de Windows vuelve; así siempre hay una hora a la vista
+    bool sinHora, sinHoraAhora; DateTime sinHoraDesde, miradaHora;
+    void HoraSegunBarra() {
+        if (callada || !Programa.Once || !general["hora"] || escondida || chat || DateTime.UtcNow < miradaHora) return; miradaHora = DateTime.UtcNow.AddMilliseconds(400); if (PantallaCompleta()) return;
+        bool t = !Visible || GetAncestor(WindowFromPoint(new Point(Left + Width / 4, Top + Math.Min(Height / 4, 130))), 2) != Handle; if (t != sinHoraAhora) { sinHoraAhora = t; sinHoraDesde = DateTime.UtcNow; }
+        if (t == sinHora || DateTime.UtcNow - sinHoraDesde < TimeSpan.FromMilliseconds(1200)) return; sinHora = t; HoraWindows();
+    }
+    // la ventana que está donde va la barra, sin contar las propias: ¿ocupa toda la pantalla principal?
+    DateTime miradaOcupada; bool ocupada; [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int n); [DllImport("user32.dll")] static extern IntPtr GetTopWindow(IntPtr h);
+    bool Ocupada() {
+        if (Programa.FrenteDePrueba != null || Programa.AdelanteDePrueba) return PantallaCompleta(); if (DateTime.UtcNow < miradaOcupada) return ocupada; miradaOcupada = DateTime.UtcNow.AddMilliseconds(250);
+        Rectangle s = Screen.PrimaryScreen.Bounds; int x = Left - Programa.Corrida + Width / 2, y = Top + Height / 2; IntPtr h = GetTopWindow(IntPtr.Zero);
+        for (int i = 0; i < 400 && h != IntPtr.Zero; i++, h = GetWindow(h, 2)) {
+            Rect r; int c; if (!IsWindowVisible(h) || IsIconic(h) || Mia(h) || !GetWindowRect(h, out r) || x < r.l || x >= r.r || y < r.t || y >= r.b || DwmGetWindowAttribute(h, 14, out c, 4) == 0 && c != 0) continue;
+            if (EsEscritorio(h)) return ocupada = false; if ((GetWindowLong(h, -20) & 0x20) != 0 || EsDePaso(h)) continue; // transparentes al clic y recortadores
+            return ocupada = IsZoomed(h) || r.l <= s.Left && r.t <= s.Top && r.r >= s.Right && r.b >= s.Bottom;
+        }
+        return ocupada = false;
+    }
+    public static void PonerHora(bool ver, bool espera = false) {
         using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced")) {
             if ((ver ? 1 : 0).Equals(k.GetValue("ShowSystrayDateTimeValueName", 1))) return;
             k.SetValue("ShowSystrayDateTimeValueName", ver ? 1 : 0, RegistryValueKind.DWord);
         }
-        IntPtr r; SendMessageTimeout(new IntPtr(0xffff), 0x1a, IntPtr.Zero, "TraySettings", 2, 500, out r);
+        WaitCallback avisa = delegate { IntPtr r; SendMessageTimeout(new IntPtr(0xffff), 0x1a, IntPtr.Zero, "TraySettings", 2, 500, out r); }; if (espera) avisa(null); else ThreadPool.QueueUserWorkItem(avisa); // aparte: un programa trabado no frena la barra
     }
     Pestana tira;
     void Tirador() {
@@ -603,7 +622,9 @@ partial class Solapita : Form {
         if (porAvisar && lista && !quieta) CartelVersion();
         if (lista && !quieta && DateTime.UtcNow >= proximaVersion && (!callada || Programa.VersionDePrueba != "")) BuscarVersion();
         if (lista && Visible && !quieta && general["musica"] && !mirando && DateTime.UtcNow >= proximaMusica) Musica();
-        if (fijada) { bool q = !PantallaCompleta() || chat || sostenida; if (arriba != q) Nivel(q); return; }
+        HoraSegunBarra();
+        // fijada: encima de las ventanas comunes. Con una maximizada o a pantalla completa se corre, y vuelve con el mouse en el borde
+        if (fijada) { bool q = !Ocupada() || chat || sostenida; if (arriba != q && !(porBorde && arriba)) Nivel(q); if (q) { porBorde = false; return; } }
         Point p = Programa.MouseDePrueba ?? Cursor.Position; Rectangle s = Screen.PrimaryScreen.Bounds;
         if (DateTime.UtcNow >= volvioAlEscritorio) { volvioAlEscritorio = DateTime.MaxValue; Acomodar(); }
         if (porCopia) { bool toque = Tocaron(); if (PantallaCompleta() || toque && DateTime.UtcNow > copiaDesde.AddMilliseconds(300) && !Bounds.Contains(p) && !EnSolapas(p)) { porCopia = false; Acomodar(); } return; }
@@ -632,7 +653,7 @@ partial class Solapita : Form {
         if (chat) { if (teclado != null && f != actual.ventana) Soltar(); if (!Visible) Visible = true; Nivel(true); return; } // el panel del juego queda hasta que se cierra
         if (escondida && f != Handle) { arriba = false; Visible = false; return; }
         if (!Visible) { Visible = true; ubicada = false; }
-        Nivel(fijada ? !PantallaCompleta() : f == Handle || solapas != null && f == solapas.Handle || EsEscritorio(f));
+        Nivel(fijada ? !Ocupada() || f == Handle : f == Handle || solapas != null && f == solapas.Handle || EsEscritorio(f));
     }
     void Terminar() {
         if (general["temporizador"] && !PantallaCompleta()) {

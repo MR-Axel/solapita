@@ -22,6 +22,9 @@ jobs:
       - name: Instalar y usar
         shell: powershell
         run: .\tienda\probar.ps1
+      - name: La hora de Windows
+        if: always()
+        run: python tienda/hora.py
       - name: Control de la Store
         if: always()
         shell: powershell
