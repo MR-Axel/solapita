@@ -24,16 +24,17 @@ timeout 90 python3 -u pruebas/recorrido.py
 R=$?
 if [ "$1" = gnome-shell ]; then
   # y ahora como la abre cualquiera: sin datos de prueba, con atajos y arranque automático
-  export HOME=$(mktemp -d); unset XDG_DATA_HOME XDG_CONFIG_HOME
   foto() { gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot --method org.gnome.Shell.Screenshot.Screenshot false false "$PWD/salida/$1.png" >/dev/null; }
   mal() { echo "MAL   $1"; R=1; }
   solapita > salida/normal.txt 2>&1 & 
   sleep 9; foto 7-normal
   gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings | tee salida/atajos.txt | grep -qi solapita && echo "bien  dejó los atajos" || mal "atajos"
   ls "$HOME/.config/autostart/" 2>/dev/null | grep -qi solapita && echo "bien  arranca al iniciar sesión" || mal "arranque"
+  C=org.gnome.settings-daemon.plugins.media-keys.custom-keybinding
+  for r in $(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings | tr -d "[],'" ); do echo "      $(gsettings get $C:$r binding) $(gsettings get $C:$r command)"; done
   timeout 8 solapita --frente && sleep 2 && foto 8-al-frente && echo "bien  --frente responde" || mal "--frente"
   timeout 8 solapita --salir; sleep 2
-  pgrep -f solapita/principal.py >/dev/null && mal "--salir" || echo "bien  --salir la cierra"
+  pgrep -f /usr/bin/solapita >/dev/null && mal "--salir" || echo "bien  --salir la cierra"
   timeout 8 solapita --limpiar; gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings | grep -qi solapita && mal "--limpiar" || echo "bien  --limpiar saca los atajos"
   cat "$HOME/.local/share/solapita/errores.txt" 2>/dev/null | tee salida/normal-errores.txt | grep -q Traceback && mal "errores en uso normal"
 fi

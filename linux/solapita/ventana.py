@@ -24,7 +24,7 @@ addEventListener:(t,f)=>{if(t==='message')oyentes.push(f)},
 removeEventListener:(t,f)=>{const i=oyentes.indexOf(f);if(t==='message'&&i>=0)oyentes.splice(i,1)}};
 window.__solapita=s=>{const data=JSON.parse(s);oyentes.forEach(f=>{try{f({data})}catch(e){console.error(e)}})}})();"""
 # esquinas redondeadas: el fondo lo pinta un bloque propio y la ventana queda transparente
-ESTILO = """html{background:rgba(0,0,0,.004)}body{background:transparent;font-family:"Ubuntu Sans","Ubuntu",sans-serif}
+ESTILO = """html{background:rgba(0,0,0,.004)!important}body{background:transparent!important;font-family:"Ubuntu Sans","Ubuntu",sans-serif}
 body::before{content:"";position:fixed;inset:0;background:var(--f);border-radius:12px;z-index:-1}"""
 
 
