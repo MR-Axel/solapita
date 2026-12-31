@@ -34,5 +34,6 @@
 "Solapita no puso ": ["Solapita didn't set ", "O Solapita não definiu "],
 "Abrir al iniciar sesión": ["Open at login", "Abrir ao iniciar a sessão"],
 "De Ubuntu": ["From Ubuntu", "Do Ubuntu"],
-"Sistema": ["System", "Sistema"]
+"Sistema": ["System", "Sistema"],
+"No encontré una terminal. Abrí una y escribí: ": ["I couldn't find a terminal. Open one and type: ", "Não encontrei um terminal. Abra um e digite: "]
 }

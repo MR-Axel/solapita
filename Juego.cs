@@ -259,8 +259,14 @@ partial class Solapita {
         if (elegida != "" && (d.ContainsKey(elegida) || Array.IndexOf(Webs, elegida) >= 0)) return motorIA = elegida;
         string m = ""; DateTime t = DateTime.MinValue; foreach (string i in d.Keys) { DateTime u = Usada(i); if (m == "" || u > t) { m = i; t = u; } } return motorIA = m != "" ? m : Programa.IAsDePrueba != null ? "" : AppDeEscritorio();
     }
+    static bool SinSesion(string t) { return Regex.IsMatch(t, @"\b401\b|/login|log ?in|sign(ing)? in|authenticat|refresh token|API key", RegexOptions.IgnoreCase); }
+    // el propio programa de la IA abre su ventana y el navegador; Solapita no ve la cuenta ni la clave
+    void EntrarIA(string m) {
+        string exe; if (m != "claude" && m != "codex" || !IAs().TryGetValue(m, out exe)) return; string con = m == "claude" ? "auth login" : "login"; if (callada) { Registrar(new Exception("abriría: " + m + " " + con)); return; }
+        try { CerrarChat(false); Process.Start(new ProcessStartInfo(exe, con) { UseShellExecute = true, WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) }).Dispose(); } catch (Exception x) { Registrar(x); }
+    }
     static string Falla(string m, string t) {
-        if (Regex.IsMatch(t, @"\b401\b|/login|log ?in|sign(ing)? in|authenticat|refresh token|API key", RegexOptions.IgnoreCase)) return m == "codex" ? Idi.T("Falta iniciar sesión en Codex. Abrí una terminal y escribí: codex login") : m == "claude" ? Idi.T("Falta iniciar sesión en Claude Code. Abrí una terminal, escribí claude y seguí los pasos.") : Idi.T("Falta iniciar sesión en ") + m + ".";
+        if (SinSesion(t)) return m == "codex" ? Idi.T("Falta iniciar sesión en Codex. Entrá con tu cuenta de ChatGPT y volvé a preguntar.") : m == "claude" ? Idi.T("Falta iniciar sesión en Claude. Entrá con tu cuenta y volvé a preguntar.") : Idi.T("Falta iniciar sesión en ") + m + ".";
         if (Regex.IsMatch(t, @"usage limit|rate limit|quota|\b429\b", RegexOptions.IgnoreCase)) return Idi.T("Llegaste al límite de uso de tu plan. Probá más tarde o elegí otra IA arriba."); return Idi.T("No pude responder. ") + Corto(t.Trim(), 200);
     }
     static object Foto(byte[] f) { return new { type = "image", source = new { type = "base64", media_type = "image/jpeg", data = Convert.ToBase64String(f) } }; }
@@ -344,11 +350,11 @@ partial class Solapita {
         string r = (final ?? (error == "" ? todo.ToString() : "")).Trim();
         Match q = Regex.Match(r, @"(?:^|\n)\W*FICHA:\W*(.+)$", RegexOptions.Singleline);
         if (q.Success) { r = r.Substring(0, q.Index).Trim(); if (j.pid != 0) { string nf = q.Groups[1].Value.Trim().Split('\n')[0].Trim(); if (nf.Length > 20) GuardarFicha(j, nf); } }
-        string[] nuevo = null; List<string[]> pedidas = Fotos.Separar(ref r); if (r == "" && pedidas.Count > 0) r = Idi.T("Acá está:");
+        string[] nuevo = null; string entra = r == "" && !cortada && !tarde && (m == "claude" || m == "codex") && SinSesion(error) ? m : ""; List<string[]> pedidas = Fotos.Separar(ref r); if (r == "" && pedidas.Count > 0) r = Idi.T("Acá está:");
         if (previa != null && (cortada || r == "")) j.turnos.Add(previa);
         if (cortada) r = ""; else if (r == "") r = tarde ? Idi.T("Tardó demasiado y la corté. Probá de nuevo.") : Falla(m, error); else { string[] turno = new[] { pregunta, r, mini, grande }; j.turnos.Add(turno); if (pedidas.Count > 0) nuevo = turno; GuardarSesion(j); if (j.turnos.Count > 4) j.turnos[j.turnos.Count - 5][3] = ""; while (j.turnos.Count > 20) j.turnos.RemoveAt(0); }
         if (previa != null && j.turnos.Count > 0 && j.turnos[j.turnos.Count - 1] == previa) r = previa[1];
-        if (actual == j) Mandar(new { op = "jfin", texto = r, ficha = j.ficha }); if (nuevo != null) TraerFotos(j, nuevo, pedidas);
+        if (actual == j) Mandar(new { op = "jfin", texto = r, ficha = j.ficha, entra = entra }); if (nuevo != null) TraerFotos(j, nuevo, pedidas);
     }
     void GuardarFicha(Partida j, string t) {
         j.ficha = Corto(Regex.Replace(t, @"\s+", " ").Trim(), 700); if (j.pid == 0) return;
@@ -395,6 +401,7 @@ partial class Solapita {
             case "jmodelo": if (Array.IndexOf(Modelos, T(m, "m")) >= 0) { modelo = T(m, "m"); Escribir("modelo.txt", Encoding.UTF8.GetBytes(modelo)); elegida = "claude"; Escribir("ia.txt", Encoding.UTF8.GetBytes(elegida)); } MandarJuego(); return true;
             case "jinstala": if (T(m, "ia") == "claude" || T(m, "ia") == "codex") InstalarIA(T(m, "ia")); return true;
             case "jbusca": encontradas = null; MandarJuego(); return true;
+            case "jentrar": EntrarIA(T(m, "ia")); return true;
             case "jpagina": FijarDireccion(T(m, "url")); return true;
             case "jfijafoto": FijarFoto(T(m, "src")); return true;
             case "jlink": { Uri u; if (Uri.TryCreate(T(m, "url"), UriKind.Absolute, out u) && u.Scheme == "https") Abrir(u.AbsoluteUri); return true; }

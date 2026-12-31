@@ -4,6 +4,7 @@ import glob
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import threading
@@ -270,12 +271,16 @@ class Flujo:
         return estado
 
 
+def sin_sesion(t):
+    return bool(re.search(r'\b401\b|/login|log ?in|sign(ing)? in|authenticat|refresh token|API key', t, re.I))
+
+
 def falla(m, t):
-    if re.search(r'\b401\b|/login|log ?in|sign(ing)? in|authenticat|refresh token|API key', t, re.I):
+    if sin_sesion(t):
         if m == 'codex':
-            return T('Falta iniciar sesión en Codex. Abrí una terminal y escribí: codex login')
+            return T('Falta iniciar sesión en Codex. Entrá con tu cuenta de ChatGPT y volvé a preguntar.')
         if m == 'claude':
-            return T('Falta iniciar sesión en Claude Code. Abrí una terminal, escribí claude y seguí los pasos.')
+            return T('Falta iniciar sesión en Claude. Entrá con tu cuenta y volvé a preguntar.')
         return T('Falta iniciar sesión en ') + m + '.'
     if re.search(r'usage limit|rate limit|quota|\b429\b', t, re.I):
         return T('Llegaste al límite de uso de tu plan. Probá más tarde o elegí otra IA arriba.')
@@ -396,5 +401,21 @@ def iniciar(n):
         n.abrir(PAGINAS[ia])  # no se instala nada: la persona sigue los pasos oficiales
         n.mandar({'op': 'javiso', 'texto': T('Te abrí la página oficial. Instalala, iniciá sesión con tu cuenta y después elegí la IA arriba.')})
 
+    def entra(m):
+        """El propio programa de la IA abre el navegador; Solapita no ve la cuenta ni la clave."""
+        cual = m.get('ia')
+        exe = instaladas().get(cual) if cual in ('claude', 'codex') else None
+        if not exe:
+            return
+        orden_ = [exe] + (['auth', 'login'] if cual == 'claude' else ['login'])
+        if n.prueba:
+            return n.registro('abriría: %s' % ' '.join(orden_))
+        for t, con in (('ptyxis', ['--']), ('gnome-terminal', ['--']), ('kgx', ['--']), ('x-terminal-emulator', ['-e'])):
+            if shutil.which(t):
+                subprocess.Popen([t] + con + orden_, cwd=str(Path.home()), env=entorno(exe), start_new_session=True)
+                return
+        n.mandar({'op': 'javiso', 'texto': T('No encontré una terminal. Abrí una y escribí: ') + ' '.join([cual] + orden_[1:])})
+
+    n.ops['jentrar'] = entra
     n.ops['jinstala'] = instala
     n.compartido['ias'] = lambda: list(instaladas())

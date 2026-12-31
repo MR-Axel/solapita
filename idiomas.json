@@ -1,4 +1,7 @@
 {
+"Falta iniciar sesión en Claude. Entrá con tu cuenta y volvé a preguntar.":["You need to sign in to Claude. Sign in with your account and ask again.", "Falta entrar no Claude. Entre com a sua conta e pergunte de novo."],
+"Falta iniciar sesión en Codex. Entrá con tu cuenta de ChatGPT y volvé a preguntar.":["You need to sign in to Codex. Sign in with your ChatGPT account and ask again.", "Falta entrar no Codex. Entre com a sua conta do ChatGPT e pergunte de novo."],
+"Iniciar sesión":["Sign in", "Entrar"],
 "Acá está:":["Here it is:", "Aqui está:"],
 "Trayendo la foto…":["Getting the picture…", "Buscando a foto…"],
 "Ver en grande":["View larger", "Ver maior"],
@@ -307,8 +310,6 @@
 "Instalala desde su página, entrá con tu cuenta y después elegila arriba.":["Install it from its page, sign in, then choose it above.", "Instale pela página dela, entre com a sua conta e depois escolha aqui em cima."],
 "Instalando. Seguí los pasos en la ventana que se abrió.":["Installing. Follow the steps in the window that opened.", "Instalando. Siga os passos na janela que abriu."],
 "Entrá con tu cuenta y después elegí la IA arriba.":["Sign in, then choose the AI above.", "Entre com a sua conta e depois escolha a IA aqui em cima."],
-"Falta iniciar sesión en Codex. Abrí una terminal y escribí: codex login":["You need to sign in to Codex. Open a terminal and type: codex login", "Falta entrar no Codex. Abra um terminal e digite: codex login"],
-"Falta iniciar sesión en Claude Code. Abrí una terminal, escribí claude y seguí los pasos.":["You need to sign in to Claude Code. Open a terminal, type claude and follow the steps.", "Falta entrar no Claude Code. Abra um terminal, digite claude e siga os passos."],
 "Falta iniciar sesión en ":["You need to sign in to ", "Falta entrar em "],
 "Llegaste al límite de uso de tu plan. Probá más tarde o elegí otra IA arriba.":["You've reached your plan's usage limit. Try later or choose another AI above.", "Você chegou ao limite de uso do seu plano. Tente mais tarde ou escolha outra IA aqui em cima."],
 "No pude responder. ":["I couldn't answer. ", "Não consegui responder. "],

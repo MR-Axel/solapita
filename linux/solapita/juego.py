@@ -771,6 +771,7 @@ class Modo:
             if pedidas and not r:
                 r = T('Acá está:')
             nuevo = None
+            entra = m if not r and not cortada and not corrida.tarde and m in ('claude', 'codex') and ia.sin_sesion(error) else ''
             if ficha and j.pid:
                 guardar_ficha(self.n, j, ficha)
             if previa and (cortada or not r):
@@ -789,7 +790,7 @@ class Modo:
             if previa and j.turnos and j.turnos[-1] is previa:
                 r = previa[1]
             if self.actual is j:
-                self.n.mandar({'op': 'jfin', 'texto': r, 'ficha': j.ficha})
+                self.n.mandar({'op': 'jfin', 'texto': r, 'ficha': j.ficha, 'entra': entra})
             if nuevo and pedidas:
                 self.traer_fotos(j, nuevo, pedidas)
 
