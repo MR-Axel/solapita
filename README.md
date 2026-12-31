@@ -29,11 +29,13 @@ Ubuntu 22.04, 24.04 y 26.04 con GNOME. Todavía no se probó en una PC con un ju
 - **Lo que suena,** con pausa, anterior y siguiente.
 - **Imágenes fijadas:** copiás una captura y la dejás siempre encima, del tamaño y la transparencia que quieras. Sirve para tener una guía a la vista mientras jugás. La última captura queda en memoria, no se guarda.
 - **Página fijada:** copiás una dirección y la dejás en una ventanita siempre encima, para usar un árbol de habilidades o seguir un video sin salir del juego. No carga publicidad ni recuadros de otros sitios, y avisa si usa mucha memoria para tu PC. Podés tener varias, y se minimizan a un botón flotante.
+- **Atajos con número:** cada cosa fijada tiene un número del 1 al 9. `Ctrl+Alt+número` la abre y la minimiza. Se apagan en Configuración, Fijar.
+- **Lo fijado sigue al juego:** se oculta si lo minimizás o lo tapa otra ventana, y se mueve con él si está en ventana.
 - **Cada juego recuerda lo suyo:** lo que fijaste se cierra con el juego y vuelve cuando lo abrís de nuevo, de a una ventana y después de que cargue.
-- **Mods:** convertís una guía fijada en listas para tildar mientras jugás. El mod que uso suma 1,2 MB de RAM; la página de esa guía, unos 360.
+- **Mods:** convertís una guía fijada en listas para tildar mientras jugás. El mod que uso suma 1,2 MB de RAM; la página de esa guía, unos 460 con el árbol de habilidades abierto.
 - **Memoria en uso** de la PC.
 - **Estado de la red:** aprende cómo anda tu conexión y avisa cuando se aparta de eso.
-- **Modo juego:** captura y chat con tu IA, sin sacarle el foco al juego. Anda con cualquier tienda (Steam, Epic, GOG, Xbox, Amazon) mientras el juego esté a pantalla completa o en ventana sin bordes.
+- **Modo juego:** captura y chat con tu IA, sin sacarle el foco al juego. Anda con cualquier tienda (Steam, Epic, GOG, Xbox, Amazon) a pantalla completa, maximizado o en ventana. En ventana lo reconoce si está en la carpeta de su tienda o si ya le fijaste algo.
 
 ## Instalar
 
@@ -56,8 +58,9 @@ Hasta la 1.20 había un instalador `.exe`. Defender lo marcaba como `Wacatac.B!m
 | `Ctrl+Alt+B` | Trae la barra al frente |
 | `Ctrl+Alt+S` | Recorta la pantalla sin salir del juego: fijar, copiar o preguntarle a la IA |
 | `Ctrl+Alt+J` | En un juego: saca una captura y abre el chat |
+| `Ctrl+Alt+1` a `9` | Abre y minimiza lo que fijaste |
 
-Todos andan también con Shift apretado.
+Los tres primeros andan también con Shift apretado. En teclados donde Ctrl+Alt+número escribe un símbolo, como el de España, los números van con Ctrl+Shift.
 
 ## Conectar un calendario
 
@@ -105,6 +108,7 @@ Los que armás desde una guía ajena son para tu uso. Para compartir uno, escrib
 - **Google Calendar:** lee tus calendarios cada 3 minutos.
 - **Open-Meteo:** recibe la ciudad que elegís, cada 20 minutos. [Datos de Open-Meteo](https://open-meteo.com/), CC BY 4.0.
 - **1.1.1.1, 8.8.8.8 y Cloudflare:** mide la respuesta cada 10 segundos y la velocidad cada 6 horas. Esa medición puede bajar varios cientos de MB en una conexión rápida. Se apaga con "Estado de la red".
+- **axelrosso.com:** solo si tocás "Sugerir una mejora". Recibe el idioma, la versión y la opción que elijas.
 - **GitHub:** una vez por día se fija si hay una versión nueva. Si hay una, aparece un cartel que abre la página de descarga. La app no baja ni ejecuta nada por su cuenta.
 - **Tu IA:** cuando apretás Enter recibe la pregunta, la captura, la ficha del juego y lo que hay en las ventanas fijadas abiertas. Las de correo y mensajes conocidos arrancan apagadas.
 - **Las páginas fijadas** guardan sus sesiones en una carpeta aparte. "Cerrar todas", en Configuración, las borra.

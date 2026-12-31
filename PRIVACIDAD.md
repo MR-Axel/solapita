@@ -2,7 +2,7 @@
 
 [English](#privacy-in-english) · [Português](#privacidade-em-português)
 
-Solapita no tiene servidores propios, cuentas, publicidad ni estadísticas de uso. Yo no recibo ningún dato tuyo.
+Solapita no tiene servidores propios, cuentas, publicidad ni estadísticas de uso. Lo único que me llega es lo que elijas si tocás "Sugerir una mejora".
 
 ## Lo que queda en tu PC
 
@@ -20,6 +20,7 @@ En la versión de Microsoft Store, todo eso se borra al desinstalarla. En la de 
 | Open-Meteo | La ciudad que elegiste | Cada 20 minutos |
 | 1.1.1.1, 8.8.8.8 y Cloudflare | Una medición de tu conexión | Cada 10 segundos, y la velocidad cada 6 horas. Se apaga con "Estado de la red" |
 | GitHub | Un pedido para saber si hay versión nueva | Una vez por día, solo en la versión en ZIP |
+| axelrosso.com | El idioma, la versión de Solapita y la opción que elijas, sin tu nombre ni tu mail | Solo si tocás "Sugerir una mejora" |
 | Las páginas que fijes o abras | Lo mismo que recibirían en un navegador | Mientras estén abiertas |
 
 Como en cualquier conexión, esos servicios ven tu dirección IP.
@@ -43,7 +44,7 @@ Solapita usa la IA que ya tenés instalada, con tu cuenta. Cuando apretás Enter
 
 # Privacy in English
 
-Solapita has no servers of its own, no accounts, no ads and no usage statistics. I don't receive any of your data.
+Solapita has no servers of its own, no accounts, no ads and no usage statistics. The only thing I get is the option you pick if you click "Suggest an improvement".
 
 **Stays on your PC:** notes, tasks, shortcuts, settings, the notes about each game, your calendar addresses (encrypted with your Windows user) and the sessions of the pages you pin ("Close all", in Settings, deletes them). In the Microsoft Store version all of it is deleted when you uninstall. In the ZIP version it is in `%LOCALAPPDATA%\Solapita`.
 
@@ -53,6 +54,7 @@ Solapita has no servers of its own, no accounts, no ads and no usage statistics.
 | Open-Meteo | The city you chose | Every 20 minutes |
 | 1.1.1.1, 8.8.8.8 and Cloudflare | A test of your connection | Every 10 seconds, and speed every 6 hours. Turn it off with "Network status" |
 | GitHub | A request to check for a new version | Once a day, only in the ZIP version |
+| axelrosso.com | The language, the Solapita version and the option you pick, without your name or email | Only if you click "Suggest an improvement" |
 | The pages you pin or open | The same as in a browser | While they are open |
 
 As with any connection, those services see your IP address.
@@ -67,7 +69,7 @@ As with any connection, those services see your IP address.
 
 # Privacidade em português
 
-O Solapita não tem servidores próprios, contas, publicidade nem estatísticas de uso. Eu não recebo nenhum dado seu.
+O Solapita não tem servidores próprios, contas, publicidade nem estatísticas de uso. A única coisa que recebo é a opção que você escolher se clicar em "Sugerir uma melhoria".
 
 **Fica no seu PC:** notas, tarefas, atalhos, configurações, a ficha de cada jogo, os endereços dos seus calendários (criptografados com o seu usuário do Windows) e as sessões das páginas que você fixar ("Fechar todas", em Configurações, apaga). Na versão da Microsoft Store, tudo isso é apagado ao desinstalar. Na versão em ZIP, fica em `%LOCALAPPDATA%\Solapita`.
 
@@ -77,6 +79,7 @@ O Solapita não tem servidores próprios, contas, publicidade nem estatísticas 
 | Open-Meteo | A cidade que você escolheu | A cada 20 minutos |
 | 1.1.1.1, 8.8.8.8 e Cloudflare | Uma medição da sua conexão | A cada 10 segundos, e a velocidade a cada 6 horas. Desliga em "Estado da rede" |
 | GitHub | Um pedido para saber se há versão nova | Uma vez por dia, só na versão em ZIP |
+| axelrosso.com | O idioma, a versão do Solapita e a opção que você escolher, sem seu nome nem e-mail | Só se você clicar em "Sugerir uma melhoria" |
 | As páginas que você fixar ou abrir | O mesmo que receberiam em um navegador | Enquanto estiverem abertas |
 
 Como em qualquer conexão, esses serviços veem o seu endereço IP.
