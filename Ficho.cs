@@ -55,7 +55,7 @@ class Ficho : Form {
     protected override void OnMouseUp(MouseEventArgs m) { if (antes == null) return; antes = null; Capture = false; if (!movio) { abrir(); return; } Location = Dentro(Location, Size); Fijas.Tocar(); }
     protected override void OnMouseLeave(EventArgs a) { dentro = false; Invalidate(); }
     public static Point Dentro(Point p, Size t) { Rectangle s = SystemInformation.VirtualScreen; s.X += Programa.Corrida; return new Point(Math.Max(s.Left, Math.Min(p.X, s.Right - t.Width)), Math.Max(s.Top, Math.Min(p.Y, s.Bottom - t.Height))); }
-    public void Encima() { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); }
+    public void Encima() { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x213); }
     protected override void Dispose(bool d) { if (d) { if (imagen != null) imagen.Dispose(); pista.Dispose(); late.Dispose(); } base.Dispose(d); }
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x08000088; return c; } }

@@ -38,7 +38,7 @@ class Pagina : Form, IFija {
     }
     // minimizada queda en pausa y con la página cargada: al volver está igual, en el mismo lugar y con el mismo zoom
     readonly int id = Fijas.Numero(); public int Id { get { return id; } } public string Tipo { get { return "pagina"; } } public string Nombre { get { return titulo == "" ? new Uri(destino).Host : titulo; } } public bool Minimizada { get { return ficho != null; } } public Image Mini { get { return icono; } } public string Destino { get { return destino; } }
-    public void Abrir() { if (ficho != null) Volver(); Fijas.ALaVista(this); SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); } public void Cerrar() { Close(); } public void Centrar() { Fijas.AlCentro(this); }
+    public void Abrir() { if (ficho != null) Volver(); Fijas.ALaVista(this); SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x213); } public void Cerrar() { Close(); } public void Centrar() { Fijas.AlCentro(this); }
     // correo y mensajes no se le pasan a la IA salvo que la persona los marque
     static readonly string[] Privadas = { "whatsapp.com", "telegram.org", "mail.google.com", "messages.google.com", "outlook.com", "outlook.live.com", "outlook.office.com", "messenger.com", "instagram.com", "facebook.com", "discord.com", "slack.com", "teams.microsoft.com", "mercadopago.com.ar" };
     public bool Reservada { get { Uri u; return Uri.TryCreate(Sirve(cargada) ? cargada : destino, UriKind.Absolute, out u) && Es(u.Host, Privadas); } }
@@ -59,7 +59,7 @@ class Pagina : Form, IFija {
         if (icono != null) ficho.Poner(new Bitmap(icono)); ficho.Show(); web.Visible = false; Hide(); Pausar(); Fijas.Avisar();
     }
     async void Pausar() { for (int i = 0; i < 3; i++) try { await Task.Delay(400 + 900 * i); if (ficho == null || !listo || IsDisposed || await web.CoreWebView2.TrySuspendAsync()) return; } catch (InvalidOperationException) { } catch (Exception x) { if (Error != null) Error(x); } }
-    public void Volver() { if (ficho == null) return; sitio = ficho.Location; ficho.Close(); ficho.Dispose(); ficho = null; if (listo && web.CoreWebView2.IsSuspended) web.CoreWebView2.Resume(); web.Visible = true; Show(); SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); Fijas.Avisar(); }
+    public void Volver() { if (ficho == null) return; sitio = ficho.Location; ficho.Close(); ficho.Dispose(); ficho = null; if (listo && web.CoreWebView2.IsSuspended) web.CoreWebView2.Resume(); web.Visible = true; Show(); SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x213); Fijas.Avisar(); }
     async void Icono() { try { using (Stream s = await web.CoreWebView2.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png)) { if (s == null || IsDisposed) return; using (MemoryStream m = new MemoryStream()) { await s.CopyToAsync(m); if (m.Length < 30) return; m.Position = 0; using (Image i = Image.FromStream(m)) icono = new Bitmap(i); } if (ficho != null) ficho.Poner(new Bitmap(icono)); Fijas.Avisar(); } } catch (ArgumentException) { } catch (Exception x) { if (Error != null) Error(x); } }
     // huecos que dejan los avisos que no se cargaron
     const string Huecos = "(()=>{const c='ins.adsbygoogle,[id^=\"google_ads\"],[id^=\"div-gpt-ad\"],[id^=\"ad-slot\"],[class^=\"ad-slot\"],[class*=\" ad-slot\"],[id^=\"nitro\"],[class*=\"nitro-ad\"],[id^=\"nn_\"],[class*=\"advert-\"],[class~=\"advertisement\"],[class~=\"adthrive-ad\"],[id^=\"AdThrive\"],.adthrive,.mv-ad-box,.pgPrimis,[id^=\"primis\"],[id^=\"pg-ad\"],[class*=\"pgAd\"],[data-ad-slot],[data-google-query-id],[id^=\"taboola-\"],.OUTBRAIN,[aria-label=\"Advertisement\"]{display:none!important}';const p=()=>{if(document.getElementById('sl-ha')||!document.documentElement)return;const s=document.createElement('style');s.id='sl-ha';s.textContent=c;(document.head||document.documentElement).append(s)};p();addEventListener('DOMContentLoaded',p)})()";
@@ -175,7 +175,7 @@ class Pagina : Form, IFija {
     }
     void Suelta(object o, MouseEventArgs m) { if (modo == 0) return; modo = 0; Rectangle s = SystemInformation.VirtualScreen; s.X += Programa.Corrida; Location = new Point(Math.Max(s.Left - Width + 80, Math.Min(Left, s.Right - 80)), Math.Max(s.Top, Math.Min(Top, s.Bottom - 40))); Recordar(); }
     // con un juego adelante no toma el teclado; en el escritorio se puede escribir normal
-    bool quieta; public void ConJuego(bool j) { if (ficho != null) { if (j) ficho.Encima(); return; } if (j) SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); if (quieta == j) return; quieta = j; int x = GetWindowLong(Handle, -20); SetWindowLong(Handle, -20, j ? x | 0x08000000 : x & ~0x08000000); }
+    bool quieta; public void ConJuego(bool j) { if (ficho != null) { if (j) ficho.Encima(); return; } if (j) SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x213); if (quieta == j) return; quieta = j; int x = GetWindowLong(Handle, -20); SetWindowLong(Handle, -20, j ? x | 0x08000000 : x & ~0x08000000); }
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x88; return c; } }
     protected override void OnHandleCreated(EventArgs a) { base.OnHandleCreated(a); int r = 2; DwmSetWindowAttribute(Handle, 33, ref r, 4); }

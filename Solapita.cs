@@ -196,8 +196,8 @@ partial class Solapita : Form {
         solapas.Poner(ver, solapa, new Point(Left, Top + (int)(58 * e)), (byte)Math.Max(0, Math.Min(255, Math.Round(claraVa < 0 ? 255 : claraVa)))); if (nueva) NivelSolapas(arriba);
     }
     void NivelSolapas(bool sube) {
-        if (solapas == null || !solapas.Visible) return; if (sube) { SetWindowPos(solapas.Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); return; }
-        SetWindowPos(solapas.Handle, new IntPtr(-2), 0, 0, 0, 0, 0x13); SetWindowPos(solapas.Handle, detras, 0, 0, 0, 0, 0x13);
+        if (solapas == null || !solapas.Visible) return; if (sube) { SetWindowPos(solapas.Handle, new IntPtr(-1), 0, 0, 0, 0, 0x213); return; }
+        SetWindowPos(solapas.Handle, new IntPtr(-2), 0, 0, 0, 0, 0x213); SetWindowPos(solapas.Handle, detras, 0, 0, 0, 0, 0x213);
     }
 
     async Task Iniciar() {
@@ -704,7 +704,7 @@ partial class Solapita : Form {
     bool recortando; DateTime volvioAlEscritorio = DateTime.MaxValue;
     bool ubicada; IntPtr detras = new IntPtr(1);
     void Nivel(bool sube) {
-        arriba = sube; const uint q = 0x13;
+        arriba = sube; const uint q = 0x213; // sin mover a la ventana dueña, que comparten la barra, las solapas y los avisos: si no, una arrastra a las otras
         if (sube) {
             SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, q);
             if ((GetWindowLong(Handle, -20) & 8) == 0) { arriba = false; NivelSolapas(false); return; } // Windows no deja pasar adelante de un programa de administrador: se reintenta, y las solapas no quedan sueltas

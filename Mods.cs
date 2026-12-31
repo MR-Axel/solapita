@@ -117,7 +117,7 @@ class VentanaMod : Form, IFija {
     void Tocar(Zona z) { if (z == null) return; if (z.que == 3) { if (AbrirFuente != null) AbrirFuente(mod.fuente); return; } HashSet<string> c = z.que == 1 ? cerradas : hechos; if (!c.Remove(z.clave)) c.Add(z.clave); Anotar(); Invalidate(); }
     protected override void OnMouseLeave(EventArgs a) { if (modo == 0) { dentro = false; Invalidate(); } }
     protected override void OnMouseWheel(MouseEventArgs m) { baja = Math.Max(0, Math.Min(MaxBaja, baja - m.Delta / 2)); Invalidate(); }
-    public void Encima() { if (ficho != null) { ficho.Encima(); return; } SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); }
+    public void Encima() { if (ficho != null) { ficho.Encima(); return; } SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x213); }
     protected override void Dispose(bool d) { if (d) mini.Dispose(); base.Dispose(d); }
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x08000088; return c; } }

@@ -64,7 +64,7 @@ try:
         cierra(h); time.sleep(.5); u.SetForegroundWindow(c); u.SetCursorPos(300, 300); g.evaluate("()=>manda({op:'fijar'})"); time.sleep(1); pila('fijada'); ok('fijada, encima de una ventana común', arriba('Solapita'))
         if not arriba('Solapita'):  # qué variante de la orden acepta esta versión de Windows
             u.SetWindowPos.argtypes = [w.HWND, ctypes.c_void_p] + [ctypes.c_int] * 4 + [ctypes.c_uint]; b0 = ventana('Solapita')[0]
-            for nombre, pasos in (('-1', [(-1, 0x13)]), ('-1 activando', [(-1, 3)]), ('-1 mostrando', [(-1, 0x53)]), ('fondo y -1', [(1, 0x13), (-1, 0x13)]), ('arriba y -1', [(0, 0x13), (-1, 0x13)]), ('asincrónica', [(-1, 0x4013)]), ('sin avisar', [(-1, 0x413)])):
+            for nombre, pasos in (('-1 sin dueña', [(-1, 0x213)]), ('-1', [(-1, 0x13)]), ('-1 activando', [(-1, 3)]), ('-1 mostrando', [(-1, 0x53)]), ('fondo y -1', [(1, 0x13), (-1, 0x13)]), ('arriba y -1', [(0, 0x13), (-1, 0x13)]), ('asincrónica', [(-1, 0x4013)]), ('sin avisar', [(-1, 0x413)])):
                 for tras, m in pasos: r = u.SetWindowPos(b0, tras, 0, 0, 0, 0, m)
                 time.sleep(.02); x = arriba('Solapita'); time.sleep(.5); print('   variante', nombre, 'devuelve', r, 'enseguida', x, 'después', arriba('Solapita'))
         u.ShowWindow(c, 3); u.SetForegroundWindow(c); time.sleep(1.5); ok('con una maximizada se corre', not arriba('Solapita') and duenio(px, py) != mio); captura('fijada-maximizada')

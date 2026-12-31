@@ -33,7 +33,7 @@ class Cartel : Form {
         RectangleF z = new RectangleF(g / 2, g / 2, Width - g - .5f, Height - g - .5f); using (System.Drawing.Drawing2D.GraphicsPath p = new System.Drawing.Drawing2D.GraphicsPath()) using (Pen l = new Pen(borde, g)) { p.AddArc(z.X, z.Y, 2 * r, 2 * r, 180, 90); p.AddArc(z.Right - 2 * r, z.Y, 2 * r, 2 * r, 270, 90); p.AddArc(z.Right - 2 * r, z.Bottom - 2 * r, 2 * r, 2 * r, 0, 90); p.AddArc(z.X, z.Bottom - 2 * r, 2 * r, 2 * r, 90, 90); p.CloseFigure(); a.Graphics.DrawPath(l, p); }
     }
     // la barra, las páginas fijadas y las solapas se ponen adelante cada tanto: los avisos van siempre por encima
-    public static void Subir() { foreach (Cartel c in abiertos) if (c.IsHandleCreated) SetWindowPos(c.Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); }
+    public static void Subir() { foreach (Cartel c in abiertos) if (c.IsHandleCreated) SetWindowPos(c.Handle, new IntPtr(-1), 0, 0, 0, 0, 0x213); }
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr d, int x, int y, int w, int a, uint f);
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x08000088; c.ClassStyle |= 0x20000; return c; } }
