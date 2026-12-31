@@ -23,7 +23,7 @@ Ubuntu 22.04, 24.04 y 26.04 con GNOME. Todavía no se probó en una PC con un ju
 - **Clima** de la ciudad que elijas, sin usar tu ubicación.
 - **Accesos** a programas y páginas, con un set de íconos.
 - **Notas y checks.** Las notas llevan color e ícono. Si un check dice "sábado" o "mañana 18:30", te avisa ese día. También podés ponerles fecha a mano, y con Shift+Enter bajás de renglón.
-- **Aviso cinco minutos antes** de cada evento, con botón para entrar a la reunión.
+- **Aviso cinco minutos antes** de cada evento, con botón para entrar a la reunión. Sale encima de juegos y videos a pantalla completa, y si no lo cerraste vuelve cuando salís.
 - **Varios Google Calendar juntos,** con botón para entrar a la reunión o ver la dirección en el mapa.
 - **Lo que suena,** con pausa, anterior y siguiente.
 - **Imágenes fijadas:** copiás una captura y la dejás siempre encima, del tamaño y la transparencia que quieras. Sirve para tener una guía a la vista mientras jugás. La última captura queda en memoria, no se guarda.
