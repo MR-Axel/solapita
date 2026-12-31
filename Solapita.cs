@@ -632,7 +632,7 @@ partial class Solapita : Form {
         if (chat) { if (teclado != null && f != actual.ventana) Soltar(); if (!Visible) Visible = true; Nivel(true); return; } // el panel del juego queda hasta que se cierra
         if (escondida && f != Handle) { arriba = false; Visible = false; return; }
         if (!Visible) Visible = true;
-        Nivel(fijada ? !PantallaCompleta() : f == Handle || EsEscritorio(f));
+        Nivel(fijada ? !PantallaCompleta() : f == Handle || solapas != null && f == solapas.Handle || EsEscritorio(f));
     }
     void Terminar() {
         if (general["temporizador"] && !PantallaCompleta()) {
@@ -669,6 +669,7 @@ partial class Solapita : Form {
     void AlCambiar(IntPtr h, uint ev, IntPtr w, int o, int c, uint t, uint ms) {
         if (!Mia(w)) ultimaAdelante = w;
         if (!Visible || bajando || dialogo) return;
+        if (solapas != null && w == solapas.Handle) return;
         if (w == Handle) { porCopia = false; Nivel(true); if (chat && JuegoAqui) Devolver(); return; }
         if (chat) { porBorde = false; Acomodar(); return; }
         string k = Clase(w); if (k == "Shell_TrayWnd" || k == "XamlExplorerHostIslandWindow") return;

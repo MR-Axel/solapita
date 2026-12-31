@@ -20,6 +20,8 @@ class Solapas : Form {
     }
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x08080080; return c; } } // sin tomar el foco, con transparencia y fuera de Alt+Tab
+    // tocarlas no las activa: si no, la barra creería que se cambió de ventana y se iría atrás
+    protected override void WndProc(ref Message m) { if (m.Msg == 0x21) { m.Result = new IntPtr(3); return; } base.WndProc(ref m); }
     public Rectangle Lugar { get { return new Rectangle(esquina.X - (int)(Lleno * e), esquina.Y, (int)(Lleno * e), (int)(Paso * 6 * e)); } }
     int Cual(int y) { double p = y / e; int n = (int)(p / Paso); return n >= 0 && n < 6 && p - n * Paso <= Alto ? n : -1; }
     void Sobre(int n) { if (n == sobre) return; sobre = n; Cursor = n < 0 ? Cursors.Default : Cursors.Hand; t.Start(); }

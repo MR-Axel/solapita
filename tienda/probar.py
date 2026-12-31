@@ -21,6 +21,24 @@ try:
         g.evaluate("()=>document.querySelector('#cf').click()"); time.sleep(.12); captura('solapas-abriendo'); time.sleep(1.2); captura('solapas')
         for i, n in enumerate(['Barra', 'Mostrar', 'Fijar', 'Accesos', 'Calendarios', 'Juegos']): g.evaluate('n=>pest(n)', i); time.sleep(.7); captura('solapa-%d' % (i + 1))
         g.evaluate('()=>pest(0)'); time.sleep(.5)
+        # con otra ventana atrás, tocar una solapa con el mouse no tiene que mandar todo al fondo
+        import ctypes; from ctypes import wintypes as w; u = ctypes.windll.user32
+        def ventana(t):
+            r = []
+            @ctypes.WINFUNCTYPE(ctypes.c_bool, w.HWND, w.LPARAM)
+            def f(h, _):
+                b = ctypes.create_unicode_buffer(80); u.GetWindowTextW(h, b, 80)
+                if b.value == t and u.IsWindowVisible(h): z = w.RECT(); u.GetWindowRect(h, ctypes.byref(z)); r.append((h, z))
+                return True
+            u.EnumWindows(f, 0); return r[0] if r else None
+        def toca(x, y): u.SetCursorPos(x, y); time.sleep(.15); u.mouse_event(2, 0, 0, 0, 0); time.sleep(.05); u.mouse_event(4, 0, 0, 0, 0); time.sleep(.9)
+        arriba = lambda t: bool(u.GetWindowLongW(ventana(t)[0], -20) & 8)
+        n = subprocess.Popen(['notepad.exe']); time.sleep(3); h = u.GetForegroundWindow(); b = ventana('Solapita')[1]; u.SetWindowPos(h, 0, b.left - 700, 40, 640, 560, 0x40); time.sleep(.5)
+        ok('con otra ventana adelante, la barra va atrás', not arriba('Solapita'))
+        toca(b.left + 200, b.bottom - 60); ok('al tocar la barra vienen las dos', arriba('Solapita') and arriba('Solapita, solapas'))
+        for i in (1, 4, 2):
+            s = ventana('Solapita, solapas')[1]; toca(s.right - 60, s.top + i * 50 + 20); ok('tocar la solapa %d la abre y sigue adelante' % (i + 1), arriba('Solapita') and arriba('Solapita, solapas') and g.evaluate('()=>PN') == i)
+        captura('solapa-tocada'); u.SetForegroundWindow(h); toca(b.left - 600, 300); ok('al tocar la otra ventana se van', not arriba('Solapita')); n.kill(); subprocess.run(['taskkill', '/F', '/IM', 'notepad.exe'], capture_output=True); g.evaluate('()=>pest(0)'); time.sleep(.5)
         t = g.locator('label', has_text='Abrir con Windows').locator('input'); ok('arranque apagado de entrada', not t.is_checked())
         ok('sin la hora de Windows', not g.locator('[data-k=hora]').is_visible())
         g.evaluate("()=>[...document.querySelectorAll('label')].find(l=>l.textContent.includes('Abrir con Windows')).querySelector('input').click()"); time.sleep(3); ok('prende el arranque', t.is_checked()); g.screenshot(path='salida/tienda-2.png')
