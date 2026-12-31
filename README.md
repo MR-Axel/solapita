@@ -8,9 +8,9 @@ Una barra lateral para Windows y Ubuntu con agenda, notas, música y un chat con
 
 Descomprimís la carpeta y abrís `Solapita.exe`. Windows 10 u 11, sin permisos de administrador.
 
-### [Descargar para Ubuntu, en prueba](https://github.com/MR-Axel/solapita/releases/tag/ubuntu-prueba-1)
+### [Descargar para Ubuntu](https://github.com/MR-Axel/solapita/releases/latest/download/solapita-ubuntu.deb)
 
-Ubuntu 22.04, 24.04 y 26.04 con GNOME. Todavía no se probó en una PC con un juego de verdad. [Qué cambia respecto de Windows](https://github.com/MR-Axel/solapita/blob/linux/linux/LEEME.md).
+Ubuntu 22.04, 24.04 y 26.04 con GNOME: `sudo apt install ./solapita-ubuntu.deb`. [Instalar y qué cambia respecto de Windows](linux/LEEME.md).
 
 ![El escritorio con la barra, una guía fijada y una captura lista para fijar](docs/solapita.webp)
 
@@ -41,7 +41,7 @@ Ubuntu 22.04, 24.04 y 26.04 con GNOME. Todavía no se probó en una PC con un ju
 
 Necesitás Windows 10 (versión 2004 o más nueva) o Windows 11, de 64 bits. Usa WebView2, que casi siempre ya está; si falta, Solapita te abre la descarga oficial de Microsoft.
 
-Dónde está probada: la uso todos los días en una PC con Windows 11, y cada versión se prueba sola en Windows Server 2022. En Windows 10 todavía no la probé: si algo falla, abrí un issue.
+Dónde está probada: la uso todos los días en una PC con Windows 11, y cada versión se prueba sola en Windows Server 2022. En Windows 10 todavía no la probé. En Ubuntu, cada versión se instala y se usa sola en 22.04, 24.04 y 26.04, con un juego simulado; falta verla con uno real. Si algo falla, abrí un issue.
 
 1. Bajá [`Solapita.zip`](https://github.com/MR-Axel/solapita/releases/latest/download/Solapita.zip).
 2. Clic derecho, "Extraer todo", y dejá la carpeta donde quieras.
@@ -124,7 +124,7 @@ cd solapita
 powershell -ExecutionPolicy Bypass -File armar.ps1
 ```
 
-Queda en `salida\Solapita.zip`. Para probar con datos aparte: `salida\app\Solapita.exe --datos C:\una\carpeta --visible`.
+Queda en `salida\Solapita.zip`. El paquete de Ubuntu se arma con `sh linux/empaquetar.sh`. Para probar con datos aparte: `salida\app\Solapita.exe --datos C:\una\carpeta --visible`.
 
 ## Seguridad
 

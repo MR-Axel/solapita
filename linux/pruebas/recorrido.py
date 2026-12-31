@@ -44,7 +44,7 @@ def orden(c, _):
     if o[0]=="mover": w.move(int(o[1]),int(o[2]))
     return True
 GLib.io_add_watch(sys.stdin, GLib.IO_IN, orden)
- l=Gtk.Label(); l.set_markup("<span size='40000'>Juego inventado</span>"); w.add(l); w.show_all(); Gtk.main()'''],
+l=Gtk.Label(); l.set_markup("<span size='40000'>Juego inventado</span>"); w.add(l); w.show_all(); Gtk.main()'''],
                          env=dict(os.environ, SteamAppId='999999', SteamGameId='999999', GDK_BACKEND='x11'), stdin=subprocess.PIPE, text=True)  # como Proton
 
 from solapita import principal  # noqa: E402
@@ -128,7 +128,6 @@ def main():
             l = ops('fijas')
             ve(bool(l) and len(l[-1]['lista']) >= 2, 'imagen y página fijadas: %s' % (l[-1] if l else 'nada'))
             foto('3-fijadas')
-            n.compartido['atajo_juego']()
 
         def pide(o):
             juego.stdin.write(o + '\n')
@@ -144,7 +143,6 @@ def main():
             return a.keys() == b.keys() and all(abs(b[k][0] - a[k][0] - dx) <= 3 and abs(b[k][1] - a[k][1] - dy) <= 3 for k in a)
 
         def numeros():
-            n.recibir({'op': 'jcerrar'})
             ve([x.get('atajo') for x in ops('fijas')[-1]['lista']][:3] == ['Ctrl+Alt+1', 'Ctrl+Alt+2', 'Ctrl+Alt+3'], 'cada ventana fijada tiene su número')
             n.compartido['atajo_fija'](1)
 

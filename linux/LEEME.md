@@ -1,13 +1,14 @@
 # Solapita para Ubuntu
 
-Para Ubuntu 22.04 y 24.04 con GNOME (sesión Wayland o X11).
+Para Ubuntu 22.04, 24.04 y 26.04 con GNOME (sesión Wayland o X11). En español, inglés y portugués:
+toma el idioma del sistema y se cambia en Configuración, Barra.
 
 ## Instalar
 
-    sudo apt install ./solapita_*.deb
+    sudo apt install ./solapita-ubuntu.deb
 
 Abrila desde el menú de aplicaciones. Desde la primera vez arranca sola al iniciar sesión
-(se apaga en Configuración, General, "Abrir al iniciar sesión").
+(se apaga en Configuración, Barra, "Abrir al iniciar sesión"). El modo juego se prende en Configuración, Juegos.
 
 Para armar el paquete: `sh linux/empaquetar.sh` (queda en `linux/salida/`).
 
@@ -26,11 +27,12 @@ antes de desinstalar (o borre los atajos en Ajustes, Teclado). Tus notas no se b
 | Ctrl+Alt+B | Trae la barra al frente; otra vez, la devuelve |
 | Ctrl+Alt+S | Recorta la pantalla |
 | Ctrl+Alt+J | Panel del modo juego (solo con el modo juego prendido) |
+| Ctrl+Alt+1 a 9 | Abre y minimiza lo que fijaste. Existen mientras haya algo fijado |
 
 Son atajos personalizados de GNOME: se ven y se cambian en Ajustes, Teclado. Si una
 combinación ya estaba ocupada, Solapita no la toca y te avisa.
 
-Desde la terminal: `solapita --frente`, `--juego`, `--recorte`, `--salir`, `--version`.
+Desde la terminal: `solapita --frente`, `--juego`, `--recorte`, `--fija 1`, `--salir`, `--version`.
 
 ## Qué cambia respecto de Windows
 
@@ -41,7 +43,11 @@ Desde la terminal: `solapita --frente`, `--juego`, `--recorte`, `--salir`, `--ve
 - Una ventana en pantalla completa tapa la barra, la solapita y el borde.
 - El ícono de arriba aparece si está `gir1.2-ayatanaappindicator3-0.1`. Sin él, para cerrar:
   clic derecho en el ícono del dock, "Salir", o `solapita --salir`.
-- Los avisos son notificaciones de GNOME: con "No molestar" o a pantalla completa no saltan.
+- Los avisos son notificaciones de GNOME. Los de eventos y el temporizador van como urgentes, así GNOME
+  los muestra encima de un juego a pantalla completa y quedan hasta que los cierres.
+- Lo fijado se oculta al minimizar el juego y se mueve con su ventana. En Wayland, una ventana nativa
+  encima del juego no se detecta, así que ahí lo fijado sigue a la vista.
+- Las páginas fijadas usan la placa de video: una guía con árbol de habilidades ocupa más que en Windows.
 - No hay opciones para esconder la hora ni el clima: son cosas de Windows.
 - El panel del juego toma el teclado mientras se usa. Algún juego puede minimizarse al
   perder el foco.

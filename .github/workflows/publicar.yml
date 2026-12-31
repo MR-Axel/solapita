@@ -1,5 +1,5 @@
 name: Publicar
-# Arma el ZIP desde el código público y deja un certificado de origen. Queda como borrador hasta revisarlo.
+# Arma el ZIP de Windows y el paquete de Ubuntu desde el código público y deja un certificado de origen. Queda como borrador hasta revisarlo.
 on:
   push:
     tags: ['v*']
@@ -8,7 +8,21 @@ permissions:
   id-token: write
   attestations: write
 jobs:
+  ubuntu:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash linux/empaquetar.sh && mv linux/salida/solapita_*_all.deb solapita-ubuntu.deb
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: solapita-ubuntu.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu
+          path: solapita-ubuntu.deb
   armar:
+    needs: ubuntu
     runs-on: windows-2025
     timeout-minutes: 15
     steps:
@@ -26,7 +40,11 @@ jobs:
       - uses: actions/attest-build-provenance@v2
         with:
           subject-path: salida/Solapita.zip
+      - uses: actions/download-artifact@v4
+        with:
+          name: ubuntu
+          path: salida
       - name: Borrador
         shell: powershell
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create $env:GITHUB_REF_NAME salida/Solapita.zip salida/SHA256.txt --draft --title "Solapita $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes "Pendiente de revisar"
+        run: gh release create $env:GITHUB_REF_NAME salida/Solapita.zip salida/solapita-ubuntu.deb salida/SHA256.txt --draft --title "Solapita $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes "Pendiente de revisar"

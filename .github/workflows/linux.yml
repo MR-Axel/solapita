@@ -1,7 +1,7 @@
 name: Linux
 on:
   push:
-    branches: [linux]
+    branches: [main, linux]
 permissions:
   contents: read
 jobs:

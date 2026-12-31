@@ -1,6 +1,6 @@
 # Solapita para Linux: contrato entre módulos
 
-Objetivo: Ubuntu 22.04 y 24.04 (GNOME, sesión Wayland o X11). La interfaz es la misma carpeta `web/` de
+Objetivo: Ubuntu 22.04, 24.04 y 26.04 (GNOME, sesión Wayland o X11). La interfaz es la misma carpeta `web/` de
 Windows: **no se duplica ni se bifurca**. Lo que en Windows hace C# acá lo hace Python 3.10+ con GTK 3 y
 WebKitGTK 4.1 (`gi`: Gtk 3.0, WebKit2 4.1). Solo biblioteca estándar + paquetes de Ubuntu. Nada de pip.
 
