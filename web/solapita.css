@@ -152,7 +152,8 @@ h2{display:flex;justify-content:space-between;align-items:center;font-size:12.5p
 #ct span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* lo fijado en pantalla */
 #fj{display:flex;align-items:center;gap:10px;padding:0 4px 0 8px}#fj[hidden]{display:none}#fj>span{font-size:12.5px;color:var(--s)}#fl{display:flex;gap:7px;flex-wrap:wrap}
-.fo{position:relative}.fo>button:first-child{width:36px;height:36px;padding:0;display:grid;place-items:center;background:var(--n);border-radius:10px;font-weight:600;color:var(--v)}.fo>button:first-child:hover{background:var(--b)}.fo img{width:20px;height:20px;border-radius:4px}.fo img.imagen{width:28px;height:28px;border-radius:7px;object-fit:cover}
-.fo:after{content:"";position:absolute;left:12px;right:12px;bottom:2px;height:2px;border-radius:2px;background:var(--v)}.fo.mi:after{background:none}.fo.mi img{opacity:.6}
+.fo{position:relative}.fo>button:first-child{width:32px;height:32px;padding:0;display:grid;place-items:center;background:none;border-radius:9px;font-weight:600;color:var(--v)}.fo>button:first-child:hover{background:var(--b)}.fo img{width:22px;height:22px;border-radius:5px}.fo img.imagen{width:24px;height:24px;border-radius:7px;object-fit:cover}
+.fo.mi>button:first-child{opacity:.45}
 .fx{position:absolute;top:-6px;right:-6px;width:17px;height:17px;padding:0;border-radius:17px;background:var(--t);color:var(--f);font-size:12px;line-height:16px;text-align:center;opacity:0}.fo:hover .fx,.fx:focus-visible{opacity:1}.fx:hover{background:#e06c62}
 #gz{background:var(--b);padding:8px 13px;font-size:13.5px;white-space:nowrap;flex:none}@media(prefers-color-scheme:light){#gz{background:#e6ecef}}
+#jy{display:flex;align-items:center;gap:6px;padding:0 6px;font-size:12.5px;color:var(--s)}#jy[hidden]{display:none}#ju{display:flex;gap:2px;flex-wrap:wrap}#ju button{width:28px;height:28px;padding:0;display:grid;place-items:center;border-radius:8px;font-weight:600;color:var(--v)}#ju img{width:18px;height:18px;border-radius:4px;object-fit:cover}#ju .no{opacity:.35;filter:grayscale(1)}

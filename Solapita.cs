@@ -19,12 +19,12 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("Solapita")]
 [assembly: System.Reflection.AssemblyProduct("Solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.8.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.9.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public const string Quitar = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Solapita";
-    public static int JuegoDePrueba, EsperaDePrueba = -1; public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
+    public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
     [STAThread]
     static void Main(string[] a) {
         ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; ServicePointManager.DefaultConnectionLimit = 16;
@@ -32,7 +32,7 @@ static class Programa {
         if (a.Length > 0 && a[0] == "--desinstalar") { Desinstalar(); return; }
         string datos = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Solapita");
         bool prueba = a.Length > 1 && a[0] == "--datos";
-        if (prueba) { datos = a[1]; if (Array.IndexOf(a, "--visible") < 0) Corrida = 6000; int jp = Array.IndexOf(a, "--juego"); if (jp > 0 && jp + 1 < a.Length) int.TryParse(a[jp + 1], out JuegoDePrueba); int ep = Array.IndexOf(a, "--espera"); if (ep > 0 && ep + 1 < a.Length) int.TryParse(a[ep + 1], out EsperaDePrueba); }
+        if (prueba) { datos = a[1]; if (Array.IndexOf(a, "--visible") < 0) Corrida = 6000; int jp = Array.IndexOf(a, "--juego"); if (jp > 0 && jp + 1 < a.Length) int.TryParse(a[jp + 1], out JuegoDePrueba); int ep = Array.IndexOf(a, "--espera"); if (ep > 0 && ep + 1 < a.Length) int.TryParse(a[ep + 1], out EsperaDePrueba); int vp = Array.IndexOf(a, "--version"); if (vp > 0 && vp + 1 < a.Length) VersionDePrueba = a[vp + 1]; }
         bool nuevo;
         using (new Mutex(true, prueba ? "SolapitaPrueba" : "SolapitaUnica", out nuevo)) {
             if (!nuevo) return;
@@ -46,6 +46,7 @@ static class Programa {
         foreach (Process p in Process.GetProcessesByName("Solapita"))
             if (p.Id != Process.GetCurrentProcess().Id) try { p.Kill(); p.WaitForExit(4000); } catch { }
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Correr, true)) if (k != null) k.DeleteValue("Solapita", false);
+        using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", true)) if (k != null) k.DeleteValue("Solapita", false);
         Solapita.PonerHora(true);
         Registry.CurrentUser.DeleteSubKeyTree(Quitar, false);
         File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Solapita.lnk"));
@@ -234,6 +235,7 @@ partial class Solapita : Form {
             case "verversion": Abrir("https://github.com/MR-Axel/solapita/releases/latest"); break;
             case "ciudad": BuscarCiudad(T(m, "q"), T(m, "zona")); break;
             case "ciudadok": ElegirCiudad(T(m, "nombre"), T(m, "lat"), T(m, "lon")); break;
+            case "arranque": Arrancar(T(m, "v") == "True"); AvisarGeneral(); break;
             case "widgets": Abrir("ms-settings:taskbar"); break;
             case "pronostico": if (ciudad != null) Abrir("https://www.google.com/search?q=" + Uri.EscapeDataString("clima " + ciudad.nombre)); break;
             case "sinc": proxima = DateTime.Now; break;
@@ -262,7 +264,18 @@ partial class Solapita : Form {
 
     // hora de Windows y red
     readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "solapa", false }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "reuniones", true }, { "capturas", true }, { "anuncios", true } };
-    void AvisarGeneral() { Mandar(new { op = "gen", hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], capturas = general["capturas"], anuncios = general["anuncios"], claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
+    void AvisarGeneral() { Mandar(new { op = "gen", hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], capturas = general["capturas"], anuncios = general["anuncios"], arranque = Arranca(), claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
+    // el apagado se anota donde lo anota Windows: así una actualización no lo vuelve a prender
+    const string Aprobados = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; string Clave { get { return callada ? "SolapitaPrueba" : "Solapita"; } }
+    bool Arranca() {
+        using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Programa.Correr)) if (k == null || k.GetValue(Clave) == null) return false;
+        using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Aprobados)) { byte[] v = k == null ? null : k.GetValue(Clave) as byte[]; return v == null || v.Length == 0 || (v[0] & 1) == 0; }
+    }
+    void Arrancar(bool si) {
+        using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Programa.Correr)) k.SetValue(Clave, "\"" + Application.ExecutablePath + "\"");
+        byte[] v = new byte[12]; v[0] = (byte)(si ? 2 : 3); if (!si) BitConverter.GetBytes(DateTime.UtcNow.ToFileTimeUtc()).CopyTo(v, 4);
+        using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Aprobados)) k.SetValue(Clave, v, RegistryValueKind.Binary);
+    }
     bool cerrando;
     void HoraWindows() { if (!callada) PonerHora(cerrando || escondida || !general["hora"]); }
     public static void PonerHora(bool ver) {
@@ -285,14 +298,16 @@ partial class Solapita : Form {
     }
     long bajo, subio; DateTime medida, proximaRed, proximoDns; int fallas; bool dnsMal, midiendo;
     static bool Placa(NetworkInterface n) { return n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && n.GetIPProperties().GatewayAddresses.Count > 0; }
+    List<NetworkInterface> placas; DateTime proximasPlacas; volatile bool cambioRed;
     void Red() {
         DateTime a = DateTime.UtcNow; double s = (a - medida).TotalSeconds; if (s < 2) return;
         long b = 0, u = 0; bool hay = false;
-        foreach (NetworkInterface n in NetworkInterface.GetAllNetworkInterfaces()) if (Placa(n)) { hay = true; IPInterfaceStatistics e = n.GetIPStatistics(); b += e.BytesReceived; u += e.BytesSent; }
+        if (placas == null || cambioRed || a >= proximasPlacas) { if (placas == null) NetworkChange.NetworkAddressChanged += delegate { cambioRed = true; }; cambioRed = false; proximasPlacas = a.AddSeconds(10); placas = new List<NetworkInterface>(); foreach (NetworkInterface n in NetworkInterface.GetAllNetworkInterfaces()) if (Placa(n)) placas.Add(n); }
+        foreach (NetworkInterface n in placas) { hay = true; IPInterfaceStatistics e = n.GetIPStatistics(); b += e.BytesReceived; u += e.BytesSent; }
         bool sirve = medida != DateTime.MinValue && s < 20 && b >= bajo && u >= subio; double vb = sirve ? (b - bajo) / s : 0, vu = sirve ? (u - subio) / s : 0;
         bajo = b; subio = u; medida = a; usoB = vb; usoS = vu;
-        long en = 0; if (hay) foreach (NetworkInterface n in NetworkInterface.GetAllNetworkInterfaces()) if (Placa(n) && n.Speed > en) en = n.Speed;
-        enlace = en / 1e6; bool fijo = false; foreach (NetworkInterface n in NetworkInterface.GetAllNetworkInterfaces()) if (Placa(n) && n.NetworkInterfaceType != NetworkInterfaceType.Wireless80211) fijo = true;
+        long en = 0; foreach (NetworkInterface n in placas) if (n.Speed > en) en = n.Speed;
+        enlace = en / 1e6; bool fijo = false; foreach (NetworkInterface n in placas) if (n.NetworkInterfaceType != NetworkInterfaceType.Wireless80211) fijo = true;
         if (fijo && enlace > memoria.enlace) memoria.enlace = enlace;
         if (hay && a >= proximaRed && !midiendo) Probar();
         // una medición corta cada 6 horas, solo si nadie está usando la conexión ni hay un juego en pantalla completa
@@ -300,7 +315,7 @@ partial class Solapita : Form {
         int bl = Mediana(memoria.ms), br = Mediana(memoria.ruido); double nb = Normal(memoria.baja), ult = memoria.baja.Count > 0 ? memoria.baja[memoria.baja.Count - 1] : 0;
         bool ocupada = probando || vb * 8 / 1e6 > Math.Max(5, nb * .3) || vu * 8 / 1e6 > Math.Max(3, Normal(memoria.sube) * .3);
         string e2 = !hay ? "cable" : fallas > 1 ? "internet" : dnsMal ? "dns" : fijo && enlace < memoria.enlace * .5 ? "cablelento" : Evaluar(muestras, memoria.ms.Count < 6 ? 0 : bl, br, ocupada, ult, memoria.baja.Count < 3 ? 0 : nb);
-        Mandar(new { op = "red", estado = e2, baja = vb, sube = vu, ms = Actual(muestras), @base = memoria.ms.Count < 6 ? 0 : bl, ruido = Ruido(muestras), ruidoBase = br, perdida = Perdida(muestras), vd = ult, vu = memoria.sube.Count > 0 ? memoria.sube[memoria.sube.Count - 1] : 0, vb = memoria.baja.Count < 2 ? 0 : nb, enlace = enlace, probando = probando, cuando = memoria.cuando });
+        if (Visible) Mandar(new { op = "red", estado = e2, baja = vb, sube = vu, ms = Actual(muestras), @base = memoria.ms.Count < 6 ? 0 : bl, ruido = Ruido(muestras), ruidoBase = br, perdida = Perdida(muestras), vd = ult, vu = memoria.sube.Count > 0 ? memoria.sube[memoria.sube.Count - 1] : 0, vb = memoria.baja.Count < 2 ? 0 : nb, enlace = enlace, probando = probando, cuando = memoria.cuando });
     }
     // lo que la barra aprendió de esta conexión
     public class Memoria { public List<int> ms = new List<int>(); public List<int> ruido = new List<int>(); public List<double> baja = new List<double>(); public List<double> sube = new List<double>(); public double enlace; public string cuando = ""; public long ultima; }
@@ -545,7 +560,8 @@ partial class Solapita : Form {
         if (chat) Encima();
         RepasarFijas(); RevisarMesa(); if (reloj.Interval != ritmo) reloj.Interval = ritmo;
         if (lista && general["red"] && !quieta) Red();
-        if (lista && Visible && !quieta) { if (general["clima"] && ciudad != null && !mirandoClima && DateTime.UtcNow >= proximoClima) Clima(); if (DateTime.UtcNow >= proximoBoton) BotonClima(); if (general["ram"] && DateTime.UtcNow >= proximaRam) Ram(); if (DateTime.UtcNow >= proximaVersion) BuscarVersion(); }
+        if (lista && Visible && !quieta) { if (general["clima"] && ciudad != null && !mirandoClima && DateTime.UtcNow >= proximoClima) Clima(); if (DateTime.UtcNow >= proximoBoton) BotonClima(); if (general["ram"] && DateTime.UtcNow >= proximaRam) Ram(); }
+        if (lista && !quieta && DateTime.UtcNow >= proximaVersion && (!callada || Programa.VersionDePrueba != "")) BuscarVersion();
         if (lista && Visible && !quieta && general["musica"] && !mirando && DateTime.UtcNow >= proximaMusica) Musica();
         if (fijada) { bool q = !PantallaCompleta() || chat || sostenida; if (arriba != q) Nivel(q); return; }
         Point p = Cursor.Position; Rectangle s = Screen.PrimaryScreen.Bounds;

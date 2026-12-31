@@ -3,11 +3,25 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 // lo que está fijado, para listarlo en la barra
-interface IFija { int Id { get; } string Nombre { get; } string Tipo { get; } bool Minimizada { get; } Image Mini { get; } string Juego { get; } Puesto Estado(); void Abrir(); void Cerrar(); }
+interface IFija { int Id { get; } string Nombre { get; } string Tipo { get; } bool Minimizada { get; } bool Reservada { get; } Task<Lectura> Leer(); Image Mini { get; } string Juego { get; } Puesto Estado(); void Abrir(); void Centrar(); void Cerrar(); }
+// lo que la IA puede mirar de una ventana fijada: texto, imagen o las dos
+class Lectura { public string nombre = "", url = "", texto = ""; public byte[] foto; }
 static class Fijas {
+    public const double Piso = .5, Normal = .92;
+    public static double Nivel(int v) { return Math.Max(Piso * 100, Math.Min(100, v)) / 100.0; }
+    static readonly System.Collections.Generic.Dictionary<Form, double> metas = new System.Collections.Generic.Dictionary<Form, double>(); static System.Windows.Forms.Timer paso;
+    // tope en 254 de 255: a 100 % justos Windows cambia el tipo de ventana y se ve un parpadeo
+    public static void Poner(Form f, double v) { metas.Remove(f); f.Opacity = Math.Min(v, .997); }
+    public static void Suave(Form f, double v) {
+        metas[f] = Math.Min(v, .997); if (paso == null) { paso = new System.Windows.Forms.Timer { Interval = 15 }; paso.Tick += delegate {
+            foreach (Form g in new System.Collections.Generic.List<Form>(metas.Keys)) { if (g.IsDisposed) { metas.Remove(g); continue; } double m = metas[g], d = m - g.Opacity; if (Math.Abs(d) < .006) { g.Opacity = m; metas.Remove(g); } else g.Opacity += d * .3; }
+            if (metas.Count == 0) paso.Stop(); }; } paso.Start();
+    }
+    public static void AlCentro(Form f) { Rectangle s = Screen.PrimaryScreen.WorkingArea; f.Location = new Point(s.Left + Programa.Corrida + Math.Max(0, (s.Width - f.Width) / 2), s.Top + Math.Max(0, (s.Height - f.Height) / 2)); Tocar(); }
     public static readonly System.Collections.Generic.List<IFija> Todas = new System.Collections.Generic.List<IFija>(); static int ultimo; public static Action Cambio, Movio; public static string Juego = "";
     public static int Numero() { return ++ultimo; } public static void Avisar() { if (Cambio != null) Cambio(); Tocar(); } public static void Tocar() { if (Movio != null) Movio(); }
     // una ventana que quedó fuera de la vista vuelve a la pantalla

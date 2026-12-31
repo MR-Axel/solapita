@@ -19,7 +19,7 @@ static class Instalar {
             dynamic s = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
             dynamic l = s.CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Solapita.lnk")); l.TargetPath = exe; l.WorkingDirectory = d; l.Save();
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\Solapita")) {
-                k.SetValue("DisplayName", "Solapita"); k.SetValue("DisplayVersion", "1.8"); k.SetValue("DisplayIcon", exe); k.SetValue("InstallLocation", d);
+                k.SetValue("DisplayName", "Solapita"); k.SetValue("DisplayVersion", "1.9"); k.SetValue("DisplayIcon", exe); k.SetValue("InstallLocation", d);
                 k.SetValue("UninstallString", "\"" + exe + "\" --desinstalar"); k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1); }
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) k.SetValue("Solapita", "\"" + exe + "\"");
             Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = d, UseShellExecute = true });

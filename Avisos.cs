@@ -47,14 +47,14 @@ partial class Solapita {
     void Ram() { proximaRam = DateTime.UtcNow.AddSeconds(3); Mem m = new Mem(); m.largo = (uint)Marshal.SizeOf(typeof(Mem)); if (GlobalMemoryStatusEx(ref m)) Mandar(new { op = "ram", usada = (m.total - m.libre) / 1073741824.0, total = m.total / 1073741824.0, uso = m.uso }); }
 
     public static readonly Version Version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
-    DateTime proximaVersion = DateTime.UtcNow.AddMinutes(1);
-    void AvisarVersion(string nueva) { Mandar(new { op = "version", esta = Version.ToString(2), nueva = nueva }); }
+    DateTime proximaVersion = DateTime.UtcNow.AddMinutes(1); string versionNueva = "";
+    void AvisarVersion(string nueva) { if (nueva != "") versionNueva = nueva; else nueva = versionNueva; Mandar(new { op = "version", esta = Version.ToString(2), nueva = nueva }); }
     async void BuscarVersion() {
-        proximaVersion = DateTime.UtcNow.AddHours(24);
+        proximaVersion = DateTime.UtcNow.AddHours(1);
         try {
-            using (HttpRequestMessage q = new HttpRequestMessage(HttpMethod.Get, "https://api.github.com/repos/MR-Axel/solapita/releases/latest")) {
+            using (HttpRequestMessage q = new HttpRequestMessage(HttpMethod.Get, Programa.VersionDePrueba != "" ? Programa.VersionDePrueba : "https://api.github.com/repos/MR-Axel/solapita/releases/latest")) {
                 q.Headers.TryAddWithoutValidation("User-Agent", "Solapita"); using (HttpResponseMessage r = await http.SendAsync(q)) {
-                    if (!r.IsSuccessStatusCode) return; Version v;
+                    if (!r.IsSuccessStatusCode) return; proximaVersion = DateTime.UtcNow.AddHours(24); Version v;
                     if (System.Version.TryParse(T(js.Deserialize<Dictionary<string, object>>(await r.Content.ReadAsStringAsync()), "tag_name").TrimStart('v'), out v) && v > new Version(Version.Major, Version.Minor)) AvisarVersion(v.ToString());
                 }
             }

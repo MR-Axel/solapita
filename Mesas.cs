@@ -6,7 +6,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 
-class Puesto { public string tipo = "", url = "", titulo = "", icono = "", archivo = ""; public int opaca = 95, zoom = 100, x, y, ancho, alto, bx, by, ox, oy; public bool min; }
+class Puesto { public string tipo = "", url = "", titulo = "", icono = "", archivo = ""; public int opaca = 92, zoom = 100, x, y, ancho, alto, bx, by, ox, oy; public bool min; }
 
 partial class Solapita {
     // lo que todavía no volvió: cuenta como puesto, así cerrar el juego antes de tiempo no lo pierde
