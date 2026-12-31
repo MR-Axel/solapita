@@ -38,7 +38,7 @@ Ubuntu 22.04, 24.04 y 26.04 con GNOME. Todavía no se probó en una PC con un ju
 
 Necesitás Windows 10 (versión 2004 o más nueva) o Windows 11, de 64 bits. Usa WebView2, que casi siempre ya está; si falta, Solapita te abre la descarga oficial de Microsoft.
 
-Dónde está probada: la uso todos los días en una PC con Windows 11, y cada versión se prueba sola en Windows Server 2022 y 2025. En Windows 10 todavía no la probé: si algo falla, abrí un issue.
+Dónde está probada: la uso todos los días en una PC con Windows 11, y cada versión se prueba sola en Windows Server 2022. En Windows 10 todavía no la probé: si algo falla, abrí un issue.
 
 1. Bajá [`Solapita.zip`](https://github.com/MR-Axel/solapita/releases/latest/download/Solapita.zip).
 2. Clic derecho, "Extraer todo", y dejá la carpeta donde quieras.
