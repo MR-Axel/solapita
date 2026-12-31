@@ -28,7 +28,7 @@ Descomprimís la carpeta y abrís `Solapita.exe`. Windows 10 u 11, sin permisos 
 - **Mods:** convertís una guía fijada en listas para tildar mientras jugás. El mod que uso suma 1,2 MB de RAM; la página de esa guía, unos 360.
 - **Memoria en uso** de la PC.
 - **Estado de la red:** aprende cómo anda tu conexión y avisa cuando se aparta de eso.
-- **Modo juego:** captura y chat con tu IA, sin sacarle el foco al juego.
+- **Modo juego:** captura y chat con tu IA, sin sacarle el foco al juego. Anda con cualquier tienda (Steam, Epic, GOG, Xbox, Amazon) mientras el juego esté a pantalla completa o en ventana sin bordes.
 
 ## Instalar
 
