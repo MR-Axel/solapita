@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=Solapita
+Comment=Barra lateral de escritorio
+Exec=/usr/bin/solapita
+Icon=io.github.mr_axel.Solapita
+Terminal=false
+Categories=Utility;
+StartupNotify=false
+StartupWMClass=io.github.mr_axel.Solapita
+X-GNOME-UsesNotifications=true
+Actions=frente;salir;
+
+[Desktop Action frente]
+Name=Traer al frente
+Exec=/usr/bin/solapita --frente
+
+[Desktop Action salir]
+Name=Salir
+Exec=/usr/bin/solapita --salir

@@ -1,0 +1,35 @@
+name: Linux
+on:
+  push:
+    branches: [linux]
+permissions:
+  contents: read
+jobs:
+  probar:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Armar el paquete
+        run: bash linux/empaquetar.sh
+      - name: Instalar como lo haría cualquiera
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y ./linux/salida/solapita_*_all.deb
+          sudo apt-get install -y xvfb openbox imagemagick x11-utils xdotool dbus-x11
+      - name: Pruebas
+        run: cd linux && dbus-run-session -- xvfb-run -a python3 -m unittest discover -s pruebas -v
+      - name: Abrirla y capturarla
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1600x900x24" bash linux/pruebas/pantalla.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: solapita-${{ matrix.os }}
+          path: |
+            linux/salida/*.deb
+            linux/salida/*.png
+            linux/salida/*.txt

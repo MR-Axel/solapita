@@ -1,0 +1,15 @@
+#!/bin/sh
+# Al desinstalar (no al actualizar): cierra Solapita y saca los atajos y el arranque
+# de quienes tengan la sesión abierta. Corre como cada usuario, no como root.
+set -e
+if [ "$1" = remove ]; then
+    for bus in /run/user/*/bus; do
+        [ -S "$bus" ] || continue
+        dir=${bus%/bus}
+        usuario=$(id -nu "${dir##*/}" 2>/dev/null) || continue
+        [ "$usuario" != root ] || continue
+        runuser -u "$usuario" -- env XDG_RUNTIME_DIR="$dir" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus" \
+            /usr/bin/solapita --limpiar >/dev/null 2>&1 || true
+    done
+fi
+exit 0
