@@ -93,6 +93,7 @@ class Ventana:
         self.fijada, self.escondida = t == 'fijada', t == 'escondida'
         self.arriba = self.por_borde = self.panel = self.lista = self.dialogo = False
         self._entrada = self._salida_borde = 0
+        self.arrastrada, self._esquina, self._lugar = False, (0, 0), None
         self._area = self._indicador = self._item_visible = None
 
         w = self.gtk = Gtk.Window(title='Solapita')
@@ -413,7 +414,10 @@ class Ventana:
         x, y, an, al = self._medidas()
         g = self._monitor().get_geometry()  # sobre un juego vale la pantalla entera
         ancho, alto = min(int(ancho), g.width - 24), min(int(alto), g.height - 2 * MARGEN)
-        if self.panel:  # ya abierto: crece desde donde esté, aunque la hayan arrastrado
+        if self.panel and not self.arrastrada:
+            px, py = self._esquina
+        elif self.panel:  # la movieron: crece desde donde la dejaron
+            self.arrastrada = False
             (vx, vy), (va, vh) = self.gtk.get_position(), self.gtk.get_size()
             px, py = vx + va - self.corrida, vy + vh
         else:
@@ -422,9 +426,21 @@ class Ventana:
         izq = max(g.x, min(px - ancho, g.x + g.width - ancho))
         arriba = max(g.y, min(py - alto, g.y + g.height - alto))
         recien, self.panel, self.por_borde = not self.panel, True, False
+        if recien:
+            self.arrastrada = False
+        self._esquina = px, py
         self.gtk.set_size_request(ancho, alto)
         self.gtk.resize(ancho, alto)
-        self.gtk.move(izq + self.corrida, arriba)
+        lugar = self._lugar = izq + self.corrida, arriba
+        self.gtk.move(*lugar)
+
+        # GNOME corrige la posición con el tamaño anterior, así que se repite cuando ya tomó el nuevo
+        def otra_vez():
+            if self.panel and not self.arrastrada and self._lugar == lugar:
+                self.gtk.move(*lugar)
+            return False
+        for ms in (60, 200, 500):
+            GLib.timeout_add(ms, otra_vez)
         self.mostrar()
         self.nivel(True)
         if recien:

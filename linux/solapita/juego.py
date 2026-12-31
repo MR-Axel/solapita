@@ -784,7 +784,7 @@ class Modo:
             return
         from gi.repository import Gdk, Gtk
         _, x, y = Gdk.Display.get_default().get_default_seat().get_pointer().get_position()
-        self.movido = True
+        self.movido = self.n.compartido['ventana'].arrastrada = True
         g.begin_move_drag(1, x, y, Gtk.get_current_event_time())
 
     def pegar_portapapeles(self, m):

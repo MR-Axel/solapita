@@ -124,6 +124,8 @@ def main():
             f = ops('jfin')
             ve(bool(f) and 'izquierda' in f[-1].get('texto', ''), 'la IA contesta')
             ve(bool(ops('jtexto')), 'se ve mientras escribe')
+            (px, py), (pa, ph) = v.gtk.get_position(), v.gtk.get_size()
+            ve(px + pa > 1560 and py + ph > 860, 'el panel queda abajo a la derecha: %s' % ((px, py, pa, ph),))
             p = D / 'pedido.json'
             if p.exists():
                 a = json.loads(p.read_text())['argv']
