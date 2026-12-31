@@ -56,8 +56,8 @@ class VentanaMod : Form, IFija {
     static string Clave(ModSeccion s, ModItem i) { return s.titulo + " | " + i.t; }
     int MinAncho { get { return (int)(230 * e); } } int MinAlto { get { return (int)(160 * e); } } int Cab { get { return (int)(38 * e); } }
     public void Abrir() { if (ficho != null) Volver(); Fijas.ALaVista(this); Encima(); } public void Cerrar() { Close(); } public void Centrar() { Fijas.AlCentro(this); }
-    Point? sitio;
-    void Achicar(Point donde) { if (ficho != null) return; donde = Fijas.Sitio(sitio, donde, e); modo = 0; Capture = false; ficho = new Ficho(mod.nombre, donde, delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); }); ficho.Poner(new Bitmap(mini)); ficho.Show(); Hide(); Fijas.Avisar(); }
+    Point? sitio; public void Esconder() { Achicar(Fijas.EnLaEsquina(this, e)); }
+    void Achicar(Point donde) { if (ficho != null) return; donde = Fijas.Sitio(sitio, donde, e); modo = 0; Capture = false; ficho = new Ficho(id, mod.nombre, donde, delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); }); ficho.Poner(new Bitmap(mini)); ficho.Show(); Hide(); Fijas.Avisar(); }
     void Volver() { if (ficho == null) return; sitio = ficho.Location; ficho.Close(); ficho.Dispose(); ficho = null; dentro = false; Show(); Encima(); Fijas.Avisar(); }
     int Zx(int n) { return Width - (int)((n == 2 ? 34 : n == 1 ? 64 : 150) * e); } // transparencia, minimizar, cerrar
     protected override void OnPaint(PaintEventArgs a) {
@@ -84,7 +84,7 @@ class VentanaMod : Form, IFija {
             string fu = (mod.autor == "" ? "" : Idi.T("Guía de ") + mod.autor) + (mod.fuente == "" ? "" : (mod.autor == "" ? Idi.T("Fuente: ") : ", ") + new Uri(mod.fuente).Host.Replace("www.", "")); if (fu != "") { Size z = TextRenderer.MeasureText(g, fu, fd, new Size(an, 9999), T); y += (int)(6 * e); using (Pen p = new Pen(Color.FromArgb(46, 55, 61))) g.DrawLine(p, m, y, m + an, y); y += (int)(6 * e); Rectangle r = new Rectangle(m, y, an, z.Height); TextRenderer.DrawText(g, fu, fd, r, Gris, T); if (mod.fuente != "") zonas.Add(new Zona { r = r, que = 3 }); y += z.Height + (int)(10 * e); }
             alto = y + baja; if (baja > MaxBaja) { baja = MaxBaja; Invalidate(); }
             // cabecera, siempre a la vista
-            using (SolidBrush b = new SolidBrush(Color.FromArgb(31, 38, 43))) g.FillRectangle(b, 0, 0, Width, Cab); bool co = dentro || modo != 0; TextRenderer.DrawText(g, mod.nombre, ft, new Rectangle(m, 0, (co ? Zx(0) : Width) - m - (int)(8 * e), Cab), Claro, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(31, 38, 43))) g.FillRectangle(b, 0, 0, Width, Cab); bool co = dentro || modo != 0; int tk = Fijas.Tecla(id), mt = tk > 0 ? m + (int)(22 * e) : m; if (tk > 0) Fijas.Chapa(g, tk, m, Cab / 2f - 8 * e, e); TextRenderer.DrawText(g, mod.nombre, ft, new Rectangle(mt, 0, (co ? Zx(0) : Width) - mt - (int)(8 * e), Cab), Claro, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
         if (alto > Height) { float v = (Height - Cab) / (float)(alto - Cab), h = Math.Max(24 * e, (Height - Cab) * v), t = Cab + (Height - Cab - h) * baja / Math.Max(1, MaxBaja); using (SolidBrush b = new SolidBrush(Color.FromArgb(70, 82, 90))) g.FillRectangle(b, Width - 5 * e, t, 3 * e, h); }
         if (!dentro && modo == 0) return;

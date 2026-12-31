@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 // lo que está fijado, para listarlo en la barra
-interface IFija { int Id { get; } string Nombre { get; } string Tipo { get; } bool Minimizada { get; } bool Reservada { get; } Task<Lectura> Leer(); Image Mini { get; } string Juego { get; } DateTime Nacio { get; } void Asociar(string j); Puesto Estado(); void Abrir(); void Centrar(); void Cerrar(); }
+interface IFija { int Id { get; } string Nombre { get; } string Tipo { get; } bool Minimizada { get; } bool Reservada { get; } Task<Lectura> Leer(); Image Mini { get; } string Juego { get; } DateTime Nacio { get; } void Asociar(string j); Puesto Estado(); void Abrir(); void Centrar(); void Cerrar(); void Esconder(); }
 // lo que la IA puede mirar de una ventana fijada: texto, imagen o las dos
 class Lectura { public string nombre = "", url = "", texto = "", que = ""; public byte[] foto; }
 static class Fijas {
@@ -23,7 +23,20 @@ static class Fijas {
     }
     public static void AlCentro(Form f) { Rectangle s = Screen.PrimaryScreen.WorkingArea; f.Location = new Point(s.Left + Programa.Corrida + Math.Max(0, (s.Width - f.Width) / 2), s.Top + Math.Max(0, (s.Height - f.Height) / 2)); Tocar(); }
     public static readonly System.Collections.Generic.List<IFija> Todas = new System.Collections.Generic.List<IFija>(); static int ultimo; public static Action Cambio, Movio; public static string Juego = "";
-    public static int Numero() { return ++ultimo; } public static void Avisar() { if (Cambio != null) Cambio(); Tocar(); } public static void Tocar() { if (Movio != null) Movio(); }
+    // cada ventana fijada tiene un número del 1 al 9, el más bajo libre, y lo conserva hasta que se cierra
+    static readonly System.Collections.Generic.Dictionary<int, int> numeros = new System.Collections.Generic.Dictionary<int, int>(); public static Action Numerado; public static string Combo = "Ctrl+Alt+"; public static readonly System.Collections.Generic.HashSet<int> Andan = new System.Collections.Generic.HashSet<int>();
+    public static void Numerar() {
+        foreach (int k in new System.Collections.Generic.List<int>(numeros.Keys)) if (!Todas.Exists(f => f.Id == k)) numeros.Remove(k);
+        foreach (IFija f in Todas) if (!numeros.ContainsKey(f.Id)) { int n = 1; while (numeros.ContainsValue(n)) n++; numeros[f.Id] = n; } if (Numerado != null) Numerado();
+    }
+    public static IFija Con(int n) { return Todas.Find(f => numeros.ContainsKey(f.Id) && numeros[f.Id] == n); }
+    // 0 si no tiene atajo: apagado en Configuración, más de nueve ventanas, o lo usa otro programa
+    public static int Tecla(int id) { int n; return numeros.TryGetValue(id, out n) && Andan.Contains(n) ? n : 0; }
+    public static string Atajo(int id) { int n = Tecla(id); return n == 0 ? "" : Combo + n; }
+    public static void Chapa(Graphics g, int n, float x, float y, float e) { float t = 16 * e; using (SolidBrush f = new SolidBrush(Color.FromArgb(102, 194, 187))) g.FillEllipse(f, x, y, t, t); using (Font l = new Font("Segoe UI", 10.5f * e, FontStyle.Bold, GraphicsUnit.Pixel)) using (StringFormat c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) using (SolidBrush q = new SolidBrush(Color.FromArgb(16, 32, 31))) g.DrawString(n.ToString(), l, q, new RectangleF(x - 4 * e, y, t + 8 * e, t + e), c); }
+    // al esconderla con el teclado, el botón queda en la esquina de la ventana y no donde esté el mouse
+    public static Point EnLaEsquina(Form f, float e) { int n = (int)(46 * e); return Ficho.Dentro(new Point(f.Right - n, f.Top), new Size(n, n)); }
+    public static int Numero() { return ++ultimo; } public static void Avisar() { Numerar(); if (Cambio != null) Cambio(); Tocar(); } public static void Tocar() { if (Movio != null) Movio(); }
     // una ventana que quedó fuera de la vista vuelve a la pantalla
     public static void ALaVista(Form f) { Rectangle s = Screen.PrimaryScreen.WorkingArea; s.X += Programa.Corrida; Rectangle v = Rectangle.Intersect(s, f.Bounds); if (v.Width < 80 || v.Height < 60) f.Location = new Point(s.Left + (s.Width - Math.Min(f.Width, s.Width)) / 2, s.Top + (s.Height - Math.Min(f.Height, s.Height)) / 2); }
     // el botón aparece junto al mouse solo la primera vez; después vuelve siempre adonde la persona lo dejó
@@ -34,11 +47,12 @@ static class Fijas {
 }
 
 class Ficho : Form {
-    Image imagen; readonly string letra; readonly Action abrir, cerrar; readonly float e; bool dentro, movio; Point desde; Point? antes; readonly ToolTip pista = new ToolTip();
-    public Ficho(string nombre, Point lugar, Action alAbrir, Action alCerrar) {
-        abrir = alAbrir; cerrar = alCerrar; letra = nombre == "" ? "?" : nombre.Substring(0, 1).ToUpperInvariant(); using (Graphics g = CreateGraphics()) e = g.DpiX / 96f; int n = (int)(46 * e);
-        Text = "Solapita, minimizada"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; DoubleBuffered = true; BackColor = Color.FromArgb(36, 44, 50); Bounds = new Rectangle(lugar, new Size(n, n)); Opacity = .9; Cursor = Cursors.Hand; pista.SetToolTip(this, nombre + Idi.T("\nClic para abrir, con la rueda se cierra"));
+    Image imagen; readonly string letra; readonly Action abrir, cerrar; readonly float e; bool dentro, movio; Point desde; Point? antes; readonly ToolTip pista = new ToolTip(); readonly int id; readonly string nombre; public static readonly System.Collections.Generic.List<Ficho> Vivos = new System.Collections.Generic.List<Ficho>();
+    public Ficho(int numero, string como, Point lugar, Action alAbrir, Action alCerrar) {
+        id = numero; nombre = como; Vivos.Add(this); abrir = alAbrir; cerrar = alCerrar; letra = nombre == "" ? "?" : nombre.Substring(0, 1).ToUpperInvariant(); using (Graphics g = CreateGraphics()) e = g.DpiX / 96f; int n = (int)(46 * e);
+        Text = "Solapita, minimizada"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; DoubleBuffered = true; BackColor = Color.FromArgb(36, 44, 50); Bounds = new Rectangle(lugar, new Size(n, n)); Opacity = .9; Cursor = Cursors.Hand; Refrescar();
     }
+    public void Refrescar() { string t = Fijas.Atajo(id); pista.SetToolTip(this, nombre + (t == "" ? "" : "\n" + t) + Idi.T("\nClic para abrir, con la rueda se cierra")); Invalidate(); }
     // destello al aparecer, para que no se pierda de vista
     int pulso = 14; readonly System.Windows.Forms.Timer late = new System.Windows.Forms.Timer { Interval = 70 };
     protected override void OnShown(EventArgs a) { base.OnShown(a); Encima(); late.Tick += delegate { if (--pulso <= 0) late.Stop(); Invalidate(); }; late.Start(); }
@@ -49,6 +63,7 @@ class Ficho : Form {
         else using (Font f = new Font("Segoe UI Semibold", 15f)) TextRenderer.DrawText(g, letra, f, ClientRectangle, Color.FromArgb(102, 194, 187), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         if (pulso > 0) { double f = Math.Abs(Math.Sin(pulso * Math.PI / 5)); using (Pen p = new Pen(Color.FromArgb((int)(40 + 215 * f), 102, 194, 187), 4 * e)) g.DrawRectangle(p, 2 * e, 2 * e, Width - 4 * e, Height - 4 * e); }
         using (Pen p = new Pen(Color.FromArgb(70, 102, 194, 187), 2 * e)) g.DrawLine(p, Width * .3f, Height - 3 * e, Width * .7f, Height - 3 * e);
+        int k = Fijas.Tecla(id); if (k > 0) Fijas.Chapa(g, k, Width - 18 * e, Height - 18 * e, e);
     }
     protected override void OnMouseDown(MouseEventArgs m) { if (m.Button == MouseButtons.Middle) { cerrar(); return; } if (m.Button != MouseButtons.Left) return; desde = Cursor.Position; antes = Location; movio = false; Capture = true; }
     protected override void OnMouseMove(MouseEventArgs m) { if (!dentro) { dentro = true; Invalidate(); } if (antes == null) return; Point p = Cursor.Position; int dx = p.X - desde.X, dy = p.Y - desde.Y; if (!movio && Math.Abs(dx) + Math.Abs(dy) < 6 * e) return; movio = true; Location = new Point(antes.Value.X + dx, antes.Value.Y + dy); }
@@ -56,7 +71,7 @@ class Ficho : Form {
     protected override void OnMouseLeave(EventArgs a) { dentro = false; Invalidate(); }
     public static Point Dentro(Point p, Size t) { Rectangle s = SystemInformation.VirtualScreen; s.X += Programa.Corrida; return new Point(Math.Max(s.Left, Math.Min(p.X, s.Right - t.Width)), Math.Max(s.Top, Math.Min(p.Y, s.Bottom - t.Height))); }
     public void Encima() { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x213); }
-    protected override void Dispose(bool d) { if (d) { if (imagen != null) imagen.Dispose(); pista.Dispose(); late.Dispose(); } base.Dispose(d); }
+    protected override void Dispose(bool d) { if (d) { Vivos.Remove(this); if (imagen != null) imagen.Dispose(); pista.Dispose(); late.Dispose(); } base.Dispose(d); }
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x08000088; return c; } }
     protected override void OnHandleCreated(EventArgs a) { base.OnHandleCreated(a); int r = 2; DwmSetWindowAttribute(Handle, 33, ref r, 4); }

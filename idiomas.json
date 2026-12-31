@@ -1,4 +1,8 @@
 {
+"Lo fijado":["Pinned items", "Itens fixados"],
+"Atajos con número":["Number shortcuts", "Atalhos com número"],
+"{0}1 a 9: abre y minimiza":["{0}1 to 9: opens and minimizes", "{0}1 a 9: abre e minimiza"],
+"Ctrl+Alt+1 a 9: abre y minimiza":["Ctrl+Alt+1 to 9: opens and minimizes", "Ctrl+Alt+1 a 9: abre e minimiza"],
 "Buscador: ":["Search engine: ", "Buscador: "],
 ". Tocá para cambiar":[". Click to change", ". Clique para trocar"],
 "Buscar en ":["Search ", "Buscar no "],
@@ -228,7 +232,6 @@
 "Captura o enlace para fijar":["Screenshot or link to pin", "Captura ou link para fixar"],
 "Traer la barra al copiar":["Show the bar when copying", "Trazer a barra ao copiar"],
 "Se va al tocar afuera":["Leaves when you click away", "Some ao clicar fora"],
-"Páginas fijadas":["Pinned pages", "Páginas fixadas"],
 "Bloquear anuncios":["Block ads", "Bloquear anúncios"],
 "En las páginas que fijes":["On the pages you pin", "Nas páginas que você fixar"],
 "Cuentas abiertas":["Signed-in accounts", "Contas abertas"],

@@ -15,7 +15,7 @@ partial class Solapita {
     static byte[] Png(Image i) { using (MemoryStream m = new MemoryStream()) { i.Save(m, System.Drawing.Imaging.ImageFormat.Png); return m.ToArray(); } }
     string Mesa(string clave) { return Path.Combine(CarpetaJuegos, clave + ".mesa"); }
     // al juego que está abierto se le asocia lo que se fija; sin juego, lo fijado no se guarda
-    void PrepararFijas() { Fijas.Juego = general["juego"] && actual.pid != 0 ? actual.clave : ""; Fijas.Cambio = AvisarFijas; Fijas.Movio = delegate { if (!cerrandoMesa) mesaSucia = DateTime.UtcNow.AddSeconds(1.5); }; }
+    void PrepararFijas() { Fijas.Juego = general["juego"] && actual.pid != 0 ? actual.clave : ""; Fijas.Cambio = AvisarFijas; Fijas.Numerado = AtajosFijas; Fijas.Movio = delegate { if (!cerrandoMesa) mesaSucia = DateTime.UtcNow.AddSeconds(1.5); }; }
     void RevisarMesa() { if (DateTime.UtcNow < mesaSucia) return; mesaSucia = DateTime.MaxValue; foreach (Partida j in partidas.Values) if (j.pid != 0) GuardarMesa(j.clave); }
     void GuardarMesa(string clave) {
         try {

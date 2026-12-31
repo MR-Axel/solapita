@@ -14,7 +14,7 @@ class Tira : Control { public Tira() { SetStyle(ControlStyles.AllPaintingInWmPai
 
 class Pagina : Form, IFija {
     public static readonly System.Collections.Generic.List<Pagina> Todas = new System.Collections.Generic.List<Pagina>(); public static string Recuerdo = ""; public static Action<string> Guardar; public static Action<Exception> Error;
-    readonly WebView2 web = new WebView2(); readonly Tira tira = new Tira(), esquina = new Tira(), baja = new Tira(); readonly System.Windows.Forms.Timer mira = new System.Windows.Forms.Timer { Interval = 120 }; readonly float e; readonly string carpeta;
+    readonly WebView2 web = new WebView2(); readonly Tira tira = new Tira(), esquina = new Tira(); readonly System.Windows.Forms.Timer mira = new System.Windows.Forms.Timer { Interval = 120 }; readonly float e; readonly string carpeta;
     double opaca = Fijas.Normal, zoom = 1; int modo; Point desde; Rectangle antes; string titulo = "", destino; bool listo; // modo: 1 mover, 2 tamaño, 3 transparencia
     string juego = Fijas.Juego; readonly DateTime nacio = DateTime.Now; public DateTime Nacio { get { return nacio; } } public void Asociar(string j) { juego = j; Fijas.Tocar(); } public string Juego { get { return juego; } } public static System.Collections.Generic.HashSet<string> Descargan; public static Action GuardarDescargan; string cargada = "";
     public Puesto Estado() { string i = ""; try { if (icono != null) using (MemoryStream m = new MemoryStream()) { icono.Save(m, System.Drawing.Imaging.ImageFormat.Png); i = Convert.ToBase64String(m.ToArray()); } } catch (Exception) { } return new Puesto { tipo = "pagina", url = Sirve(cargada) ? cargada : destino, titulo = titulo, icono = i, opaca = (int)Math.Round(opaca * 100), zoom = (int)Math.Round(zoom * 100), x = Left - Programa.Corrida, y = Top, ancho = Width, alto = Height, min = ficho != null, lugar = ficho != null || sitio != null, bx = ficho != null ? ficho.Left - Programa.Corrida : sitio != null ? sitio.Value.X - Programa.Corrida : 0, by = ficho != null ? ficho.Top : sitio != null ? sitio.Value.Y : 0 }; }
@@ -30,11 +30,11 @@ class Pagina : Form, IFija {
         esquina.Cursor = Cursors.SizeNWSE; esquina.Paint += delegate(object o, PaintEventArgs a) { a.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using (Pen p = new Pen(Color.FromArgb(190, 255, 255, 255), 1.6f * e)) for (int k = 1; k < 3; k++) a.Graphics.DrawLine(p, esquina.Width - k * 5 * e, esquina.Height - 3 * e, esquina.Width - 3 * e, esquina.Height - k * 5 * e); };
         esquina.MouseDown += delegate { modo = 2; desde = Cursor.Position; antes = Bounds; esquina.Capture = true; }; esquina.MouseMove += Mueve; esquina.MouseUp += Suelta; Resize += delegate { Acomodar(); };
         // los controles aparecen al acercar el mouse arriba o a la esquina
-        mira.Tick += delegate { if (!Visible) { if (conMarca == this) conMarca = null; return; } Point p = EncimaDePrueba ? new Point(200, 200) : PointToClient(Cursor.Position); bool d = ClientRectangle.Contains(p); VerMarcado(d); bool t = modo == 1 || modo == 3 || d && p.Y < (tira.Visible ? 44 : 26) * e, q = modo == 2 || d && p.X > Width - 40 * e && p.Y > Height - 40 * e; if (tira.Visible != t) { tira.Visible = t; punto.Visible = mucha && !t; } bool bo = d && !t && modo == 0; if (baja.Visible != bo) { baja.Visible = bo; if (bo) baja.BringToFront(); } if (esquina.Visible != q) esquina.Visible = q; };
-        int nb = (int)(28 * e); using (GraphicsPath gb = new GraphicsPath()) { gb.AddEllipse(0, 0, nb, nb); baja.Region = new Region(gb); } baja.Size = new Size(nb, nb); baja.Visible = false; baja.Cursor = Cursors.Hand; Controls.Add(baja); baja.Paint += delegate(object o, PaintEventArgs a) { a.Graphics.SmoothingMode = SmoothingMode.AntiAlias; Fijas.Raya(a.Graphics, new RectangleF(0, 0, nb, nb), e); }; baja.MouseDown += delegate(object o, MouseEventArgs m) { if (m.Button == MouseButtons.Left) BeginInvoke((Action)Minimizar); }; new ToolTip().SetToolTip(baja, Idi.T("Minimizar a un botón")); Acomodar();
+        mira.Tick += delegate { if (!Visible) { if (conMarca == this) conMarca = null; return; } Point p = EncimaDePrueba ? new Point(200, AltoDePrueba) : PointToClient(Cursor.Position); bool d = ClientRectangle.Contains(p); VerMarcado(d); bool t = modo == 1 || modo == 3 || d && p.Y < (tira.Visible ? 44 : 26) * e, q = modo == 2 || d && p.X > Width - 40 * e && p.Y > Height - 40 * e; if (tira.Visible != t) { tira.Visible = t; punto.Visible = mucha && !t; } if (esquina.Visible != q) esquina.Visible = q; };
+        Acomodar();
         Controls.Add(punto); punto.BringToFront(); punto.Visible = false; punto.Bounds = new Rectangle((int)(6 * e), (int)(6 * e), (int)(12 * e), (int)(12 * e)); punto.Paint += delegate(object o, PaintEventArgs a) { a.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using (SolidBrush q = new SolidBrush(Color.FromArgb(224, 170, 70))) a.Graphics.FillEllipse(q, 2 * e, 2 * e, 8 * e, 8 * e); };
-        using (GraphicsPath gp = new GraphicsPath()) { gp.AddEllipse(0, 0, punto.Width, punto.Height); punto.Region = new Region(gp); } new ToolTip().SetToolTip(tira, Idi.T("Mod: convierte la guía en una lista para tildar, sin navegador")); new ToolTip().SetToolTip(punto, Idi.T("Esta página está usando mucha memoria para tu PC"));
-        pesa.Tick += delegate { Pesar(); }; pesa.Start(); mira.Start(); Todas.Add(this); Fijas.Todas.Add(this); Fijas.Avisar(); FormClosed += delegate { if (conMarca == this) conMarca = null; if (respuesta != null) try { Responder(false); } catch (Exception) { } mira.Dispose(); pesa.Dispose(); if (ficho != null) { ficho.Close(); ficho.Dispose(); } if (icono != null) icono.Dispose(); Todas.Remove(this); Fijas.Todas.Remove(this); web.Dispose(); Fijas.Avisar(); }; Load += async delegate { try { await Iniciar(); } catch (Exception x) { if (Error != null) Error(x); Close(); } };
+        using (GraphicsPath gp = new GraphicsPath()) { gp.AddEllipse(0, 0, punto.Width, punto.Height); punto.Region = new Region(gp); } new ToolTip().SetToolTip(punto, Idi.T("Esta página está usando mucha memoria para tu PC"));
+        pesa.Tick += delegate { Pesar(); }; pesa.Start(); mira.Start(); Todas.Add(this); Fijas.Todas.Add(this); Fijas.Avisar(); FormClosed += delegate { if (conMarca == this) conMarca = null; if (respuesta != null) try { Responder(false); } catch (Exception) { } mira.Dispose(); pesa.Dispose(); ayuda.Dispose(); if (ficho != null) { ficho.Close(); ficho.Dispose(); } if (icono != null) icono.Dispose(); Todas.Remove(this); Fijas.Todas.Remove(this); web.Dispose(); Fijas.Avisar(); }; Load += async delegate { try { await Iniciar(); } catch (Exception x) { if (Error != null) Error(x); Close(); } };
     }
     // minimizada queda en pausa y con la página cargada: al volver está igual, en el mismo lugar y con el mismo zoom
     readonly int id = Fijas.Numero(); public int Id { get { return id; } } public string Tipo { get { return "pagina"; } } public string Nombre { get { return titulo == "" ? new Uri(destino).Host : titulo; } } public bool Minimizada { get { return ficho != null; } } public Image Mini { get { return icono; } } public string Destino { get { return destino; } }
@@ -51,11 +51,11 @@ class Pagina : Form, IFija {
         return r;
     }
     Ficho ficho; public static bool SinAnuncios = true; Image icono;
-    public void Minimizar() { Achicar(Fijas.EnElMouse(e)); }
-    public static bool EncimaDePrueba; Point? sitio;
+    public void Minimizar() { Achicar(Fijas.EnElMouse(e)); } public void Esconder() { Achicar(Fijas.EnLaEsquina(this, e)); }
+    public static bool EncimaDePrueba; public static int AltoDePrueba = 200; Point? sitio;
     void Achicar(Point donde) {
-        if (ficho != null) return; donde = Fijas.Sitio(sitio, donde, e); tira.Visible = esquina.Visible = punto.Visible = baja.Visible = false; modo = 0;
-        ficho = new Ficho(titulo == "" ? new Uri(destino).Host : titulo, donde, delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); });
+        if (ficho != null) return; donde = Fijas.Sitio(sitio, donde, e); tira.Visible = esquina.Visible = punto.Visible = false; modo = 0;
+        ficho = new Ficho(id, titulo == "" ? new Uri(destino).Host : titulo, donde, delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); });
         if (icono != null) ficho.Poner(new Bitmap(icono)); ficho.Show(); web.Visible = false; Hide(); Pausar(); Fijas.Avisar();
     }
     async void Pausar() { for (int i = 0; i < 3; i++) try { await Task.Delay(400 + 900 * i); if (ficho == null || !listo || IsDisposed || await web.CoreWebView2.TrySuspendAsync()) return; } catch (InvalidOperationException) { } catch (Exception x) { if (Error != null) Error(x); } }
@@ -106,10 +106,17 @@ class Pagina : Form, IFija {
     Button Boton(string t, Color f, Color c, bool v) { Button b = new Button { Text = t, Dock = DockStyle.Right, Width = (int)((v ? 84 : 52) * e), FlatStyle = FlatStyle.Flat, BackColor = f, ForeColor = c, TabStop = false, Font = new Font("Segoe UI", 9.5f) }; b.FlatAppearance.BorderSize = 0; b.Click += delegate { Responder(v); }; return b; }
     void Responder(bool v) { Action<bool> r = respuesta; respuesta = null; if (pregunta != null) { Controls.Remove(pregunta); pregunta.Dispose(); pregunta = null; } if (r != null) r(v); }
     int Min { get { return (int)(220 * e); } }
-    void Acomodar() { baja.Location = new Point(Zx(3) + (int)(15 * e) - baja.Width / 2, (int)(16 * e) - baja.Height / 2); int a = (int)(32 * e), q = (int)(22 * e); tira.Bounds = new Rectangle(0, 0, ClientSize.Width, a); esquina.Bounds = new Rectangle(ClientSize.Width - q, ClientSize.Height - q, q, q); if (copia != null) copia.Bounds = new Rectangle(0, ClientSize.Height - (int)(40 * e), ClientSize.Width, (int)(40 * e)); tira.Invalidate(); }
+    void Acomodar() { int a = (int)(32 * e), q = (int)(22 * e); tira.Bounds = new Rectangle(0, 0, ClientSize.Width, a); esquina.Bounds = new Rectangle(ClientSize.Width - q, ClientSize.Height - q, q, q); if (copia != null) copia.Bounds = new Rectangle(0, ClientSize.Height - (int)(40 * e), ClientSize.Width, (int)(40 * e)); tira.Invalidate(); }
+    // sin placa de video una guía con árbol o mapa baja de unos 780 a 460 MB, igual de fluida; con videos conviene la placa
+    static bool conPlaca; bool arranco; static readonly string[] Videos = { "youtube.com", "youtu.be", "twitch.tv", "vimeo.com", "kick.com", "netflix.com", "disneyplus.com", "primevideo.com", "max.com" };
+    Task<CoreWebView2Environment> Motor(bool placa) { return CoreWebView2Environment.CreateAsync(null, carpeta, new CoreWebView2EnvironmentOptions("--disable-background-networking --disable-component-update --no-first-run --renderer-process-limit=2 --enable-low-end-device-mode" + (placa ? "" : " --disable-gpu"))); }
     async Task Iniciar() {
-        CoreWebView2Environment en = await CoreWebView2Environment.CreateAsync(null, carpeta, new CoreWebView2EnvironmentOptions("--disable-background-networking --disable-component-update --no-first-run --renderer-process-limit=2 --enable-low-end-device-mode"));
-        if (IsDisposed) return; entorno = en; await web.EnsureCoreWebView2Async(en); CoreWebView2 c = web.CoreWebView2; CoreWebView2Settings s = c.Settings;
+        // todas las páginas comparten motor, así que la primera decide; si justo quedaba uno abierto del otro tipo, se usa ese
+        if (!Todas.Exists(p => p != this && p.arranco)) conPlaca = Todas.Exists(p => { Uri v; return Uri.TryCreate(p.destino, UriKind.Absolute, out v) && Es(v.Host, Videos); }); arranco = true;
+        CoreWebView2Environment en = null; bool otra = false;
+        try { en = await Motor(conPlaca); await web.EnsureCoreWebView2Async(en); } catch (Exception x) { if (IsDisposed) return; if (!(x is COMException || x is InvalidOperationException || x is ArgumentException)) throw; if (Error != null) Error(x); otra = true; }
+        if (otra) { conPlaca = !conPlaca; en = await Motor(conPlaca); await web.EnsureCoreWebView2Async(en); }
+        if (IsDisposed) return; entorno = en; CoreWebView2 c = web.CoreWebView2; CoreWebView2Settings s = c.Settings;
         s.AreDevToolsEnabled = false; s.AreHostObjectsAllowed = false; s.IsWebMessageEnabled = false; s.IsStatusBarEnabled = false; s.IsPasswordAutosaveEnabled = false; s.IsGeneralAutofillEnabled = false;
         // sin rastreadores ni avisos de terceros: una guía con publicidad usaba 1 GB
         c.Profile.PreferredTrackingPreventionLevel = SinAnuncios ? CoreWebView2TrackingPreventionLevel.Strict : CoreWebView2TrackingPreventionLevel.Balanced; if (SinAnuncios) await c.AddScriptToExecuteOnDocumentCreatedAsync("if(!/(^|\\.)youtube\\.com$/.test(location.hostname))" + Huecos); c.FaviconChanged += delegate { Icono(); }; c.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
@@ -156,8 +163,8 @@ class Pagina : Form, IFija {
     // de derecha a izquierda: cerrar, minimizar, transparencia, acercar, alejar, hacer un mod (5)
     int Zx(int n) { int d = Width; return d - (int)((n == 4 ? 32 : n == 3 ? 62 : n == 2 ? 150 : n == 1 ? 178 : n == 5 ? 256 : 206) * e); }
     void Pintar(object o, PaintEventArgs a) {
-        Graphics g = a.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; int h = tira.Height; float y = h / 2f; Color v = Color.FromArgb(102, 194, 187);
-        using (Font f = new Font("Segoe UI", 9f)) TextRenderer.DrawText(g, titulo == "" ? new Uri(destino).Host : titulo, f, new Rectangle((int)(10 * e), 0, Math.Max(0, Zx(5) - (int)(72 * e)), h), Color.FromArgb(200, 208, 213), TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        Graphics g = a.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; int h = tira.Height; float y = h / 2f; Color v = Color.FromArgb(102, 194, 187); int tk = Fijas.Tecla(id), mt = (int)((tk > 0 ? 32 : 10) * e); if (tk > 0) Fijas.Chapa(g, tk, 10 * e, y - 8 * e, e);
+        using (Font f = new Font("Segoe UI", 9f)) TextRenderer.DrawText(g, titulo == "" ? new Uri(destino).Host : titulo, f, new Rectangle(mt, 0, Math.Max(0, Zx(5) - (int)(62 * e) - mt), h), Color.FromArgb(200, 208, 213), TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         using (Font f = new Font("Segoe UI", 8.5f)) TextRenderer.DrawText(g, Peso, f, new Rectangle(Zx(5) - (int)(62 * e), 0, (int)(58 * e), h), mucha ? Color.FromArgb(224, 170, 70) : Color.FromArgb(140, 152, 160), TextFormatFlags.VerticalCenter | TextFormatFlags.Right | TextFormatFlags.NoPrefix);
         using (Font f = new Font("Segoe UI Semibold", 9f)) TextRenderer.DrawText(g, "Mod", f, new Rectangle(Zx(5), 0, (int)(46 * e), h), v, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
         using (Pen p = new Pen(Color.FromArgb(220, 228, 232), 1.7f * e) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
@@ -170,7 +177,11 @@ class Pagina : Form, IFija {
         if (m.Button != MouseButtons.Left) return; if (m.X >= Zx(4)) { Close(); return; } if (m.X >= Zx(3)) { BeginInvoke((Action)Minimizar); return; }
         if (m.X >= Zx(2)) { modo = 3; Aclarar(m.X); } else if (m.X >= Zx(1)) Acercar(zoom * 1.15); else if (m.X >= Zx(0)) Acercar(zoom / 1.15); else if (m.X >= Zx(5)) { if (AMod != null) AMod(this); return; } else { modo = 1; desde = Cursor.Position; antes = Bounds; } tira.Capture = modo != 0;
     }
+    // la ayuda sale solo sobre el botón que explica, no en toda la franja
+    readonly ToolTip ayuda = new ToolTip(); int zona;
+    void Ayudar(int x) { int z = x >= Zx(4) ? 0 : x >= Zx(3) ? 2 : x >= Zx(5) && x < Zx(5) + (int)(46 * e) ? 1 : 0; if (z == zona) return; zona = z; string t = Fijas.Atajo(id); ayuda.SetToolTip(tira, z == 1 ? Idi.T("Mod: convierte la guía en una lista para tildar, sin navegador") : z == 2 ? Idi.T("Minimizar a un botón") + (t == "" ? "" : "\n" + t) : ""); }
     void Mueve(object o, MouseEventArgs m) {
+        if (o == tira && modo == 0) Ayudar(m.X);
         Point p = Cursor.Position; if (modo == 1) Location = new Point(antes.X + p.X - desde.X, antes.Y + p.Y - desde.Y); else if (modo == 2) Size = new Size(Math.Max(Min, antes.Width + p.X - desde.X), Math.Max(Min, antes.Height + p.Y - desde.Y)); else if (modo == 3) Aclarar(m.X); else if (o == tira) tira.Cursor = m.X >= Zx(5) ? Cursors.Hand : Cursors.SizeAll;
     }
     void Suelta(object o, MouseEventArgs m) { if (modo == 0) return; modo = 0; Rectangle s = SystemInformation.VirtualScreen; s.X += Programa.Corrida; Location = new Point(Math.Max(s.Left - Width + 80, Math.Min(Left, s.Right - 80)), Math.Max(s.Top, Math.Min(Top, s.Bottom - 40))); Recordar(); }
