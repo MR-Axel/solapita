@@ -167,3 +167,7 @@ h2{display:flex;justify-content:space-between;align-items:center;font-size:12.5p
 /* barra angosta: la misma letra ya no entra en dos renglones */
 @media(max-width:315px){.sw.an{font-size:12px}#vc .fi{font-size:14px;gap:8px}#vc .fi small{font-size:12px}}
 .gn+.gt{margin-top:20px}
+/* agregar un acceso propio: arriba de la lista, y recien ahi se elige que */
+.gt.con{display:flex;align-items:center;justify-content:space-between;padding-bottom:6px}.gt.con button{display:flex;align-items:center;gap:5px;padding:5px 11px 5px 8px;margin:-6px -6px 0 0;border-radius:9px;background:var(--n);color:var(--v);font-size:13px;font-weight:600}.gt.con button:hover,.gt.con button[aria-expanded=true]{background:var(--b)}.gt.con svg{width:15px;height:15px;stroke-width:2.200}
+#aq{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 0}#aq[hidden]{display:none}#aq[hidden]+#as2,#aq[hidden]+#as2:empty+*{border-top:0}#aq button{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 6px;background:var(--b);font-size:13.5px}#aq button:hover{color:var(--v)}#aq svg{width:17px;height:17px}
+.gb:has(>#as2:empty):has(>#aq[hidden]):has(>#fw[hidden]):has(>#ae:empty){display:none}

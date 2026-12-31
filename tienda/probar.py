@@ -31,6 +31,7 @@ try:
                 if b.value == t and u.IsWindowVisible(h): z = w.RECT(); u.GetWindowRect(h, ctypes.byref(z)); r.append((h, z))
                 return True
             u.EnumWindows(f, 0); return r[0] if r else None
+        u.WindowFromPoint.argtypes = [w.POINT]
         def toca(x, y): u.SetCursorPos(x, y); time.sleep(.15); u.mouse_event(2, 0, 0, 0, 0); time.sleep(.05); u.mouse_event(4, 0, 0, 0, 0); time.sleep(.9)
         arriba = lambda t: bool(u.GetWindowLongW(ventana(t)[0], -20) & 8)
         n = subprocess.Popen(['notepad.exe']); time.sleep(3); h = u.GetForegroundWindow(); b = ventana('Solapita')[1]; u.SetWindowPos(h, 0, b.left - 700, 40, 640, 560, 0x40); time.sleep(.5)
@@ -38,7 +39,16 @@ try:
         toca(b.left + 200, b.bottom - 60); ok('al tocar la barra vienen las dos', arriba('Solapita') and arriba('Solapita, solapas'))
         for i in (1, 4, 2):
             s = ventana('Solapita, solapas')[1]; toca(s.right - 60, s.top + i * 50 + 20); ok('tocar la solapa %d la abre y sigue adelante' % (i + 1), arriba('Solapita') and arriba('Solapita, solapas') and g.evaluate('()=>PN') == i)
-        captura('solapa-tocada'); u.SetForegroundWindow(h); toca(b.left - 600, 300); ok('al tocar la otra ventana se van', not arriba('Solapita')); n.kill(); subprocess.run(['taskkill', '/F', '/IM', 'notepad.exe'], capture_output=True); g.evaluate('()=>pest(0)'); time.sleep(.5)
+        captura('solapa-tocada')
+        # dos ventanas: una grande que tapa el lugar de la barra y otra al costado. Tocar la del costado no tiene que dejar que la grande tape la barra
+        def duenio(x, y):
+            q = w.DWORD(); u.GetWindowThreadProcessId(u.WindowFromPoint(w.POINT(x, y)), ctypes.byref(q)); return q.value
+        q = w.DWORD(); u.GetWindowThreadProcessId(ventana('Solapita')[0], ctypes.byref(q)); mio = q.value; b = ventana('Solapita')[1]; px, py = b.left + 40, b.top + 24
+        m = subprocess.Popen(['notepad.exe']); time.sleep(2.5); c = u.GetForegroundWindow(); u.SetWindowPos(c, 0, b.left - 260, 0, 460, 700, 0x40); time.sleep(.5); ok('la grande tapa la barra al abrirla', duenio(px, py) != mio)
+        toca(b.right - 40, b.bottom - 60); ok('se toca la barra y queda adelante', duenio(px, py) == mio)
+        u.SetWindowPos(h, 0, 20, 60, b.left - 320, 500, 0x10); time.sleep(.2); toca(120, 400); ok('se toca la del costado: la barra sigue sobre la grande', not arriba('Solapita') and duenio(px, py) == mio); captura('al-costado')
+        toca(b.left - 100, 500); ok('se toca la grande: ahora sí la tapa', duenio(px, py) != mio); captura('la-grande')
+        n.kill(); m.kill(); subprocess.run(['taskkill', '/F', '/IM', 'notepad.exe'], capture_output=True); g.evaluate('()=>pest(0)'); time.sleep(.5)
         t = g.locator('label', has_text='Abrir con Windows').locator('input'); ok('arranque apagado de entrada', not t.is_checked())
         ok('sin la hora de Windows', not g.locator('[data-k=hora]').is_visible())
         g.evaluate("()=>[...document.querySelectorAll('label')].find(l=>l.textContent.includes('Abrir con Windows')).querySelector('input').click()"); time.sleep(3); ok('prende el arranque', t.is_checked()); g.screenshot(path='salida/tienda-2.png')

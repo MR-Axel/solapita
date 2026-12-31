@@ -197,7 +197,7 @@ partial class Solapita : Form {
     }
     void NivelSolapas(bool sube) {
         if (solapas == null || !solapas.Visible) return; if (sube) { SetWindowPos(solapas.Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); return; }
-        SetWindowPos(solapas.Handle, new IntPtr(-2), 0, 0, 0, 0, 0x13); SetWindowPos(solapas.Handle, new IntPtr(1), 0, 0, 0, 0, 0x13);
+        SetWindowPos(solapas.Handle, new IntPtr(-2), 0, 0, 0, 0, 0x13); SetWindowPos(solapas.Handle, detras, 0, 0, 0, 0, 0x13);
     }
 
     async Task Iniciar() {
@@ -631,7 +631,7 @@ partial class Solapita : Form {
         IntPtr f = Programa.FrenteDePrueba ?? GetForegroundWindow();
         if (chat) { if (teclado != null && f != actual.ventana) Soltar(); if (!Visible) Visible = true; Nivel(true); return; } // el panel del juego queda hasta que se cierra
         if (escondida && f != Handle) { arriba = false; Visible = false; return; }
-        if (!Visible) Visible = true;
+        if (!Visible) { Visible = true; ubicada = false; }
         Nivel(fijada ? !PantallaCompleta() : f == Handle || solapas != null && f == solapas.Handle || EsEscritorio(f));
     }
     void Terminar() {
@@ -681,10 +681,16 @@ partial class Solapita : Form {
         volvioAlEscritorio = DateTime.MaxValue; porBorde = false; sostenida = false; Acomodar();
     }
     bool recortando; DateTime volvioAlEscritorio = DateTime.MaxValue;
+    bool ubicada; IntPtr detras = new IntPtr(1);
     void Nivel(bool sube) {
         arriba = sube; const uint q = 0x13;
         if (sube) SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, q);
-        else { bajando = true; SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, q); SetWindowPos(Handle, new IntPtr(1), 0, 0, 0, 0, q); bajando = false; }
+        else {
+            // no va al fondo de todo sino justo detrás de la ventana que se tocó: así no la tapa otra que nadie tocó. Si ya estaba atrás, no se mueve
+            bool encima = (GetWindowLong(Handle, -20) & 8) != 0; if (!encima && ubicada) return;
+            IntPtr f = Programa.FrenteDePrueba ?? GetForegroundWindow(), tras = encima && f != IntPtr.Zero && !Mia(f) && !EsEscritorio(f) && (GetWindowLong(f, -20) & 8) == 0 ? f : new IntPtr(1);
+            bajando = true; SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, q); SetWindowPos(Handle, tras, 0, 0, 0, 0, q); bajando = false; ubicada = true; detras = tras;
+        }
         NivelSolapas(sube);
     }
     static string Clase(IntPtr h) { StringBuilder b = new StringBuilder(80); GetClassName(h, b, 80); return b.ToString(); }
