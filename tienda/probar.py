@@ -48,12 +48,22 @@ try:
         toca(b.right - 40, b.bottom - 60); ok('se toca la barra y queda adelante', duenio(px, py) == mio)
         u.SetWindowPos(h, 0, 20, 60, b.left - 320, 500, 0x10); time.sleep(.2); toca(120, 400); ok('se toca la del costado: la barra sigue sobre la grande', not arriba('Solapita') and duenio(px, py) == mio); captura('al-costado')
         toca(b.left - 100, 500); ok('se toca la grande: ahora sí la tapa', duenio(px, py) != mio); captura('la-grande')
+        def pila(t):
+            print('   [%s] mouse %s' % (t, (px, py)))
+            @ctypes.WINFUNCTYPE(ctypes.c_bool, w.HWND, w.LPARAM)
+            def f(h, _):
+                z = w.RECT(); u.GetWindowRect(h, ctypes.byref(z)); o = ctypes.c_int(); ctypes.windll.dwmapi.DwmGetWindowAttribute(h, 14, ctypes.byref(o), 4)
+                if u.IsWindowVisible(h) and not o.value and z.right - z.left > 100 and z.bottom - z.top > 100:
+                    k, q = ctypes.create_unicode_buffer(80), ctypes.create_unicode_buffer(80); u.GetClassNameW(h, k, 80); u.GetWindowTextW(h, q, 80)
+                    print('      ', k.value[:40], '|', q.value[:30], (z.left, z.top, z.right, z.bottom), hex(u.GetWindowLongW(h, -20) & 0xffffffff), 'max' if u.IsZoomed(h) else '', 'min' if u.IsIconic(h) else '')
+                return True
+            u.EnumWindows(f, 0); sys.stdout.flush()
         # fijada: encima de lo común, pero una ventana maximizada la corre y el mouse en el borde la trae
-        n.kill(); time.sleep(.5); u.SetCursorPos(300, 300); g.evaluate("()=>manda({op:'fijar'})"); time.sleep(1); ok('fijada, encima de una ventana común', arriba('Solapita'))
+        n.kill(); time.sleep(.5); u.SetCursorPos(300, 300); g.evaluate("()=>manda({op:'fijar'})"); time.sleep(1); pila('fijada'); ok('fijada, encima de una ventana común', arriba('Solapita'))
         u.ShowWindow(c, 3); u.SetForegroundWindow(c); time.sleep(1.5); ok('con una maximizada se corre', not arriba('Solapita') and duenio(px, py) != mio); captura('fijada-maximizada')
-        ancho = u.GetSystemMetrics(0); u.SetCursorPos(ancho - 1, 380); time.sleep(1.2); ok('mouse en el borde: aparece', arriba('Solapita') and duenio(px, py) == mio); captura('fijada-borde')
+        ancho = u.GetSystemMetrics(0); u.SetCursorPos(ancho - 1, 380); time.sleep(.5); pila('borde .5'); time.sleep(.7); pila('borde 1.2'); ok('mouse en el borde: aparece', arriba('Solapita') and duenio(px, py) == mio); captura('fijada-borde')
         u.SetCursorPos(200, 380); time.sleep(1.6); ok('mouse afuera: se va', not arriba('Solapita'))
-        u.ShowWindow(c, 9); time.sleep(1.5); ok('al achicar la ventana, vuelve', arriba('Solapita')); g.evaluate("()=>manda({op:'fijar'})"); time.sleep(.6)
+        u.ShowWindow(c, 9); time.sleep(1.5); pila('achicada'); ok('al achicar la ventana, vuelve', arriba('Solapita')); g.evaluate("()=>manda({op:'fijar'})"); time.sleep(.6)
         m.kill(); subprocess.run(['taskkill', '/F', '/IM', 'notepad.exe'], capture_output=True); g.evaluate('()=>pest(0)'); time.sleep(.5)
         t = g.locator('label', has_text='Abrir con Windows').locator('input'); ok('arranque apagado de entrada', not t.is_checked())
         ok('sin la hora de Windows', not g.locator('[data-k=hora]').is_visible())

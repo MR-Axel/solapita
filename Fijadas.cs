@@ -133,6 +133,6 @@ partial class Solapita {
     }
     void ConFija(string id, bool cierra) { int n; if (!int.TryParse(id, out n)) return; IFija f = Fijas.Todas.Find(x => x.Id == n); if (f == null) return; if (cierra) f.Cerrar(); else { bool m = f.Minimizada; f.Abrir(); if (!m) f.Centrar(); } }
     // un juego que vuelve adelante no las tapa
-    void RepasarFijas() { if (VentanaMod.Todas.Count == 0 && Fijada.Todas.Count == 0 && Pagina.Todas.Count == 0 && Recorte.Abierto == null || DateTime.UtcNow < repasoFijas) return; repasoFijas = DateTime.UtcNow.AddMilliseconds(500); bool j = PantallaCompleta(); foreach (Pagina p in Pagina.Todas) p.ConJuego(j); if (j && Recorte.Abierto != null) { Recorte.Abierto.Encima(); return; } if (j) { foreach (Fijada f in Fijada.Todas) f.Encima(); foreach (VentanaMod v in VentanaMod.Todas) v.Encima(); } }
+    void RepasarFijas() { if (VentanaMod.Todas.Count == 0 && Fijada.Todas.Count == 0 && Pagina.Todas.Count == 0 && Recorte.Abierto == null || DateTime.UtcNow < repasoFijas) return; repasoFijas = DateTime.UtcNow.AddMilliseconds(500); bool j = PantallaCompleta(); foreach (Pagina p in Pagina.Todas) p.ConJuego(j); if (j && Recorte.Abierto != null) { Recorte.Abierto.Encima(); return; } if (j) { foreach (Fijada f in Fijada.Todas) f.Encima(); foreach (VentanaMod v in VentanaMod.Todas) v.Encima(); Cartel.Subir(); } }
     [DllImport("user32.dll")] static extern bool AddClipboardFormatListener(IntPtr h);
 }

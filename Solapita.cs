@@ -712,7 +712,7 @@ partial class Solapita : Form {
             IntPtr f = Programa.FrenteDePrueba ?? GetForegroundWindow(), tras = encima && f != IntPtr.Zero && !Mia(f) && !EsEscritorio(f) && (GetWindowLong(f, -20) & 8) == 0 ? f : new IntPtr(1);
             bajando = true; SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, q); SetWindowPos(Handle, tras, 0, 0, 0, 0, q); bajando = false; ubicada = true; detras = tras;
         }
-        NivelSolapas(sube);
+        NivelSolapas(sube); Cartel.Subir();
     }
     static string Clase(IntPtr h) { StringBuilder b = new StringBuilder(80); GetClassName(h, b, 80); return b.ToString(); }
     static bool EsEscritorio(IntPtr h) { string k = Clase(h); return k == "Progman" || k == "WorkerW"; }
