@@ -1181,6 +1181,16 @@ def iniciar(n):
         elif ofrece['direccion']:
             fijar_pagina(ofrece['direccion'])
 
+    def fijar_direccion(url):
+        if sirve(url):
+            fijar_pagina(url)
+
+    def fijar_foto(src):
+        cabeza = 'data:image/png;base64,'
+        if src.startswith(cabeza):
+            from . import captura
+            Imagen(n, captura.de_bytes(base64.b64decode(src[len(cabeza):]))).mostrar()
+
     def descartar(m=None):
         ofrece.update(captura=None, direccion='')
 
@@ -1271,5 +1281,5 @@ def iniciar(n):
     n.ops['fijaimg'] = lambda m: fijar()
     n.ops['sincaptura'] = descartar
     n.ops['cierrasesiones'] = cerrar_sesiones
-    n.compartido.update(atajo_fija=alternar, recibir_captura=recibir, fijar=fijar, leer_fijadas=leer_abiertas)
+    n.compartido.update(atajo_fija=alternar, fijar_direccion=fijar_direccion, fijar_foto=fijar_foto, recibir_captura=recibir, fijar=fijar, leer_fijadas=leer_abiertas)
     n.al('listo', lambda *_: avisar(n))

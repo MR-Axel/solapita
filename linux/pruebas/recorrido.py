@@ -18,10 +18,10 @@ BIN.mkdir()
 (BIN / 'claude').write_text('''#!/usr/bin/env python3
 import json, sys, time
 open(%r, "w").write(json.dumps({"argv": sys.argv[1:], "entrada": sys.stdin.readline()[:3000]}))
-for t in ("El de la **izquierda**.\\n\\n", "- Suma vida a los esbirros.\\n", "- El otro da daño propio."):
+for t in ("El de la **izquierda**.\\n\\n", "- Suma vida a los esbirros.\\n", "- El otro da daño propio.\\n\\n| Anillo | Vida |\\n|---|---|\\n| Izquierdo | 40 |\\nFOTO: https://example.com/anillo | El anillo"):
     print(json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": t}}}), flush=True)
     time.sleep(.3)
-print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": "El de la **izquierda**.\\n\\n- Suma vida a los esbirros.\\n- El otro da daño propio."}), flush=True)
+print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": "El de la **izquierda**.\\n\\n- Suma vida a los esbirros.\\n- El otro da daño propio.\\n\\n| Anillo | Vida |\\n|---|---|\\n| Izquierdo | 40 |\\nFOTO: https://example.com/anillo | El anillo"}), flush=True)
 ''' % str(D / 'pedido.json'))
 (BIN / 'claude').chmod(0o755)
 os.environ['SOLAPITA_PRUEBA_COPIADO'] = '1'
@@ -206,6 +206,8 @@ def main():
             f = ops('jfin')
             ve(bool(f) and 'izquierda' in f[-1].get('texto', ''), 'la IA contesta')
             ve(bool(ops('jtexto')), 'se ve mientras escribe')
+            fo = ops('jfotos')
+            ve(bool(f) and 'FOTO' not in f[-1].get('texto', '') and bool(fo) and fo[-1]['fotos'][0]['t'] == 'El anillo', 'separa la foto y, si el sitio no la da, ofrece abrirlo')
             (px, py), (pa, ph) = v.gtk.get_position(), v.gtk.get_size()
             ve(px + pa > 1560 and py + ph > 860, 'el panel queda abajo a la derecha: %s' % ((px, py, pa, ph),))
             p = D / 'pedido.json'

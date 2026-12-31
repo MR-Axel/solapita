@@ -21,6 +21,7 @@ En la versión de Microsoft Store, todo eso se borra al desinstalarla. En la de 
 | 1.1.1.1, 8.8.8.8 y Cloudflare | Una medición de tu conexión | Cada 10 segundos, y la velocidad cada 6 horas. Se apaga con "Estado de la red" |
 | GitHub | Un pedido para saber si hay versión nueva | Una vez por día, solo en la versión en ZIP |
 | axelrosso.com | El idioma, la versión de Solapita y la opción que elijas, sin tu nombre ni tu mail | Solo si tocás "Sugerir una mejora" |
+| Los sitios de donde salen las fotos del chat | El pedido de esa imagen, sin cookies | Solo si le pedís a tu IA ver algo |
 | Las páginas que fijes o abras | Lo mismo que recibirían en un navegador | Mientras estén abiertas |
 
 Como en cualquier conexión, esos servicios ven tu dirección IP.
@@ -55,6 +56,7 @@ Solapita has no servers of its own, no accounts, no ads and no usage statistics.
 | 1.1.1.1, 8.8.8.8 and Cloudflare | A test of your connection | Every 10 seconds, and speed every 6 hours. Turn it off with "Network status" |
 | GitHub | A request to check for a new version | Once a day, only in the ZIP version |
 | axelrosso.com | The language, the Solapita version and the option you pick, without your name or email | Only if you click "Suggest an improvement" |
+| The sites where chat pictures come from | The request for that image, without cookies | Only if you ask your AI to show you something |
 | The pages you pin or open | The same as in a browser | While they are open |
 
 As with any connection, those services see your IP address.
@@ -80,6 +82,7 @@ O Solapita não tem servidores próprios, contas, publicidade nem estatísticas 
 | 1.1.1.1, 8.8.8.8 e Cloudflare | Uma medição da sua conexão | A cada 10 segundos, e a velocidade a cada 6 horas. Desliga em "Estado da rede" |
 | GitHub | Um pedido para saber se há versão nova | Uma vez por dia, só na versão em ZIP |
 | axelrosso.com | O idioma, a versão do Solapita e a opção que você escolher, sem seu nome nem e-mail | Só se você clicar em "Sugerir uma melhoria" |
+| Os sites de onde vêm as fotos do chat | O pedido dessa imagem, sem cookies | Só se você pedir à sua IA para ver algo |
 | As páginas que você fixar ou abrir | O mesmo que receberiam em um navegador | Enquanto estiverem abertas |
 
 Como em qualquer conexão, esses serviços veem o seu endereço IP.

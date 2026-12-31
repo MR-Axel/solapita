@@ -9,7 +9,7 @@ import re
 import time
 from pathlib import Path
 
-from . import ia, sigue
+from . import fotos, ia, sigue
 from solapita.idiomas import T
 
 NO_JUEGOS = {'chrome', 'google-chrome', 'chromium', 'chromium-browser', 'firefox', 'firefox-esr', 'msedge', 'microsoft-edge', 'brave',
@@ -670,7 +670,7 @@ class Modo:
     def mandar_juego(self):
         j = self.actual
         self.n.mandar({'op': 'juego', 'nombre': T(j.nombre), 'ficha': j.ficha, 'mini': j.mini,
-                       'turnos': [{'p': t[0], 'r': t[1], 'mini': t[2]} for t in j.turnos], 'hay': bool(j.pid),
+                       'turnos': [{'p': t[0], 'r': t[1], 'mini': t[2], 'fotos': t[4] if len(t) > 4 else []} for t in j.turnos], 'hay': bool(j.pid),
                        'ias': list(ia.instaladas()) + list(ia.WEBS), 'ia': self.motor(), 'modelo': self.modelo_claude(),
                        'ocupada': self.ia is not None})
 
@@ -767,6 +767,10 @@ class Modo:
             if not cortada:
                 self.ia = None
             r, ficha, error = ia.respuesta(flujo, errores, corrida.tarde)
+            r, pedidas = fotos.separar(r)
+            if pedidas and not r:
+                r = T('Acá está:')
+            nuevo = None
             if ficha and j.pid:
                 guardar_ficha(self.n, j, ficha)
             if previa and (cortada or not r):
@@ -776,7 +780,8 @@ class Modo:
             elif not r:
                 r = T('Tardó demasiado y la corté. Probá de nuevo.') if corrida.tarde else ia.falla(m, error)
             else:
-                j.turnos.append([pregunta, r, mini, grande])
+                nuevo = [pregunta, r, mini, grande]
+                j.turnos.append(nuevo)
                 guardar_sesion(self.n, j)
                 if len(j.turnos) > 4:
                     j.turnos[-5][3] = ''
@@ -785,8 +790,24 @@ class Modo:
                 r = previa[1]
             if self.actual is j:
                 self.n.mandar({'op': 'jfin', 'texto': r, 'ficha': j.ficha})
+            if nuevo and pedidas:
+                self.traer_fotos(j, nuevo, pedidas)
 
         self.n.hilo(pedir, luego=listo)
+
+    def traer_fotos(self, j, turno, pedidas):
+        """Quedan junto a su respuesta mientras el juego siga abierto; no se guardan en el disco."""
+        def avisar(l, trae):
+            i = next((k for k, t in enumerate(j.turnos) if t is turno), -1)
+            if self.actual is j and i >= 0:
+                self.n.mandar({'op': 'jfotos', 'i': i, 'trae': trae, 'fotos': l, 'juego': j.nombre if j.pid else ''})
+
+        def listas(l):
+            turno[4:] = [l]
+            avisar(l, False)
+
+        avisar([], True)
+        self.n.hilo(fotos.traer_todas, pedidas, luego=listas)
 
     def por_web(self, id_, t, foto):
         """Las que no tienen un programa: se abre su página y la persona pega y envía."""
@@ -908,6 +929,7 @@ def iniciar(n):
         'jescribir': lambda m: s.esperar() if s.chat else None, 'jpegar': s.pegar_portapapeles, 'jmover': s.mover,
         'jnueva': s.nueva, 'jficha': lambda m: guardar_ficha(n, s.actual, str(m.get('texto', ''))),
         'jia': s.elegir, 'jmodelo': s.elegir_modelo, 'jbusca': s.refrescar, 'jlink': s.link,
+        'jpagina': lambda m: s.c('fijar_direccion', str(m.get('url', ''))), 'jfijafoto': lambda m: s.c('fijar_foto', str(m.get('src', ''))),
     }.items():
         n.ops[op] = si_juega(f)
     n.ops['jclara'] = s.clara  # la transparencia de la barra vale aunque el modo juego esté apagado

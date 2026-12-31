@@ -8,7 +8,7 @@ from pathlib import Path
 AQUI = Path(__file__).resolve()
 sys.path.insert(0, str(AQUI.parents[1]))
 
-from solapita import idiomas, sigue, sistema  # noqa: E402
+from solapita import fotos, idiomas, sigue, sistema  # noqa: E402
 from solapita.principal import opciones  # noqa: E402
 
 
@@ -76,6 +76,23 @@ class Sigue(unittest.TestCase):
         self.assertFalse(m.a_la_vista({'oculta': False, 'tapada': True}))
         self.assertTrue(sigue.tapa((0, 0, 1600, 1000), self.A))
         self.assertFalse(sigue.tapa((0, 0, 500, 400), self.A))
+
+
+class Fotos(unittest.TestCase):
+    def test_separar(self):
+        r, l = fotos.separar('Así se ve.\nFOTO: https://a.com/x.png | El jefe\n**FOTO:** https://b.com/y | Otro\nFin')
+        self.assertEqual((r, l), ('Así se ve.\nFin', [('https://a.com/x.png', 'El jefe'), ('https://b.com/y', 'Otro')]))
+
+    def test_no_entra_a_la_red_de_la_casa(self):
+        for u in ('http://example.com', 'https://127.0.0.1/x', 'https://192.168.0.1/', 'https://localhost/', 'https://a@example.com/', 'https://example.com:8443/', 'https://[::1]/'):
+            self.assertFalse(fotos.publica(u), u)
+
+    def test_principal_y_tipo(self):
+        self.assertEqual(fotos.principal('<meta property="og:image" content="https://a.com/i.jpg?a=1&amp;b=2"/>'), 'https://a.com/i.jpg?a=1&b=2')
+        self.assertEqual(fotos.principal("<meta content='/i.png' name='twitter:image'>"), '/i.png')
+        self.assertEqual(fotos.principal('<meta property="og:title" content="x">'), '')
+        self.assertEqual(fotos.tipo(b'RIFF0000WEBP' + b'0' * 80), 'image/webp')
+        self.assertEqual(fotos.tipo(b'<html>' + b'0' * 80), '')
 
 
 class Opciones(unittest.TestCase):

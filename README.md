@@ -75,6 +75,8 @@ Quien tenga esa dirección puede ver tu calendario. Si se te escapa, tocá **Res
 Se prende en Configuración, Juegos. Usa [Claude Code](https://code.claude.com), Codex o Antigravity si ya los tenés instalados y con la sesión iniciada, también si vinieron con la extensión de VS Code. Arranca con la que usaste más recientemente y la cambiás arriba del chat: cada pregunta gasta de tu plan. Con Claude arranca en Haiku y podés pasar a Sonnet u Opus; "Buscar a fondo" repite la pregunta con el modelo que sigue. Si tenés cuenta de ChatGPT o de Claude pero no la herramienta, el menú la instala con winget y abre el inicio de sesión. Si no tenés ninguna, abre ChatGPT, Claude, Gemini o Perplexity en el navegador y pega ahí la captura y la pregunta.
 
 - La IA también lee las páginas y las imágenes que tengas fijadas. Arriba del cuadro ves cuáles, y con un clic sacás la que no quieras.
+- Pedile una foto de lo que sea, del juego o de otra cosa, y te la muestra en el chat. La podés fijar encima del juego. Si el sitio no deja sacarla, queda un botón para abrirlo.
+- Las respuestas se ven con formato: tablas, listas, negritas.
 - Para copiar algo de una página, marcalo: aparece una franja con "Copiar" y "Al chat". En el chat se pega con clic derecho.
 - Cada juego tiene su ficha, de hasta 700 caracteres. La charla se borra al cerrar el juego.
 - Si la captura sale negra, poné el juego en ventana sin bordes.
