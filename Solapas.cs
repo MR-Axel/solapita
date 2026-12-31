@@ -56,7 +56,7 @@ class Solapas : Form {
                         using (SolidBrush q = new SolidBrush(si ? fondo : i == sobre ? pasa : otra)) g.FillPath(q, p); using (Pen l = new Pen(os ? Color.FromArgb(28, 255, 255, 255) : Color.FromArgb(34, 20, 30, 40), 1)) g.DrawPath(l, p);
                     }
                     Color c = si ? viva : letra; GraphicsState s = g.Save(); g.TranslateTransform(x + 13, y + 11.5f); g.ScaleTransform(20 / 24f, 20 / 24f); Icono(g, i, c); g.Restore(s);
-                    using (SolidBrush q = new SolidBrush(c)) g.DrawString(Nombres[i], si ? fu : f, q, new RectangleF(x + 43, y, 110, h), m);
+                    using (SolidBrush q = new SolidBrush(c)) g.DrawString(Idi.T(Nombres[i]), si ? fu : f, q, new RectangleF(x + 43, y, 110, h), m);
                 }
             }
             Pestana.Subir(Handle, b, z.Location, alfa);

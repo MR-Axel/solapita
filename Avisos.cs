@@ -22,16 +22,16 @@ class Cartel : Form {
         Controls.Add(Boton("×", f, s, new Rectangle(Width - ce - (int)(2 * e), (int)(5 * e), ce - (int)(4 * e), (int)(24 * e)), 12f, delegate { Close(); }));
         Panel r = new Panel { BackColor = v, Bounds = new Rectangle((int)(9 * e), (int)(16 * e), (int)(4 * e), Height - (int)(32 * e)) }; Controls.Add(r); // la marca queda adentro: el borde rodea todo el cartel
         // a pantalla completa se muestra encima un rato y después se guarda: al salir del juego o del video vuelve, así no se pierde
-        DateTime nacio = DateTime.Now; int visto = 0, libre = 0; string corto = System.Text.RegularExpressions.Regex.Replace(detalle, @"^(En \d+ min|Ahora) · ", "");
+        DateTime nacio = DateTime.Now; int visto = 0, libre = 0; string corto = System.Text.RegularExpressions.Regex.Replace(detalle, @"^((En|In|Em) \d+ min|Ahora|Now|Agora) · ", "");
         t.Interval = 500; t.Tick += delegate {
             bool j = Completa != null && Completa(); libre = j ? 0 : libre + 1;
-            if (guardado) { if (libre < 2) return; int hace = (int)(DateTime.Now - nacio).TotalMinutes; guardado = false; det.Text = corto + " · te avisé " + (hace < 1 ? "recién" : hace < 60 ? "hace " + hace + " min" : "a las " + nacio.ToString("HH:mm")); visto = 0; Visible = true; Apilar(); Subir(); return; }
+            if (guardado) { if (libre < 2) return; int hace = (int)(DateTime.Now - nacio).TotalMinutes; guardado = false; det.Text = hace < 1 ? Idi.T("{0} · te avisé recién", corto) : hace < 60 ? Idi.T("{0} · te avisé hace {1} min", corto, hace) : Idi.T("{0} · te avisé a las {1}", corto, nacio.ToString("HH:mm")); visto = 0; Visible = true; Apilar(); Subir(); return; }
             if (++visto >= 2 * (j ? Math.Min(segundos, 25) : segundos)) { if (j && vuelve) { guardado = true; Visible = false; Apilar(); } else Close(); return; }
             if (Tapado()) Subir();
         }; t.Start();
         abiertos.Add(this); FormClosed += delegate { t.Dispose(); abiertos.Remove(this); Apilar(); }; Apilar();
     }
-    static Button Boton(string t, Color f, Color c, Rectangle r, float n, EventHandler h) { Button b = new Button { Text = t, UseMnemonic = false, FlatStyle = FlatStyle.Flat, BackColor = f, ForeColor = c, Bounds = r, Font = new Font("Segoe UI", n), TabStop = false, Cursor = Cursors.Hand, AccessibleName = t == "×" ? "Cerrar" : t }; b.FlatAppearance.BorderSize = 0; b.Click += h; return b; }
+    static Button Boton(string t, Color f, Color c, Rectangle r, float n, EventHandler h) { Button b = new Button { Text = t, UseMnemonic = false, FlatStyle = FlatStyle.Flat, BackColor = f, ForeColor = c, Bounds = r, Font = new Font("Segoe UI", n), TabStop = false, Cursor = Cursors.Hand, AccessibleName = t == "×" ? Idi.T("Cerrar") : t }; b.FlatAppearance.BorderSize = 0; b.Click += h; return b; }
     static void Apilar() { Rectangle a = Screen.PrimaryScreen.WorkingArea; int y = a.Bottom - 16; for (int i = abiertos.Count - 1; i >= 0; i--) { Cartel c = abiertos[i]; if (c.guardado) continue; y -= c.Height; c.Location = new Point(a.Right - c.Width - 16 + Programa.Corrida, y); y -= 10; } }
     // un borde del color de Solapita y sombra, para que se despegue de la barra cuando queda encima
     readonly Color borde;
@@ -58,7 +58,7 @@ partial class Solapita {
     void Avisar(Dictionary<string, object> m) {
         string v = T(m, "v"), d = T(m, "m"); Uri u; bool video = Uri.TryCreate(v, UriKind.Absolute, out u) && u.Scheme == "https" && Video.IsMatch(u.Host);
         Action a = video ? (Action)delegate { Abrir(u.AbsoluteUri); } : d != "" ? (Action)delegate { Abrir("https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(d)); } : null;
-        Cartel.Completa = PantallaCompleta; new Cartel(T(m, "t"), T(m, "d"), video ? "Entrar" : d != "" ? "Mapa" : "", T(m, "tipo") == "check" ? 600 : 330, a, true).Show(); Sonar();
+        Cartel.Completa = PantallaCompleta; new Cartel(T(m, "t"), T(m, "d"), video ? Idi.T("Entrar") : d != "" ? Idi.T("Mapa") : "", T(m, "tipo") == "check" ? 600 : 330, a, true).Show(); Sonar();
     }
     void Sonar() { if (callada) return; try { string f = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Media\Windows Notify Calendar.wav"); if (System.IO.File.Exists(f)) new System.Media.SoundPlayer(f).Play(); } catch (Exception x) { Registrar(x); } }
 
@@ -74,7 +74,7 @@ partial class Solapita {
     // el cartel sale una vez por versión, y nunca encima de un juego
     void CartelVersion() {
         if (!porAvisar || PantallaCompleta()) return; porAvisar = false; string f = System.IO.Path.Combine(datos, "avisada.txt"); try { if (System.IO.File.Exists(f) && System.IO.File.ReadAllText(f).Trim() == versionNueva) return; Escribir("avisada.txt", System.Text.Encoding.UTF8.GetBytes(versionNueva)); } catch (System.IO.IOException) { }
-        new Cartel("Solapita " + versionNueva + " está lista", "Bajala e instalala encima, no perdés nada", "Bajar", 60, Actualizar).Show();
+        new Cartel(Idi.T("Solapita {0} está lista", versionNueva), Idi.T("Bajala e instalala encima, no perdés nada"), Idi.T("Bajar"), 60, Actualizar).Show();
     }
     // la app no baja ni ejecuta nada: abre la descarga en el navegador
     void Actualizar() { Abrir("https://github.com/MR-Axel/solapita/releases/latest"); }

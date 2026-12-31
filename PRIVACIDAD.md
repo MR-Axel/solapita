@@ -1,5 +1,7 @@
 # Privacidad de Solapita
 
+[English](#privacy-in-english) · [Português](#privacidade-em-português)
+
 Solapita no tiene servidores propios, cuentas, publicidad ni estadísticas de uso. Yo no recibo ningún dato tuyo.
 
 ## Lo que queda en tu PC
@@ -36,3 +38,51 @@ Solapita usa la IA que ya tenés instalada, con tu cuenta. Cuando apretás Enter
 [Abrí un issue](https://github.com/MR-Axel/solapita/issues). El código es público y se puede revisar en [GitHub](https://github.com/MR-Axel/solapita).
 
 Última actualización: 31 de diciembre de 2026.
+
+---
+
+# Privacy in English
+
+Solapita has no servers of its own, no accounts, no ads and no usage statistics. I don't receive any of your data.
+
+**Stays on your PC:** notes, tasks, shortcuts, settings, the notes about each game, your calendar addresses (encrypted with your Windows user) and the sessions of the pages you pin ("Close all", in Settings, deletes them). In the Microsoft Store version all of it is deleted when you uninstall. In the ZIP version it is in `%LOCALAPPDATA%\Solapita`.
+
+| Service | What it receives | When |
+|---|---|---|
+| Google Calendar | The request for the calendars you connected | Every 3 minutes |
+| Open-Meteo | The city you chose | Every 20 minutes |
+| 1.1.1.1, 8.8.8.8 and Cloudflare | A test of your connection | Every 10 seconds, and speed every 6 hours. Turn it off with "Network status" |
+| GitHub | A request to check for a new version | Once a day, only in the ZIP version |
+| The pages you pin or open | The same as in a browser | While they are open |
+
+As with any connection, those services see your IP address.
+
+**The chat with your AI:** Solapita uses the AI you already have installed, with your account. When you press Enter, that AI receives the question, the screenshot if you attached one, the notes about the game and what you have pinned. Above the box you see what is included and you can remove it. The privacy policy of the AI you choose applies. The chat is deleted from Solapita when you close the game.
+
+**Screenshots and keyboard:** screenshots are taken when you use a shortcut or copy an image, and they stay in memory. If you pin one while playing, it is saved on your PC to show it again with that game. While you type in the panel of a game, Solapita receives the keys so they don't reach the game. It doesn't store them or send them anywhere until you press Enter.
+
+**Contact:** [open an issue](https://github.com/MR-Axel/solapita/issues). Last updated: December 31, 2026.
+
+---
+
+# Privacidade em português
+
+O Solapita não tem servidores próprios, contas, publicidade nem estatísticas de uso. Eu não recebo nenhum dado seu.
+
+**Fica no seu PC:** notas, tarefas, atalhos, configurações, a ficha de cada jogo, os endereços dos seus calendários (criptografados com o seu usuário do Windows) e as sessões das páginas que você fixar ("Fechar todas", em Configurações, apaga). Na versão da Microsoft Store, tudo isso é apagado ao desinstalar. Na versão em ZIP, fica em `%LOCALAPPDATA%\Solapita`.
+
+| Serviço | O que recebe | Quando |
+|---|---|---|
+| Google Agenda | O pedido dos calendários que você conectou | A cada 3 minutos |
+| Open-Meteo | A cidade que você escolheu | A cada 20 minutos |
+| 1.1.1.1, 8.8.8.8 e Cloudflare | Uma medição da sua conexão | A cada 10 segundos, e a velocidade a cada 6 horas. Desliga em "Estado da rede" |
+| GitHub | Um pedido para saber se há versão nova | Uma vez por dia, só na versão em ZIP |
+| As páginas que você fixar ou abrir | O mesmo que receberiam em um navegador | Enquanto estiverem abertas |
+
+Como em qualquer conexão, esses serviços veem o seu endereço IP.
+
+**O chat com a sua IA:** o Solapita usa a IA que você já tem instalada, com a sua conta. Ao apertar Enter, essa IA recebe a pergunta, a captura se você anexou, a ficha do jogo e o que estiver fixado. Acima da caixa você vê o que será incluído e pode tirar. Vale a política de privacidade da IA que você escolher. A conversa é apagada do Solapita ao fechar o jogo.
+
+**Capturas e teclado:** as capturas são feitas quando você usa um atalho ou copia uma imagem, e ficam na memória. Se você fixar uma enquanto joga, ela é salva no seu PC para aparecer de novo com esse jogo. Enquanto você digita no painel de um jogo, o Solapita recebe as teclas para que não cheguem ao jogo. Não guarda nem envia nada até você apertar Enter.
+
+**Contato:** [abra uma issue](https://github.com/MR-Axel/solapita/issues). Última atualização: 31 de dezembro de 2026.

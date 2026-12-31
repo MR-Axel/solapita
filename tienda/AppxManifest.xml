@@ -10,13 +10,15 @@
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/>
   </Dependencies>
   <Resources>
+    <Resource Language="en-US"/>
     <Resource Language="es-AR"/>
     <Resource Language="es-ES"/>
     <Resource Language="es-MX"/>
+    <Resource Language="pt-BR"/>
   </Resources>
   <Applications>
     <Application Id="Solapita" Executable="Solapita.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Solapita" Description="Barra lateral con agenda, notas, música y un chat con tu IA" BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
+      <uap:VisualElements DisplayName="Solapita" Description="ms-resource:Descripcion" BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png"/>
       </uap:VisualElements>
       <Extensions>

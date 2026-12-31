@@ -2,7 +2,7 @@
 
 Una barra lateral para Windows y Ubuntu con agenda, notas, música y un chat con tu IA que ve lo que estás jugando.
 
-*A sidebar for Windows and Ubuntu with calendar, notes, music and a chat with your AI about the game you have open. The interface is in Spanish.*
+*A sidebar for Windows and Ubuntu with calendar, notes, music and a chat with your AI about the game you have open. The interface is in English, Spanish and Portuguese: it follows your Windows language and you can change it in Settings.*
 
 ### [Descargar para Windows](https://github.com/MR-Axel/solapita/releases/latest/download/Solapita.zip)
 
@@ -22,6 +22,7 @@ Ubuntu 22.04, 24.04 y 26.04 con GNOME. Todavía no se probó en una PC con un ju
 - **Reloj, cronómetro y temporizador.** Siguen corriendo con la barra escondida.
 - **Clima** de la ciudad que elijas, sin usar tu ubicación.
 - **Accesos** a programas y páginas, con un set de íconos.
+- **En español, inglés y portugués.** Toma el idioma de Windows y se cambia en Configuración.
 - **Notas y checks.** Las notas llevan color e ícono. Si un check dice "sábado" o "mañana 18:30", te avisa ese día. También podés ponerles fecha a mano, y con Shift+Enter bajás de renglón.
 - **Aviso cinco minutos antes** de cada evento, con botón para entrar a la reunión. Sale encima de juegos y videos a pantalla completa, y si no lo cerraste vuelve cuando salís.
 - **Varios Google Calendar juntos,** con botón para entrar a la reunión o ver la dirección en el mapa.

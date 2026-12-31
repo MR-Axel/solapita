@@ -40,7 +40,7 @@ class Fijada : Form, IFija {
     Rectangle Franja { get { return new Rectangle(0, 0, Width, (int)(36 * e)); } }
     Rectangle Cierra { get { int n = (int)(26 * e); return new Rectangle(Width - n - (int)(8 * e), (int)(8 * e), n, n); } }
     Rectangle Baja { get { Rectangle c = Cierra; c.X -= c.Width + (int)(6 * e); return c; } }
-    readonly int id = Fijas.Numero(); Bitmap mini; public int Id { get { return id; } } public string Tipo { get { return "imagen"; } } public string Nombre { get { return "Imagen " + imagen.Width + " × " + imagen.Height; } } public bool Minimizada { get { return ficho != null; } } public Image Mini { get { return mini; } }
+    readonly int id = Fijas.Numero(); Bitmap mini; public int Id { get { return id; } } public string Tipo { get { return "imagen"; } } public string Nombre { get { return Idi.T("Imagen ") + imagen.Width + " × " + imagen.Height; } } public bool Minimizada { get { return ficho != null; } } public Image Mini { get { return mini; } }
     public void Abrir() { if (ficho != null) Volver(); Fijas.ALaVista(this); Encima(); } public void Cerrar() { Close(); } public void Centrar() { Fijas.AlCentro(this); } public bool Reservada { get { return false; } }
     // con zoom, la IA recibe la parte que se está mirando
     public Task<Lectura> Leer() { if (ficho != null) return Task.FromResult<Lectura>(null); RectangleF v = Vista; using (Bitmap b = new Bitmap(Math.Max(1, (int)v.Width), Math.Max(1, (int)v.Height))) { using (Graphics g = Graphics.FromImage(b)) g.DrawImage(imagen, new Rectangle(Point.Empty, b.Size), v, GraphicsUnit.Pixel); return Task.FromResult(new Lectura { nombre = Nombre, foto = Solapita.Achicar(b, 1400, 82) }); } }
@@ -48,7 +48,7 @@ class Fijada : Form, IFija {
     Ficho ficho;
     void Minimizar() { Achicar(Fijas.EnElMouse(e)); }
     Point? sitio;
-    void Achicar(Point donde) { if (ficho != null) return; donde = Fijas.Sitio(sitio, donde, e); modo = 0; Capture = false; ficho = new Ficho("Imagen", donde, delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); }); ficho.Poner(new Bitmap(mini)); ficho.Show(); Hide(); Fijas.Avisar(); }
+    void Achicar(Point donde) { if (ficho != null) return; donde = Fijas.Sitio(sitio, donde, e); modo = 0; Capture = false; ficho = new Ficho(Idi.T("Imagen"), donde, delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); }); ficho.Poner(new Bitmap(mini)); ficho.Show(); Hide(); Fijas.Avisar(); }
     void Volver() { if (ficho == null) return; sitio = ficho.Location; ficho.Close(); ficho.Dispose(); ficho = null; dentro = false; Show(); Encima(); Fijas.Avisar(); }
     Rectangle Esquina { get { int n = (int)(24 * e); return new Rectangle(Width - n, Height - n, n, n); } }
     Rectangle Barra { get { int a = Math.Min((int)(150 * e), Width - (int)(60 * e)); return new Rectangle((int)(12 * e), Height - (int)(32 * e), a, (int)(24 * e)); } }

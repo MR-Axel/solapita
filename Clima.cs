@@ -28,7 +28,7 @@ partial class Solapita {
     }
     static string Llano(string t) { StringBuilder b = new StringBuilder(); foreach (char c in t.ToLowerInvariant().Normalize(NormalizationForm.FormD)) if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) b.Append(char.IsLetterOrDigit(c) ? c : ' '); return b.ToString(); }
     async Task<IList> Lugares(string nombre) {
-        object o; Dictionary<string, object> r = js.Deserialize<Dictionary<string, object>>(await http.GetStringAsync("https://geocoding-api.open-meteo.com/v1/search?count=50&language=es&name=" + Uri.EscapeDataString(nombre)));
+        object o; Dictionary<string, object> r = js.Deserialize<Dictionary<string, object>>(await http.GetStringAsync("https://geocoding-api.open-meteo.com/v1/search?count=50&language=" + Idi.Codigo + "&name=" + Uri.EscapeDataString(nombre)));
         return r.TryGetValue("results", out o) ? (IList)o : new object[0];
     }
     // entiende "barrio, ciudad" con o sin coma: el servicio busca un solo nombre y el resto sirve para ordenar
@@ -47,8 +47,8 @@ partial class Solapita {
             }
             orden.Sort((a, b) => b.Key.CompareTo(a.Key));
             foreach (KeyValuePair<double, Dictionary<string, object>> x in orden) { if (l.Count == 6) break; Dictionary<string, object> d = x.Value; l.Add(new { nombre = T(d, "name"), donde = (T(d, "admin1") == "" ? "" : T(d, "admin1") + ", ") + T(d, "country"), lat = Punto(N(d, "latitude")), lon = Punto(N(d, "longitude")) }); }
-            if (l.Count == 0) error = "No encontré ese lugar. Probá con la ciudad más cercana.";
-        } catch (Exception x) { error = "No pude buscar. Revisá la conexión."; if (!(x is HttpRequestException || x is TaskCanceledException)) Registrar(x); }
+            if (l.Count == 0) error = Idi.T("No encontré ese lugar. Probá con la ciudad más cercana.");
+        } catch (Exception x) { error = Idi.T("No pude buscar. Revisá la conexión."); if (!(x is HttpRequestException || x is TaskCanceledException)) Registrar(x); }
         Mandar(new { op = "ciudades", lista = l, error = error });
     }
     void ElegirCiudad(string nombre, string lat, string lon) {

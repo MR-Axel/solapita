@@ -37,7 +37,7 @@ class Ficho : Form {
     Image imagen; readonly string letra; readonly Action abrir, cerrar; readonly float e; bool dentro, movio; Point desde; Point? antes; readonly ToolTip pista = new ToolTip();
     public Ficho(string nombre, Point lugar, Action alAbrir, Action alCerrar) {
         abrir = alAbrir; cerrar = alCerrar; letra = nombre == "" ? "?" : nombre.Substring(0, 1).ToUpperInvariant(); using (Graphics g = CreateGraphics()) e = g.DpiX / 96f; int n = (int)(46 * e);
-        Text = "Solapita, minimizada"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; DoubleBuffered = true; BackColor = Color.FromArgb(36, 44, 50); Bounds = new Rectangle(lugar, new Size(n, n)); Opacity = .9; Cursor = Cursors.Hand; pista.SetToolTip(this, nombre + "\nClic para abrir, con la rueda se cierra");
+        Text = "Solapita, minimizada"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; DoubleBuffered = true; BackColor = Color.FromArgb(36, 44, 50); Bounds = new Rectangle(lugar, new Size(n, n)); Opacity = .9; Cursor = Cursors.Hand; pista.SetToolTip(this, nombre + Idi.T("\nClic para abrir, con la rueda se cierra"));
     }
     // destello al aparecer, para que no se pierda de vista
     int pulso = 14; readonly System.Windows.Forms.Timer late = new System.Windows.Forms.Timer { Interval = 70 };

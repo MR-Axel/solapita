@@ -19,11 +19,11 @@ class ModJuego {
     static string C(string s, int n) { s = Regex.Replace(s ?? "", @"[\s\u0000-\u001f]+", " ").Trim(); return s.Length <= n ? s : s.Substring(0, n) + "…"; }
     // un mod puede venir de cualquiera: se recorta todo y el enlace solo puede ser https
     public static ModJuego Leer(string json) {
-        if (json.Length > 300000) throw new Exception("El archivo es demasiado grande para ser un mod."); ModJuego m; try { m = new JavaScriptSerializer().Deserialize<ModJuego>(json); } catch (Exception) { throw new Exception("El archivo no es un mod de Solapita."); }
-        if (m == null || m.secciones == null) throw new Exception("El archivo no es un mod de Solapita."); if (m.version > 1) throw new Exception("El mod es para una versión más nueva de Solapita.");
+        if (json.Length > 300000) throw new Exception(Idi.T("El archivo es demasiado grande para ser un mod.")); ModJuego m; try { m = new JavaScriptSerializer().Deserialize<ModJuego>(json); } catch (Exception) { throw new Exception(Idi.T("El archivo no es un mod de Solapita.")); }
+        if (m == null || m.secciones == null) throw new Exception(Idi.T("El archivo no es un mod de Solapita.")); if (m.version > 1) throw new Exception(Idi.T("El mod es para una versión más nueva de Solapita."));
         ModJuego r = new ModJuego { juego = C(m.juego, 80), nombre = C(m.nombre, 80), autor = C(m.autor, 60), fuente = Pagina.Sirve(m.fuente ?? "") ? m.fuente : "" };
         foreach (ModSeccion s in m.secciones) { if (s == null || s.items == null || r.secciones.Count >= 14) continue; ModSeccion q = new ModSeccion { titulo = C(s.titulo, 60), tildes = s.tildes }; foreach (ModItem i in s.items) if (i != null && q.items.Count < 60 && C(i.t, 160) != "") q.items.Add(new ModItem { t = C(i.t, 160), d = C(i.d, 260) }); if (q.items.Count > 0) r.secciones.Add(q); }
-        if (r.secciones.Count == 0) throw new Exception("El mod no tiene nada para mostrar."); if (r.nombre == "") r.nombre = "Mod sin nombre"; return r;
+        if (r.secciones.Count == 0) throw new Exception(Idi.T("El mod no tiene nada para mostrar.")); if (r.nombre == "") r.nombre = Idi.T("Mod sin nombre"); return r;
     }
 }
 
@@ -51,7 +51,7 @@ class VentanaMod : Form, IFija {
     public Task<Lectura> Leer() {
         if (ficho != null) return Task.FromResult<Lectura>(null); StringBuilder b = new StringBuilder();
         foreach (ModSeccion s in mod.secciones) { b.AppendLine(s.titulo + ":"); foreach (ModItem i in s.items) b.AppendLine((s.tildes ? hechos.Contains(Clave(s, i)) ? "[hecho] " : "[falta] " : "- ") + i.t + (i.d == "" ? "" : ". " + i.d)); }
-        return Task.FromResult(new Lectura { nombre = mod.nombre, url = mod.fuente, texto = b.ToString(), que = "Lista de la guía: " + mod.nombre });
+        return Task.FromResult(new Lectura { nombre = mod.nombre, url = mod.fuente, texto = b.ToString(), que = Idi.T("Lista de la guía: ") + mod.nombre });
     }
     static string Clave(ModSeccion s, ModItem i) { return s.titulo + " | " + i.t; }
     int MinAncho { get { return (int)(230 * e); } } int MinAlto { get { return (int)(160 * e); } } int Cab { get { return (int)(38 * e); } }
@@ -81,7 +81,7 @@ class VentanaMod : Form, IFija {
                 }
                 y += (int)(6 * e);
             }
-            string fu = (mod.autor == "" ? "" : "Guía de " + mod.autor) + (mod.fuente == "" ? "" : (mod.autor == "" ? "Fuente: " : ", ") + new Uri(mod.fuente).Host.Replace("www.", "")); if (fu != "") { Size z = TextRenderer.MeasureText(g, fu, fd, new Size(an, 9999), T); y += (int)(6 * e); using (Pen p = new Pen(Color.FromArgb(46, 55, 61))) g.DrawLine(p, m, y, m + an, y); y += (int)(6 * e); Rectangle r = new Rectangle(m, y, an, z.Height); TextRenderer.DrawText(g, fu, fd, r, Gris, T); if (mod.fuente != "") zonas.Add(new Zona { r = r, que = 3 }); y += z.Height + (int)(10 * e); }
+            string fu = (mod.autor == "" ? "" : Idi.T("Guía de ") + mod.autor) + (mod.fuente == "" ? "" : (mod.autor == "" ? Idi.T("Fuente: ") : ", ") + new Uri(mod.fuente).Host.Replace("www.", "")); if (fu != "") { Size z = TextRenderer.MeasureText(g, fu, fd, new Size(an, 9999), T); y += (int)(6 * e); using (Pen p = new Pen(Color.FromArgb(46, 55, 61))) g.DrawLine(p, m, y, m + an, y); y += (int)(6 * e); Rectangle r = new Rectangle(m, y, an, z.Height); TextRenderer.DrawText(g, fu, fd, r, Gris, T); if (mod.fuente != "") zonas.Add(new Zona { r = r, que = 3 }); y += z.Height + (int)(10 * e); }
             alto = y + baja; if (baja > MaxBaja) { baja = MaxBaja; Invalidate(); }
             // cabecera, siempre a la vista
             using (SolidBrush b = new SolidBrush(Color.FromArgb(31, 38, 43))) g.FillRectangle(b, 0, 0, Width, Cab); bool co = dentro || modo != 0; TextRenderer.DrawText(g, mod.nombre, ft, new Rectangle(m, 0, (co ? Zx(0) : Width) - m - (int)(8 * e), Cab), Claro, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
@@ -147,32 +147,32 @@ partial class Solapita {
     }
     void CargarMod() {
         if (dialogo) return; dialogo = true;
-        try { using (OpenFileDialog o = new OpenFileDialog { Title = "Elegí un mod de Solapita", Filter = "Mods|*.json" }) if (o.ShowDialog(this) == DialogResult.OK) { if (new FileInfo(o.FileName).Length > 300000) throw new Exception("El archivo es demasiado grande para ser un mod."); AbrirMod(GuardarMod(ModJuego.Leer(File.ReadAllText(o.FileName, Encoding.UTF8)))); } }
+        try { using (OpenFileDialog o = new OpenFileDialog { Title = Idi.T("Elegí un mod de Solapita"), Filter = "Mods|*.json" }) if (o.ShowDialog(this) == DialogResult.OK) { if (new FileInfo(o.FileName).Length > 300000) throw new Exception(Idi.T("El archivo es demasiado grande para ser un mod.")); AbrirMod(GuardarMod(ModJuego.Leer(File.ReadAllText(o.FileName, Encoding.UTF8)))); } }
         catch (Exception x) { Mandar(new { op = "modaviso", texto = x.Message }); } finally { dialogo = false; }
     }
     void BorrarMod(string f) { f = Path.GetFileName(f); VentanaMod v = VentanaMod.Todas.Find(x => x.Archivo == f); if (v != null) v.Cerrar(); if (f.EndsWith(".json")) try { File.Delete(Path.Combine(CarpetaMods, f)); File.Delete(Path.Combine(CarpetaMods, Path.GetFileNameWithoutExtension(f) + ".hecho")); } catch (IOException x) { Registrar(x); } AvisarMods(); }
     bool armando;
     // la arma la IA de la persona, una sola vez; después el mod no gasta nada
     async void HacerMod(Pagina p) {
-        if (armando) { p.Decir("Ya estoy armando uno, esperá un momento."); return; } string exe; if (!IAs().TryGetValue("claude", out exe)) { p.Decir("Para armar un mod hace falta Claude Code instalado."); return; }
+        if (armando) { p.Decir(Idi.T("Ya estoy armando uno, esperá un momento.")); return; } string exe; if (!IAs().TryGetValue("claude", out exe)) { p.Decir(Idi.T("Para armar un mod hace falta Claude Code instalado.")); return; }
         armando = true; try {
-            p.Decir("Leyendo la guía…"); string t = await p.TextoEntero(); if (t.Length < 400) { p.Decir("Esta página tiene muy poco texto para armar un mod."); return; }
-            p.Decir("Armando el mod, tarda cerca de un minuto. Podés seguir jugando.", true); string r = await PedirTexto(exe, "sonnet", SistemaMod, (actual.pid != 0 ? "Juego: " + actual.nombre + "\n" : "") + "Página: " + p.Nombre + "\nTexto de la guía:\n<<<\n" + t + "\n>>>", 240000);
-            int a = r.IndexOf('{'), b = r.LastIndexOf('}'); if (a < 0 || b <= a) throw new Exception("La IA no devolvió un mod."); ModJuego m = ModJuego.Leer(r.Substring(a, b - a + 1)); m.juego = actual.pid != 0 ? actual.nombre : ""; m.fuente = p.Direccion;
-            string f = GuardarMod(m); AbrirMod(f); if (!p.IsDisposed) p.Decir("Listo. Ya podés cerrar esta página: el mod queda solo.");
-        } catch (Exception x) { Registrar(x); if (!p.IsDisposed) p.Decir("No pude armarlo. " + Corto(x.Message, 90)); } finally { armando = false; }
+            p.Decir(Idi.T("Leyendo la guía…")); string t = await p.TextoEntero(); if (t.Length < 400) { p.Decir(Idi.T("Esta página tiene muy poco texto para armar un mod.")); return; }
+            p.Decir(Idi.T("Armando el mod, tarda cerca de un minuto. Podés seguir jugando."), true); string r = await PedirTexto(exe, "sonnet", Idi.Orden(SistemaMod), (actual.pid != 0 ? "Juego: " + actual.nombre + "\n" : "") + "Página: " + p.Nombre + "\nTexto de la guía:\n<<<\n" + t + "\n>>>", 240000);
+            int a = r.IndexOf('{'), b = r.LastIndexOf('}'); if (a < 0 || b <= a) throw new Exception(Idi.T("La IA no devolvió un mod.")); ModJuego m = ModJuego.Leer(r.Substring(a, b - a + 1)); m.juego = actual.pid != 0 ? actual.nombre : ""; m.fuente = p.Direccion;
+            string f = GuardarMod(m); AbrirMod(f); if (!p.IsDisposed) p.Decir(Idi.T("Listo. Ya podés cerrar esta página: el mod queda solo."));
+        } catch (Exception x) { Registrar(x); if (!p.IsDisposed) p.Decir(Idi.T("No pude armarlo. ") + Corto(x.Message, 90)); } finally { armando = false; }
     }
     async Task<string> PedirTexto(string exe, string modelo, string sistema, string texto, int ms) {
         ProcessStartInfo i = new ProcessStartInfo(exe, "-p --model " + modelo + " --tools \"\" --strict-mcp-config --setting-sources \"\" --no-session-persistence --system-prompt " + Arg(sistema) + " --output-format text") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8, WorkingDirectory = CarpetaMods };
         foreach (string v in new[] { "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID" }) i.EnvironmentVariables.Remove(v);
         using (Process p = Process.Start(i)) {
             try { p.PriorityClass = ProcessPriorityClass.BelowNormal; } catch (Exception) { } Task<string> s = p.StandardOutput.ReadToEndAsync(), er = p.StandardError.ReadToEndAsync(); byte[] b = Encoding.UTF8.GetBytes(texto); await p.StandardInput.BaseStream.WriteAsync(b, 0, b.Length); p.StandardInput.Close();
-            if (await Task.WhenAny(s, Task.Delay(ms)) != s) { try { p.Kill(); } catch (Exception) { } throw new Exception("Tardó demasiado."); } string r = await s; if (r.Trim() == "") throw new Exception(Corto((await er).Trim(), 200)); return r;
+            if (await Task.WhenAny(s, Task.Delay(ms)) != s) { try { p.Kill(); } catch (Exception) { } throw new Exception(Idi.T("Tardó demasiado.")); } string r = await s; if (r.Trim() == "") throw new Exception(Corto((await er).Trim(), 200)); return r;
         }
     }
     // al abrir un juego, las primeras veces, recuerda cómo se llama al chat
     async void Presentar(Partida j) {
         if (j.avisos >= 3 || !general["pista"]) return; int pid = j.pid; await Task.Delay(Programa.Corrida != 0 ? 1500 : 12000); if (j.pid != pid || chat || IsDisposed || !general["juego"] || !PantallaCompleta()) return;
-        j.avisos++; GuardarPartida(j); new Cartel("Ctrl+Alt+J: preguntale a tu IA", "Modo juego activo. Ctrl+Alt+S recorta la pantalla", "", 9, null).Show();
+        j.avisos++; GuardarPartida(j); new Cartel(Idi.T("Ctrl+Alt+J: preguntale a tu IA"), Idi.T("Modo juego activo. Ctrl+Alt+S recorta la pantalla"), "", 9, null).Show();
     }
 }
