@@ -226,7 +226,7 @@ def main():
 
         t = 5000
         for f, espera in ((barra, 2000), (config, 1500), (general, 1500), (copiar, 2000), (fijar, 2000), (pagina, 5000), (mod, 2500), (fijas, 1500), (numeros, 1500),
-                          (esconde, 2500), (en_ventana, 2000), (movida, 1800), (minimizado, 2000), (vuelve, 4000), (ingles, 1500), (espaniol, 3500), (otra_vez, 3500),
+                          (esconde, 2500), (en_ventana, 2000), (movida, 1800), (minimizado, 5000), (vuelve, 4000), (ingles, 1500), (espaniol, 3500), (otra_vez, 3500),
                           (chat, 5000), (contesta, 4000), (fin, 1000)):
             def paso(f=f):
                 try:
