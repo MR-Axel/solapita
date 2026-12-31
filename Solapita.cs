@@ -22,7 +22,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyCompany("Axel Rosso")]
 [assembly: System.Reflection.AssemblyCopyright("2026 Axel Rosso, licencia MIT")]
 [assembly: System.Reflection.AssemblyDescription("Barra lateral para Windows. Código: github.com/MR-Axel/solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.23.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.24.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -268,6 +268,8 @@ partial class Solapita : Form {
             case "sincaptura": ultima = null; direccion = ""; break;
             case "avisa": Avisar(m); break;
             case "verversion": Actualizar(); break;
+            // abre una página en el navegador: la app no manda nada, y lo que se cuenta es lo que la persona toca ahí
+            case "opinar": Abrir("https://axelrosso.com/solapita/opinar/?i=" + Idi.Codigo + "&v=" + Version.ToString(2) + (T(m, "m") == "sin-ia" ? "&m=sin-ia" : "")); break;
             case "ciudad": BuscarCiudad(T(m, "q"), T(m, "zona")); break;
             case "ciudadok": ElegirCiudad(T(m, "nombre"), T(m, "lat"), T(m, "lon")); break;
             case "modcargar": CargarMod(); break;
