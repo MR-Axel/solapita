@@ -4,7 +4,7 @@ Una barra lateral para Windows con agenda, notas, música y un chat con tu IA qu
 
 *A Windows sidebar with calendar, notes, music and a chat with your AI about the game you have open. The interface is in Spanish.*
 
-![Solapita en modo oscuro, los accesos y el modo claro](docs/solapita.webp)
+![Solapita en modo oscuro, la configuración y el modo claro](docs/solapita.webp)
 
 ## Qué tiene
 
@@ -17,7 +17,8 @@ Una barra lateral para Windows con agenda, notas, música y un chat con tu IA qu
 - **Varios Google Calendar juntos,** con botón para entrar a la reunión o ver la dirección en el mapa.
 - **Lo que suena,** con pausa, anterior y siguiente.
 - **Imágenes fijadas:** copiás una captura y la dejás siempre encima, del tamaño y la transparencia que quieras. Sirve para tener una guía a la vista mientras jugás. La última captura queda en memoria, no se guarda.
-- **Página fijada:** copiás una dirección y la dejás en una ventanita siempre encima, para usar un árbol de habilidades o seguir un video sin salir del juego. No carga publicidad ni recuadros de otros sitios, y avisa si usa mucha memoria para tu PC. Se minimiza a un botón flotante y vuelve como estaba.
+- **Página fijada:** copiás una dirección y la dejás en una ventanita siempre encima, para usar un árbol de habilidades o seguir un video sin salir del juego. No carga publicidad ni recuadros de otros sitios, y avisa si usa mucha memoria para tu PC. Podés tener varias, y se minimizan a un botón flotante.
+- **Cada juego recuerda lo suyo:** lo que fijaste se cierra con el juego y vuelve cuando lo abrís de nuevo, de a una ventana y después de que cargue.
 - **Memoria en uso** de la PC.
 - **Estado de la red:** aprende cómo anda tu conexión y avisa cuando se aparta de eso.
 - **Modo juego:** captura y chat con tu IA, sin sacarle el foco al juego.
@@ -29,7 +30,7 @@ Necesitás Windows 11 (64 bits). WebView2 ya viene con el sistema.
 1. Bajá `InstalarSolapita.exe` de [Releases](../../releases).
 2. Abrilo. El instalador no está firmado, así que Windows puede mostrar una advertencia: "Más información" y "Ejecutar de todas formas".
 
-Se instala solo para tu usuario, sin permisos de administrador, y arranca con Windows. Eso se apaga desde su ícono, al lado del reloj. Se desinstala desde Configuración, Aplicaciones.
+Se instala solo para tu usuario, sin permisos de administrador, y arranca con Windows. Eso se apaga en Configuración, General. Se desinstala desde Configuración, Aplicaciones.
 
 ## Atajos
 
@@ -51,6 +52,8 @@ En Google Calendar, entrá a la configuración del calendario y copiá la **dire
 
 Se prende en Configuración, General. Usa [Claude Code](https://code.claude.com) o Antigravity si ya los tenés instalados y con la sesión iniciada: cada pregunta gasta de tu plan. Con Claude usa Haiku, y "Buscar a fondo" repite la pregunta con Sonnet. Con Perplexity, abre su página y pega la captura.
 
+- La IA también lee las páginas y las imágenes que tengas fijadas. Arriba del cuadro ves cuáles, y con un clic sacás la que no quieras.
+- Para copiar algo de una página, marcalo: aparece una franja con "Copiar" y "Al chat". En el chat se pega con clic derecho.
 - Cada juego tiene su ficha, de hasta 700 caracteres. La charla se borra al cerrar el juego.
 - Si la captura sale negra, poné el juego en ventana sin bordes.
 - Mientras escribís en el panel, Solapita recibe las teclas con un gancho de teclado de Windows, para que no lleguen al juego. Funciona solo con el cuadro activo y el juego adelante, y no guarda nada. No lee ni modifica el juego, pero no puedo asegurar cómo lo toma cada sistema antitrampas.
@@ -60,9 +63,10 @@ Se prende en Configuración, General. Usa [Claude Code](https://code.claude.com)
 - Los datos quedan en `%LOCALAPPDATA%\Solapita`. Las direcciones de los calendarios se cifran con tu usuario de Windows.
 - **Google Calendar:** lee tus calendarios cada 3 minutos.
 - **Open-Meteo:** recibe la ciudad que elegís, cada 20 minutos. [Datos de Open-Meteo](https://open-meteo.com/), CC BY 4.0.
-- **1.1.1.1, 8.8.8.8 y Cloudflare:** mide la respuesta cada 10 segundos y la velocidad cada 6 horas. Esa medición puede bajar varios cientos de MB en una conexión rápida. Se apaga con "Mostrar la red".
+- **1.1.1.1, 8.8.8.8 y Cloudflare:** mide la respuesta cada 10 segundos y la velocidad cada 6 horas. Esa medición puede bajar varios cientos de MB en una conexión rápida. Se apaga con "Estado de la red".
 - **GitHub:** una vez por día se fija si hay una versión nueva. No se actualiza sola.
-- **Tu IA:** recibe la captura y la pregunta cuando apretás Enter.
+- **Tu IA:** cuando apretás Enter recibe la pregunta, la captura, la ficha del juego y lo que hay en las ventanas fijadas abiertas. Las de correo y mensajes conocidos arrancan apagadas.
+- **Las páginas fijadas** guardan sus sesiones en una carpeta aparte. "Cerrar sesiones" borra todo.
 - "Ocultar la hora de Windows" viene prendido: cambia ese ajuste mientras la barra está en el escritorio y lo repone al cerrarla.
 
 ## Compilar
