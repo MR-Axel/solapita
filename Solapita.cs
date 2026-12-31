@@ -22,12 +22,12 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyCompany("Axel Rosso")]
 [assembly: System.Reflection.AssemblyCopyright("2026 Axel Rosso, licencia MIT")]
 [assembly: System.Reflection.AssemblyDescription("Barra lateral para Windows. Código: github.com/MR-Axel/solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.19.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.20.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public const string Quitar = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Solapita";
-    public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static bool AdelanteDePrueba; public static string IAsDePrueba; public static int Compilado = Environment.OSVersion.Version.Build; public static bool Once { get { return Compilado >= 22000; } } public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
+    public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static bool AdelanteDePrueba; public static string IAsDePrueba; public static Point? MouseDePrueba; public static int Compilado = Environment.OSVersion.Version.Build; public static bool Once { get { return Compilado >= 22000; } } public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
     [STAThread]
     static void Main(string[] a) {
         ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; ServicePointManager.DefaultConnectionLimit = 16;
@@ -299,7 +299,7 @@ partial class Solapita : Form {
             tira.MouseDown += delegate { BeginInvoke((Action)delegate { Ajustar(false, false); }); };
             new ToolTip().SetToolTip(tira, "Mostrar la barra");
         }
-        bool v = escondida && !Visible && !PantallaCompleta();
+        bool v = escondida && !Visible && !PantallaCompleta() && !Tapada();
         if (v && general["solapa"]) v = Rectangle.Inflate(tira.Lugar, 80, 110).Contains(Cursor.Position);
         if (tira.Visible != v) tira.Visible = v;
     }
@@ -572,15 +572,16 @@ partial class Solapita : Form {
         if (lista && !quieta && DateTime.UtcNow >= proximaVersion && (!callada || Programa.VersionDePrueba != "")) BuscarVersion();
         if (lista && Visible && !quieta && general["musica"] && !mirando && DateTime.UtcNow >= proximaMusica) Musica();
         if (fijada) { bool q = !PantallaCompleta() || chat || sostenida; if (arriba != q) Nivel(q); return; }
-        Point p = Cursor.Position; Rectangle s = Screen.PrimaryScreen.Bounds;
+        Point p = Programa.MouseDePrueba ?? Cursor.Position; Rectangle s = Screen.PrimaryScreen.Bounds;
         if (!arriba || !Visible) {
-            bool b = p.X >= s.Right - 1 && p.Y > s.Top + s.Height / 4 && p.Y < s.Bottom - s.Height / 4 && MouseButtons == MouseButtons.None;
+            // solo la última columna de esta pantalla: con otro monitor a la derecha, estar allá no es tocar el borde
+            bool b = p.X == s.Right - 1 && p.Y > s.Top + s.Height / 4 && p.Y < s.Bottom - s.Height / 4 && MouseButtons == MouseButtons.None;
             // sobre la solapita manda el clic, no la espera
             if (b && tira != null && tira.Visible && tira.Bounds.Contains(p)) b = false;
             if (!b) enBorde = DateTime.MaxValue; else if (enBorde == DateTime.MaxValue) enBorde = a;
-            else if (a - enBorde > TimeSpan.FromMilliseconds(400)) { enBorde = DateTime.MaxValue; if (!PantallaCompleta()) Traer(false); }
+            else if (a - enBorde > TimeSpan.FromMilliseconds(400)) { enBorde = DateTime.MaxValue; if (!PantallaCompleta() && !Tapada()) Traer(false); }
         } else if (porBorde && GetForegroundWindow() != Handle) {
-            Rectangle z = Rectangle.FromLTRB(Left - 10, s.Top, s.Right, s.Bottom);
+            Rectangle z = Rectangle.FromLTRB(Left - Programa.Corrida - 10, s.Top, s.Right, s.Bottom);
             if (z.Contains(p)) afuera = DateTime.MaxValue; else if (afuera == DateTime.MaxValue) afuera = a;
             else if (a - afuera > TimeSpan.FromMilliseconds(500)) { porBorde = false; Acomodar(); }
         }
@@ -645,6 +646,15 @@ partial class Solapita : Form {
         if (h == miradaDePaso) return esDePaso; miradaDePaso = h; esDePaso = false; uint p; GetWindowThreadProcessId(h, out p);
         try { using (Process q = Process.GetProcessById((int)p)) esDePaso = DePaso.Contains(q.ProcessName); } catch (Exception) { } return esDePaso;
     }
+    // un juego o un video que ocupa toda la pantalla principal, aunque se esté usando otro monitor
+    DateTime miradaTapada; bool tapada;
+    bool Tapada() {
+        if (Screen.AllScreens.Length < 2) return false; if (DateTime.UtcNow < miradaTapada) return tapada; miradaTapada = DateTime.UtcNow.AddMilliseconds(700); Rectangle s = Screen.PrimaryScreen.Bounds; tapada = false;
+        IntPtr h = GetAncestor(WindowFromPoint(new Point(s.Left + s.Width / 2, s.Top + s.Height / 2)), 2); if (h == IntPtr.Zero || Mia(h) || EsEscritorio(h) || IsZoomed(h) || EsDePaso(h)) return false;
+        Rect r; return tapada = GetWindowRect(h, out r) && r.l <= s.Left && r.t <= s.Top && r.r >= s.Right && r.b >= s.Bottom;
+    }
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point p);
+    [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
     bool PantallaCompleta() {
         if (Programa.AdelanteDePrueba) return Vive(Programa.JuegoDePrueba);
         IntPtr h = GetForegroundWindow(); if (h == Handle || EsEscritorio(h) || IsZoomed(h) || EsDePaso(h)) return false;
