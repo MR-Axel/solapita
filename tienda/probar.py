@@ -42,7 +42,7 @@ try:
         captura('solapa-tocada')
         # dos ventanas: una grande que tapa el lugar de la barra y otra al costado. Tocar la del costado no tiene que dejar que la grande tape la barra
         def duenio(x, y):
-            q = w.DWORD(); u.GetWindowThreadProcessId(u.WindowFromPoint(w.POINT(x, y)), ctypes.byref(q)); return q.value
+            q = w.DWORD(); u.GetWindowThreadProcessId(u.GetAncestor(u.WindowFromPoint(w.POINT(x, y)), 2), ctypes.byref(q)); return q.value
         q = w.DWORD(); u.GetWindowThreadProcessId(ventana('Solapita')[0], ctypes.byref(q)); mio = q.value; b = ventana('Solapita')[1]; px, py = b.left + 40, b.top + 24
         m = subprocess.Popen(['notepad.exe']); time.sleep(2.5); c = u.GetForegroundWindow(); u.SetWindowPos(c, 0, b.left - 260, 0, 460, 700, 0x40); time.sleep(.5); ok('la grande tapa la barra al abrirla', duenio(px, py) != mio)
         toca(b.right - 40, b.bottom - 60); ok('se toca la barra y queda adelante', duenio(px, py) == mio)
