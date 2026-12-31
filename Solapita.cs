@@ -22,14 +22,17 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyCompany("Axel Rosso")]
 [assembly: System.Reflection.AssemblyCopyright("2026 Axel Rosso, licencia MIT")]
 [assembly: System.Reflection.AssemblyDescription("Barra lateral para Windows. Código: github.com/MR-Axel/solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.20.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.21.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public const string Quitar = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Solapita";
     public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static bool AdelanteDePrueba; public static string IAsDePrueba; public static Point? MouseDePrueba; public static int Compilado = Environment.OSVersion.Version.Build; public static bool Once { get { return Compilado >= 22000; } } public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
     [STAThread]
-    static void Main(string[] a) {
+    static void Main(string[] a) { if (Previo.Listo()) Empezar(a); }
+    // aparte, para que el mensaje de Previo salga aunque falten las DLL
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    static void Empezar(string[] a) {
         ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; ServicePointManager.DefaultConnectionLimit = 16;
         Application.EnableVisualStyles();
         if (a.Length > 0 && a[0] == "--desinstalar") { Desinstalar(); return; }

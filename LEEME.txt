@@ -1,0 +1,11 @@
+Solapita
+
+1. Dejá esta carpeta donde quieras (por ejemplo, en Documentos).
+2. Abrí Solapita.exe.
+3. Para que arranque con Windows: Configuración, General, "Abrir con Windows".
+
+Para traerla al frente: Ctrl+Alt+B.
+Para actualizar: cerrala y reemplazá esta carpeta. Tus notas no están acá, no se pierden.
+Para sacarla: apagá "Abrir con Windows", cerrala y borrá la carpeta.
+
+Código: https://github.com/MR-Axel/solapita
