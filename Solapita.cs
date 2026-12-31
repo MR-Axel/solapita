@@ -100,11 +100,15 @@ class Pestana : Form {
                 using (Pen l = new Pen(Color.FromArgb(encima ? 230 : os ? 105 : 140, li, li, li), 1.6f * e) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round, LineJoin = System.Drawing.Drawing2D.LineJoin.Round })
                     g.DrawLines(l, new[] { new PointF(cx + d / 2, cy - 1.7f * d), new PointF(cx - d / 2, cy), new PointF(cx + d / 2, cy + 1.7f * d) });
             }
-            IntPtr sc = GetDC(IntPtr.Zero), m = CreateCompatibleDC(sc), k = b.GetHbitmap(Color.FromArgb(0)), v = SelectObject(m, k);
-            Point o = new Point(0, 0), q = new Point(s.Right - w + Programa.Corrida, Lugar.Top); Size z2 = new Size(w, h); Mezcla mz = new Mezcla { alfa = 255, formato = 1 };
-            UpdateLayeredWindow(Handle, sc, ref q, ref z2, m, ref o, 0, ref mz, 2);
-            SelectObject(m, v); DeleteObject(k); DeleteDC(m); ReleaseDC(IntPtr.Zero, sc);
+            Subir(Handle, b, new Point(s.Right - w + Programa.Corrida, Lugar.Top), 255);
         }
+    }
+    // pasa un dibujo con transparencia a la ventana
+    public static void Subir(IntPtr ventana, Bitmap b, Point q, byte alfa) {
+        IntPtr sc = GetDC(IntPtr.Zero), m = CreateCompatibleDC(sc), k = b.GetHbitmap(Color.FromArgb(0)), v = SelectObject(m, k);
+        Point o = new Point(0, 0); Size z = b.Size; Mezcla mz = new Mezcla { alfa = alfa, formato = 1 };
+        UpdateLayeredWindow(ventana, sc, ref q, ref z, m, ref o, 0, ref mz, 2);
+        SelectObject(m, v); DeleteObject(k); DeleteDC(m); ReleaseDC(IntPtr.Zero, sc);
     }
     [StructLayout(LayoutKind.Sequential, Pack = 1)] struct Mezcla { public byte op, marcas, alfa, formato; }
     [DllImport("user32.dll")] static extern bool UpdateLayeredWindow(IntPtr h, IntPtr d, ref Point p, ref Size t, IntPtr s, ref Point o, int c, ref Mezcla m, int f);
@@ -175,14 +179,25 @@ partial class Solapita : Form {
     void Marco() { int o = Oscuro() ? 1 : 0; DwmSetWindowAttribute(Handle, 20, ref o, 4); }
     public static bool Oscuro() { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")) return k != null && 0.Equals(k.GetValue("AppsUseLightTheme")); }
     void Pantalla(object s, EventArgs e) { if (IsHandleCreated) BeginInvoke((Action)Ubicar); }
-    void Tema(object s, UserPreferenceChangedEventArgs e) { if (e.Category == UserPreferenceCategory.General && IsHandleCreated) BeginInvoke((Action)delegate { BackColor = Oscuro() ? Color.FromArgb(27, 33, 38) : Color.FromArgb(238, 242, 245); web.DefaultBackgroundColor = BackColor; Marco(); if (tira != null && tira.Visible) tira.Pintar(); }); }
+    void Tema(object s, UserPreferenceChangedEventArgs e) { if (e.Category == UserPreferenceCategory.General && IsHandleCreated) BeginInvoke((Action)delegate { BackColor = Oscuro() ? Color.FromArgb(27, 33, 38) : Color.FromArgb(238, 242, 245); web.DefaultBackgroundColor = BackColor; Marco(); if (tira != null && tira.Visible) tira.Pintar(); if (solapas != null) solapas.Repintar(); }); }
     int anchoBarra = 100; // en % del original
     void LeerAncho() { string f = Path.Combine(datos, "ancho.txt"); int v; if (File.Exists(f) && int.TryParse(File.ReadAllText(f), out v)) anchoBarra = Math.Max(90, Math.Min(150, v)); }
     void Ensanchar(string t) { int v; if (!int.TryParse(t, out v)) return; anchoBarra = Math.Max(90, Math.Min(150, v)); Escribir("ancho.txt", Encoding.UTF8.GetBytes(anchoBarra.ToString())); if (!chat) Ubicar(); }
     void Ubicar() {
         Rectangle a = Screen.PrimaryScreen.WorkingArea; float e; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f;
         int n = (int)(332 * anchoBarra / 100.0 * e), m = (int)(12 * e), b = (int)((a.Bottom == Screen.PrimaryScreen.Bounds.Bottom ? 60 : 12) * e);
-        Bounds = new Rectangle(a.Right - n - m + Programa.Corrida, a.Top + m, n, a.Height - m - b);
+        Bounds = new Rectangle(a.Right - n - m + Programa.Corrida, a.Top + m, n, a.Height - m - b); SolapasAlDia();
+    }
+    // las solapas de Configuración siguen a la barra: mismo lugar, misma transparencia, mismo nivel
+    Solapas solapas; bool configurando; int solapa;
+    void SolapasAlDia() {
+        bool ver = configurando && Visible && !chat && !bajando; if (solapas == null) { if (!ver) return; solapas = new Solapas { Eligio = n => Mandar(new { op = "solapa", n = n }) }; }
+        bool nueva = ver && !solapas.Visible; float e; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f;
+        solapas.Poner(ver, solapa, new Point(Left, Top + (int)(58 * e)), (byte)Math.Max(0, Math.Min(255, Math.Round(claraVa < 0 ? 255 : claraVa)))); if (nueva) NivelSolapas(arriba);
+    }
+    void NivelSolapas(bool sube) {
+        if (solapas == null || !solapas.Visible) return; if (sube) { SetWindowPos(solapas.Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); return; }
+        SetWindowPos(solapas.Handle, new IntPtr(-2), 0, 0, 0, 0, 0x13); SetWindowPos(solapas.Handle, new IntPtr(1), 0, 0, 0, 0, 0x13);
     }
 
     async Task Iniciar() {
@@ -230,6 +245,7 @@ partial class Solapita : Form {
             case "fijar": Ajustar(!fijada, false); break;
             case "esconder": Ajustar(false, true); break;
             case "notas": Escribir("notas.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
+            case "solapas": configurando = T(m, "v") == "True"; int.TryParse(T(m, "n"), out solapa); SolapasAlDia(); break;
             case "ancho": Ensanchar(T(m, "v")); break;
             case "buscar": { string b; if (Buscadores.TryGetValue(T(m, "m"), out b)) Abrir(b + Uri.EscapeDataString(T(m, "q"))); break; }
             case "red": if (T(m, "m") == "medir") Medir(); else Abrir("ms-settings:network-status"); break;
@@ -279,7 +295,7 @@ partial class Solapita : Form {
 
     // hora de Windows y red
     readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "solapa", false }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "reuniones", true }, { "capturas", true }, { "alcopiar", false }, { "anuncios", true }, { "pista", true } };
-    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], arranque = Arranca(), ancho = anchoBarra, claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
+    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], arranque = Arranca(), ancho = anchoBarra, solapas = true, claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
     // el apagado se anota donde lo anota Windows: así una actualización no lo vuelve a prender
     const string Aprobados = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; string Clave { get { return callada ? "SolapitaPrueba" : "Solapita"; } }
     bool Arranca() {
@@ -531,6 +547,7 @@ partial class Solapita : Form {
     void EscribirCals() {
         List<object> l = new List<object>(); foreach (Cal c in cals) l.Add(new { nombre = c.nombre, color = c.color, url = c.url });
         Escribir("calendarios.dat", ProtectedData.Protect(Encoding.UTF8.GetBytes(js.Serialize(l)), null, DataProtectionScope.CurrentUser));
+        try { File.Delete(Path.Combine(datos, "calendarios.dat.ant")); } catch (IOException x) { Registrar(x); } // sin copia: al borrar un calendario no tiene que quedar su dirección
         Mandar(new { op = "error", texto = "" }); Mandar(new { op = "guardado" }); AvisarCals();
     }
     void GuardarCal(int id, string nombre, string u) {
@@ -573,6 +590,7 @@ partial class Solapita : Form {
         DateTime a = DateTime.Now;
         if (fin > 0 && DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() >= fin) { fin = 0; Terminar(); }
         if (a >= proxima && lista && !Jugando) Agenda();
+        if (configurando || solapas != null) SolapasAlDia();
         if (dialogo) return;
         if (tira != null) Tirador();
         if (general["juego"]) { MirarJuegos(); if (teclado != null && DateTime.UtcNow - ultimaTecla > TimeSpan.FromSeconds(60)) Soltar(); if (!chat && a >= proximoVistazo) { proximoVistazo = a.AddSeconds(2); Partida j = JuegoActivo(); if (j != null) actual = j; } }
@@ -588,7 +606,7 @@ partial class Solapita : Form {
         if (fijada) { bool q = !PantallaCompleta() || chat || sostenida; if (arriba != q) Nivel(q); return; }
         Point p = Programa.MouseDePrueba ?? Cursor.Position; Rectangle s = Screen.PrimaryScreen.Bounds;
         if (DateTime.UtcNow >= volvioAlEscritorio) { volvioAlEscritorio = DateTime.MaxValue; Acomodar(); }
-        if (porCopia) { bool toque = Tocaron(); if (PantallaCompleta() || toque && DateTime.UtcNow > copiaDesde.AddMilliseconds(300) && !Bounds.Contains(p)) { porCopia = false; Acomodar(); } return; }
+        if (porCopia) { bool toque = Tocaron(); if (PantallaCompleta() || toque && DateTime.UtcNow > copiaDesde.AddMilliseconds(300) && !Bounds.Contains(p) && !EnSolapas(p)) { porCopia = false; Acomodar(); } return; }
         if (!arriba || !Visible) {
             // solo la última columna de esta pantalla: con otro monitor a la derecha, estar allá no es tocar el borde
             bool b = p.X == s.Right - 1 && p.Y > s.Top + s.Height / 4 && p.Y < s.Bottom - s.Height / 4 && MouseButtons == MouseButtons.None;
@@ -598,7 +616,7 @@ partial class Solapita : Form {
             else if (a - enBorde > TimeSpan.FromMilliseconds(400)) { enBorde = DateTime.MaxValue; if (!PantallaCompleta() && !Tapada()) Traer(false); }
         } else if (porBorde && GetForegroundWindow() != Handle) {
             Rectangle z = Rectangle.FromLTRB(Left - Programa.Corrida - 10, s.Top, s.Right, s.Bottom);
-            if (z.Contains(p)) afuera = DateTime.MaxValue; else if (afuera == DateTime.MaxValue) afuera = a;
+            if (z.Contains(p) || EnSolapas(p)) afuera = DateTime.MaxValue; else if (afuera == DateTime.MaxValue) afuera = a;
             else if (a - afuera > TimeSpan.FromMilliseconds(500)) { porBorde = false; Acomodar(); }
         }
     }
@@ -627,7 +645,7 @@ partial class Solapita : Form {
         bandeja.ShowBalloonTip(10000, "Terminó el temporizador", "Son las " + DateTime.Now.ToString("HH:mm") + ".", ToolTipIcon.None);
     }
     // al copiar algo, si la persona lo eligió: aparece sin tomar el teclado y se va al tocar afuera o cambiar de ventana
-    bool porCopia; DateTime copiaDesde;
+    bool porCopia; DateTime copiaDesde; bool EnSolapas(Point p) { return solapas != null && solapas.Visible && solapas.Lugar.Contains(p); }
     static bool Tocaron() { return ((GetAsyncKeyState(1) | GetAsyncKeyState(2)) & 0x8001) != 0; }
     void MostrarCopia() {
         if (!general["alcopiar"] || fijada || chat || dialogo || actual.pid != 0 && !IsIconic(actual.ventana) || PantallaCompleta() || Tapada()) return;
@@ -666,6 +684,7 @@ partial class Solapita : Form {
         arriba = sube; const uint q = 0x13;
         if (sube) SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, q);
         else { bajando = true; SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, q); SetWindowPos(Handle, new IntPtr(1), 0, 0, 0, 0, q); bajando = false; }
+        NivelSolapas(sube);
     }
     static string Clase(IntPtr h) { StringBuilder b = new StringBuilder(80); GetClassName(h, b, 80); return b.ToString(); }
     static bool EsEscritorio(IntPtr h) { string k = Clase(h); return k == "Progman" || k == "WorkerW"; }

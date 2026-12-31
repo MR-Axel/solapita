@@ -17,7 +17,10 @@ try:
     with sync_playwright() as pw:
         g = pw.chromium.connect_over_cdp('http://127.0.0.1:9444').contexts[0].pages[0]
         ok('la interfaz', g.locator('#hora').inner_text().count(':') == 1); ok('muestra la nota', 'Nota de antes' in g.locator('body').inner_text())
-        g.evaluate("()=>{document.querySelector('#cf').click();[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='General').click()}"); time.sleep(1)
+        subprocess.run(['powershell', '-c', '(New-Object -ComObject Shell.Application).MinimizeAll()']); time.sleep(2)
+        g.evaluate("()=>document.querySelector('#cf').click()"); time.sleep(.12); captura('solapas-abriendo'); time.sleep(1.2); captura('solapas')
+        for i, n in enumerate(['Barra', 'Mostrar', 'Fijar', 'Accesos', 'Calendarios', 'Juegos']): g.evaluate('n=>pest(n)', i); time.sleep(.7); captura('solapa-%d' % (i + 1))
+        g.evaluate('()=>pest(0)'); time.sleep(.5)
         t = g.locator('label', has_text='Abrir con Windows').locator('input'); ok('arranque apagado de entrada', not t.is_checked())
         ok('sin la hora de Windows', not g.locator('[data-k=hora]').is_visible())
         g.evaluate("()=>[...document.querySelectorAll('label')].find(l=>l.textContent.includes('Abrir con Windows')).querySelector('input').click()"); time.sleep(3); ok('prende el arranque', t.is_checked()); g.screenshot(path='salida/tienda-2.png')

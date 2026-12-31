@@ -1,0 +1,32 @@
+name: Publicar
+# Arma el ZIP desde el código público y deja un certificado de origen. Queda como borrador hasta revisarlo.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+jobs:
+  armar:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python componentes.py
+        env: { PYTHONIOENCODING: utf-8 }
+      - name: Armar
+        shell: powershell
+        run: |
+          .\armar.ps1
+          $v = [regex]::Match((Get-Content Solapita.cs -Raw), 'AssemblyVersion\("(\d+\.\d+)').Groups[1].Value
+          if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "La etiqueta $env:GITHUB_REF_NAME no coincide con la versión $v" }
+          "$((Get-FileHash salida\Solapita.zip).Hash.ToLower())  Solapita.zip" | Out-File salida\SHA256.txt -Encoding ascii
+          Get-Content salida\SHA256.txt
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: salida/Solapita.zip
+      - name: Borrador
+        shell: powershell
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create $env:GITHUB_REF_NAME salida/Solapita.zip salida/SHA256.txt --draft --title "Solapita $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes "Pendiente de revisar"

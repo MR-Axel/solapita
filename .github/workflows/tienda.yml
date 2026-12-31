@@ -2,6 +2,7 @@ name: Tienda
 on:
   push:
     branches: [tienda]
+    tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: read

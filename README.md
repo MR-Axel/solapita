@@ -34,13 +34,13 @@ Descomprimís la carpeta y abrís `Solapita.exe`. Windows 10 u 11, sin permisos 
 
 Necesitás Windows 10 (versión 2004 o más nueva) o Windows 11, de 64 bits. Usa WebView2, que casi siempre ya está; si falta, Solapita te abre la descarga oficial de Microsoft.
 
-La uso en Windows 11. En Windows 10 todavía no la probé en una PC real: si algo falla, abrí un issue.
+Dónde está probada: la uso todos los días en una PC con Windows 11, y cada versión se prueba sola en Windows Server 2022 y 2025. En Windows 10 todavía no la probé: si algo falla, abrí un issue.
 
 1. Bajá [`Solapita.zip`](https://github.com/MR-Axel/solapita/releases/latest/download/Solapita.zip).
 2. Clic derecho, "Extraer todo", y dejá la carpeta donde quieras.
 3. Abrí `Solapita.exe`. No está firmado, así que Windows puede mostrar una advertencia: "Más información" y "Ejecutar de todas formas".
 
-Para que arranque con Windows, prendelo en Configuración, General. Para actualizar, cerrala y reemplazá la carpeta: tus notas están en otro lado. Para sacarla, apagá "Abrir con Windows", cerrala y borrá la carpeta.
+Para que arranque con Windows, prendelo en Configuración, Barra. Para actualizar, cerrala y reemplazá la carpeta: tus notas están en otro lado. Para sacarla, apagá "Abrir con Windows", cerrala y borrá la carpeta.
 
 Hasta la 1.20 había un instalador `.exe`. Defender lo marcaba como `Wacatac.B!ml`, un falso positivo de su detección automática, así que ahora va en ZIP. Si ya la tenés instalada, copiá los archivos nuevos en `%LOCALAPPDATA%\Programs\Solapita`.
 
@@ -58,11 +58,13 @@ Todos andan también con Shift apretado.
 
 En Google Calendar, entrá a la configuración del calendario y copiá la **dirección secreta en formato iCal**. Pegala en Configuración, Calendarios. Google solo se la muestra a la cuenta dueña.
 
+Quien tenga esa dirección puede ver tu calendario. Si se te escapa, tocá **Restablecer** al lado de la dirección secreta: la vieja deja de funcionar y pegás la nueva. Para desconectarlo, tocalo en Configuración, Calendarios, y Eliminar.
+
 ## Modo juego
 
 ![Una guía y una captura fijadas sobre un juego inventado, y el panel con la respuesta](docs/juego.webp)
 
-Se prende en Configuración, General. Usa [Claude Code](https://code.claude.com), Codex o Antigravity si ya los tenés instalados y con la sesión iniciada, también si vinieron con la extensión de VS Code. Arranca con la que usaste más recientemente y la cambiás arriba del chat: cada pregunta gasta de tu plan. Con Claude arranca en Haiku y podés pasar a Sonnet u Opus; "Buscar a fondo" repite la pregunta con el modelo que sigue. Si tenés cuenta de ChatGPT o de Claude pero no la herramienta, el menú la instala con winget y abre el inicio de sesión. Si no tenés ninguna, abre ChatGPT, Claude, Gemini o Perplexity en el navegador y pega ahí la captura y la pregunta.
+Se prende en Configuración, Juegos. Usa [Claude Code](https://code.claude.com), Codex o Antigravity si ya los tenés instalados y con la sesión iniciada, también si vinieron con la extensión de VS Code. Arranca con la que usaste más recientemente y la cambiás arriba del chat: cada pregunta gasta de tu plan. Con Claude arranca en Haiku y podés pasar a Sonnet u Opus; "Buscar a fondo" repite la pregunta con el modelo que sigue. Si tenés cuenta de ChatGPT o de Claude pero no la herramienta, el menú la instala con winget y abre el inicio de sesión. Si no tenés ninguna, abre ChatGPT, Claude, Gemini o Perplexity en el navegador y pega ahí la captura y la pregunta.
 
 - La IA también lee las páginas y las imágenes que tengas fijadas. Arriba del cuadro ves cuáles, y con un clic sacás la que no quieras.
 - Para copiar algo de una página, marcalo: aparece una franja con "Copiar" y "Al chat". En el chat se pega con clic derecho.
@@ -74,7 +76,7 @@ Se prende en Configuración, General. Usa [Claude Code](https://code.claude.com)
 
 Fijá una guía y tocá **Mod** arriba de la página. Tu Claude la lee una vez, arma las listas y abajo quedan el autor y el sitio. Después no gasta nada, y ya podés cerrar la página. Lo que tildás se guarda, y la IA del chat también lo lee.
 
-Un mod es un archivo `.json` con datos, sin programas adentro. Se carga desde Configuración, General, Mods:
+Un mod es un archivo `.json` con datos, sin programas adentro. Se carga desde Configuración, Juegos:
 
 ```json
 {
@@ -114,6 +116,10 @@ powershell -ExecutionPolicy Bypass -File armar.ps1
 ```
 
 Queda en `salida\Solapita.zip`. Para probar con datos aparte: `salida\app\Solapita.exe --datos C:\una\carpeta --visible`.
+
+## Seguridad
+
+Cómo avisar una falla en privado, cómo comprobar que la descarga sale de este código y qué hace el programa con lo delicado: [SECURITY.md](SECURITY.md). También: [privacidad](PRIVACIDAD.md) y [componentes de terceros](COMPONENTES.md).
 
 ## Licencia
 
