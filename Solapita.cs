@@ -705,7 +705,10 @@ partial class Solapita : Form {
     bool ubicada; IntPtr detras = new IntPtr(1);
     void Nivel(bool sube) {
         arriba = sube; const uint q = 0x13;
-        if (sube) SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, q);
+        if (sube) {
+            SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, q);
+            if ((GetWindowLong(Handle, -20) & 8) == 0) { arriba = false; NivelSolapas(false); return; } // Windows no deja pasar adelante de un programa de administrador: se reintenta, y las solapas no quedan sueltas
+        }
         else {
             // no va al fondo de todo sino justo detrás de la ventana que se tocó: así no la tapa otra que nadie tocó. Si ya estaba atrás, no se mueve
             bool encima = (GetWindowLong(Handle, -20) & 8) != 0; if (!encima && ubicada) return;

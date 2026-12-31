@@ -34,7 +34,9 @@ try:
         u.WindowFromPoint.argtypes = [w.POINT]
         def toca(x, y): u.SetCursorPos(x, y); time.sleep(.15); u.mouse_event(2, 0, 0, 0, 0); time.sleep(.05); u.mouse_event(4, 0, 0, 0, 0); time.sleep(.9)
         arriba = lambda t: bool(u.GetWindowLongW(ventana(t)[0], -20) & 8)
-        n = subprocess.Popen(['notepad.exe']); time.sleep(3); h = u.GetForegroundWindow(); b = ventana('Solapita')[1]; u.SetWindowPos(h, 0, b.left - 700, 40, 640, 560, 0x40); time.sleep(.5)
+        NP = r'C:\Windows\System32\notepad.exe'  # abierto por el Explorador, sin permisos de administrador: a uno de administrador Windows no lo deja tapar
+        def cierra(h): q = w.DWORD(); u.GetWindowThreadProcessId(h, ctypes.byref(q)); subprocess.run(['taskkill', '/F', '/PID', str(q.value)], capture_output=True)
+        subprocess.Popen(['explorer.exe', NP]); time.sleep(3.5); h = u.GetForegroundWindow(); b = ventana('Solapita')[1]; u.SetWindowPos(h, 0, b.left - 700, 40, 640, 560, 0x40); time.sleep(.5)
         ok('con otra ventana adelante, la barra va atrás', not arriba('Solapita'))
         toca(b.left + 200, b.bottom - 60); ok('al tocar la barra vienen las dos', arriba('Solapita') and arriba('Solapita, solapas'))
         for i in (1, 4, 2):
@@ -44,7 +46,7 @@ try:
         def duenio(x, y):
             q = w.DWORD(); u.GetWindowThreadProcessId(u.GetAncestor(u.WindowFromPoint(w.POINT(x, y)), 2), ctypes.byref(q)); return q.value
         q = w.DWORD(); u.GetWindowThreadProcessId(ventana('Solapita')[0], ctypes.byref(q)); mio = q.value; b = ventana('Solapita')[1]; px, py = b.left + 40, b.top + 24
-        m = subprocess.Popen(['notepad.exe']); time.sleep(2.5); c = u.GetForegroundWindow(); u.SetWindowPos(c, 0, b.left - 260, 0, 460, 700, 0x40); time.sleep(.5); ok('la grande tapa la barra al abrirla', duenio(px, py) != mio)
+        subprocess.Popen(['explorer.exe', NP]); time.sleep(3); c = u.GetForegroundWindow(); u.SetWindowPos(c, 0, b.left - 260, 0, 460, 700, 0x40); time.sleep(.5); ok('la grande tapa la barra al abrirla', duenio(px, py) != mio)
         toca(b.right - 40, b.bottom - 60); ok('se toca la barra y queda adelante', duenio(px, py) == mio)
         u.SetWindowPos(h, 0, 20, 60, b.left - 320, 500, 0x10); time.sleep(.2); toca(120, 400); ok('se toca la del costado: la barra sigue sobre la grande', not arriba('Solapita') and duenio(px, py) == mio); captura('al-costado')
         toca(b.left - 100, 500); ok('se toca la grande: ahora sí la tapa', duenio(px, py) != mio); captura('la-grande')
@@ -59,12 +61,12 @@ try:
                 return True
             u.EnumWindows(f, 0); sys.stdout.flush()
         # fijada: encima de lo común, pero una ventana maximizada la corre y el mouse en el borde la trae
-        n.kill(); time.sleep(.5); u.SetCursorPos(300, 300); g.evaluate("()=>manda({op:'fijar'})"); time.sleep(1); pila('fijada'); ok('fijada, encima de una ventana común', arriba('Solapita'))
+        cierra(h); time.sleep(.5); u.SetForegroundWindow(c); u.SetCursorPos(300, 300); g.evaluate("()=>manda({op:'fijar'})"); time.sleep(1); pila('fijada'); ok('fijada, encima de una ventana común', arriba('Solapita'))
         u.ShowWindow(c, 3); u.SetForegroundWindow(c); time.sleep(1.5); ok('con una maximizada se corre', not arriba('Solapita') and duenio(px, py) != mio); captura('fijada-maximizada')
         ancho = u.GetSystemMetrics(0); u.SetCursorPos(ancho - 1, 380); time.sleep(.5); pila('borde .5'); time.sleep(.7); pila('borde 1.2'); ok('mouse en el borde: aparece', arriba('Solapita') and duenio(px, py) == mio); captura('fijada-borde')
         u.SetCursorPos(200, 380); time.sleep(1.6); ok('mouse afuera: se va', not arriba('Solapita'))
         u.ShowWindow(c, 9); time.sleep(1.5); pila('achicada'); ok('al achicar la ventana, vuelve', arriba('Solapita')); g.evaluate("()=>manda({op:'fijar'})"); time.sleep(.6)
-        m.kill(); subprocess.run(['taskkill', '/F', '/IM', 'notepad.exe'], capture_output=True); g.evaluate('()=>pest(0)'); time.sleep(.5)
+        subprocess.run(['taskkill', '/F', '/IM', 'notepad.exe'], capture_output=True); g.evaluate('()=>pest(0)'); time.sleep(.5)
         t = g.locator('label', has_text='Abrir con Windows').locator('input'); ok('arranque apagado de entrada', not t.is_checked())
         ok('sin la hora de Windows', not g.locator('[data-k=hora]').is_visible())
         g.evaluate("()=>[...document.querySelectorAll('label')].find(l=>l.textContent.includes('Abrir con Windows')).querySelector('input').click()"); time.sleep(3); ok('prende el arranque', t.is_checked()); g.screenshot(path='salida/tienda-2.png')
