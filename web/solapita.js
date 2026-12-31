@@ -54,7 +54,14 @@ function fecha(t,ah=new Date()){const s=t.toLowerCase().normalize('NFD').replace
  if((m=/\b([01]?\d|2[0-3])[:.]([0-5]\d) ?(?:hs?)?\b/.exec(s))||(m=/\ba las? ([01]?\d|2[0-3])()\b/.exec(s))||(m=/\b([01]?\d|2[0-3])() ?hs?\b/.exec(s)))ho=[+m[1],+(m[2]||0)];
  if(!c&&!ho)return null;if(!c){c=new Date(d);c.setHours(...ho);if(c<=ah)c.setDate(c.getDate()+1)}else if(ho)c.setHours(...ho);else c.setHours(9);
  return{f:+c,h:ho?1:0}}
-function pone(x){const r=x.n?null:fecha(x.t);if(r){x.f=r.f;x.h=r.h;if(r.f<=Date.now())x.av=1;else delete x.av}else{delete x.f;delete x.h;delete x.av}}
+// una fecha puesta a mano manda sobre la que diga el texto
+const CAL='<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>',limpio=t=>t.replace(/\r\n?/g,'\n').replace(/[ \t\u00a0]+/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{3,}/g,'\n\n').trim();let FE=null;
+function ponFecha(x,d,hm){const f=new Date(d);f.setHours(...(hm||[9,0]),0,0);x.f=+f;x.h=hm?1:0;x.fm=1;if(x.f<=Date.now())x.av=1;else delete x.av}
+function sacaFecha(x){for(const k of['f','h','av','fm'])delete x[k]}
+function panelFecha(x,hecho){const d=document.createElement('div'),a=document.createElement('div'),b=document.createElement('div'),f=document.createElement('input'),h=document.createElement('input'),bt=(t,g,c)=>{const e=document.createElement('button');e.type='button';e.textContent=t;e.className=c||'';e.onclick=g;return e},dia=n=>{const y=new Date();return new Date(y.getFullYear(),y.getMonth(),y.getDate()+n)},v=x.f?new Date(x.f):null,ya=()=>{if(!f.value)return f.focus();const p=f.value.split('-');if(+p[0]<2000)return;ponFecha(x,new Date(+p[0],p[1]-1,+p[2]),h.value?h.value.split(':').map(Number):null);hecho()};
+ d.className='ed fp';f.type='date';h.type='time';f.setAttribute('aria-label','Día');h.setAttribute('aria-label','Hora, opcional');if(v){f.value=v.getFullYear()+'-'+dd(v.getMonth()+1)+'-'+dd(v.getDate());if(x.h)h.value=dd(v.getHours())+':'+dd(v.getMinutes())}
+ f.onkeydown=h.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();ya()}};a.append(...[['Hoy',0],['Mañana',1],['En una semana',7]].map(([t,n])=>bt(t,()=>{ponFecha(x,dia(n),h.value?h.value.split(':').map(Number):null);hecho()})));b.append(f,h,bt('Listo',ya,'li'));if(x.f)b.append(bt('Quitar',()=>{sacaFecha(x);hecho()}));d.append(a,b);return d}
+function pone(x){if(x.fm)return;const r=x.n?null:fecha(x.t);if(r){x.f=r.f;x.h=r.h;if(r.f<=Date.now())x.av=1;else delete x.av}else{delete x.f;delete x.h;delete x.av}}
 function cuando(x){const d=new Date(x.f),a=new Date(),q=(new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/864e5;return(Math.round(q)==0?'Hoy':Math.round(q)==1?'Mañana':d.toLocaleDateString('es-AR',{weekday:'short',day:'numeric',month:'short'}).replace(',','').replace(/^./,z=>z.toUpperCase()))+(x.h?' '+dd(d.getHours())+':'+dd(d.getMinutes()):'')}
 let VH=false; // hechos desplegados
 // colores e íconos, desplegados debajo de una nota o del cuadro mientras se escribe
@@ -63,31 +70,34 @@ function estilo(x,hecho){const d=document.createElement('div'),a=document.create
  ['',...SET.slice(0,-1)].forEach(k=>{const e=document.createElement('button');e.type='button';e.title=k?'':'Sin ícono';e.setAttribute('aria-label',k||'Sin ícono');e.className=(x.i||'')==k?'on':'';e.append(marca2({c:x.c,i:k}));e.onclick=()=>{x.i=k;hecho()};b.append(e)});d.append(a,b);return d}
 // tocar el texto lo edita ahí mismo: Enter o salir guarda, Esc deja el que estaba
 function edita(s,x,e){if(s.isContentEditable)return;s.contentEditable='plaintext-only';s.parentNode.classList.add('ab');s.focus();const g=getSelection(),r=e&&document.caretRangeFromPoint(e.clientX,e.clientY);if(r&&s.contains(r.startContainer)){g.removeAllRanges();g.addRange(r)}else{g.selectAllChildren(s);g.collapseToEnd()}
- let no=false;s.onkeydown=k=>{k.stopPropagation();if(k.key=='Enter'&&!k.isComposing){k.preventDefault();s.blur()}else if(k.key=='Escape'){no=true;s.blur()}};
- s.onblur=()=>{s.onblur=s.onkeydown=null;const t=s.textContent.replace(/\s+/g,' ').trim();s.contentEditable='false';s.parentNode.classList.remove('ab');if(!no&&t&&t!=x.t){x.t=t;pone(x);notas()}else s.textContent=x.t}}
+ let no=false;s.onkeydown=k=>{k.stopPropagation();if(k.key=='Enter'&&!k.shiftKey&&!k.isComposing){k.preventDefault();s.blur()}else if(k.key=='Escape'){no=true;s.blur()}};
+ s.onblur=()=>{s.onblur=s.onkeydown=null;const t=limpio(s.innerText);s.contentEditable='false';s.parentNode.classList.remove('ab');if(!no&&t&&t!=x.t){x.t=t;pone(x);notas()}else s.textContent=x.t}}
 function pinta(){const y=$('l').scrollTop;const una=(x,n)=>{const d=document.createElement('div');d.className='f'+(x.n?' nota':'')+(x.ok?' ok':'')+(x.n&&NA2==x?' ab':'');
  if(x.n){const m=document.createElement('button');m.type='button';m.className='mb';m.title='Color e ícono';m.setAttribute('aria-label','Color e ícono de la nota');m.setAttribute('aria-expanded',NA2==x);m.append(marca2(x));m.onclick=()=>{NA2=NA2==x?null:x;borrador(false);pinta()};d.append(m)}
  else{const c=document.createElement('input');c.type='checkbox';c.checked=!!x.ok;c.setAttribute('aria-label',x.t);c.onchange=()=>{x.ok=c.checked;notas()};d.append(c)}
- const s=document.createElement('span');s.textContent=x.t;s.title='Tocá para editar';s.onclick=e=>edita(s,x,e);const q=document.createElement('button');q.type='button';q.className='eq';q.textContent='×';q.setAttribute('aria-label','Borrar');q.onclick=()=>{if(NA2==x)NA2=null;L.splice(n,1);notas()};d.append(s);if(x.f&&!x.ok){const c=document.createElement('button');c.type='button';c.className='fe'+(x.f<Date.now()&&(x.h||new Date(x.f).toDateString()!=new Date().toDateString())?' ya':'');c.textContent=cuando(x);c.title='Te aviso ese día'+(x.h?' a esa hora':' a las 9')+'. Tocá para sacar la fecha';c.onclick=()=>{delete x.f;delete x.h;delete x.av;notas()};d.append(c)}d.append(q);
- return x.n&&NA2==x?[d,estilo(x,notas)]:[d]};
+ const s=document.createElement('span');s.textContent=x.t;s.title='Tocá para editar. Shift+Enter baja de renglón';s.onclick=e=>edita(s,x,e);const q=document.createElement('button');q.type='button';q.className='eq';q.textContent='×';q.setAttribute('aria-label','Borrar');q.onclick=()=>{if(NA2==x)NA2=null;L.splice(n,1);notas()};d.append(s);if(x.f&&!x.ok){const c=document.createElement('button');c.type='button';c.className='fe'+(x.f<Date.now()&&(x.h||new Date(x.f).toDateString()!=new Date().toDateString())?' ya':'');c.textContent=cuando(x);c.title='Te aviso ese día'+(x.h?' a esa hora':' a las 9')+'. Tocá para cambiarla o sacarla';c.onclick=()=>{FE=FE==x?null:x;NA2=null;pinta()};d.append(c)}else if(!x.ok){const c=document.createElement('button');c.type='button';c.className='cal';c.innerHTML=CAL;c.title='Ponerle fecha';c.setAttribute('aria-label','Ponerle fecha');c.onclick=()=>{FE=FE==x?null:x;NA2=null;pinta()};d.append(c)}d.append(q);
+ return x.n&&NA2==x?[d,estilo(x,notas)]:FE==x&&!x.ok?[d,panelFecha(x,()=>{FE=null;notas()})]:[d]};
  const he=(L||[]).filter(x=>x.ok).length,z=[];(L||[]).forEach((x,n)=>{if(!x.ok)z.push(...una(x,n))});
  if(he){const d=document.createElement('div'),v=document.createElement('button'),w=document.createElement('button');d.className='he';v.type=w.type='button';v.textContent=(VH?'▾ ':'▸ ')+he+(he==1?' hecho':' hechos');v.setAttribute('aria-expanded',VH);v.onclick=()=>{VH=!VH;pinta()};w.textContent='Vaciar';w.title='Se puede deshacer con Ctrl+Z';w.onclick=()=>{L=L.filter(x=>!x.ok);notas()};d.append(v);if(VH)d.append(w);z.push(d);if(VH)L.forEach((x,n)=>{if(x.ok)z.push(...una(x,n))})}
  $('l').replaceChildren(...z);$('l').scrollTop=y;const e=$('l').querySelector('.ed');if(e)e.scrollIntoView({block:'nearest'})}
 // el estilo de la nota que se está escribiendo
-let BO={},BA=false;
-function borrador(v){BA=v&&ti==1;$('gl').replaceChildren(...(ti?[marca2(BO)]:[]));$('gl').className=ti?'n':'';$('gl').title=ti?'Color e ícono':'';$('gl').disabled=!ti;const z=$('ne');z.replaceChildren(...(BA?[estilo(BO,()=>{borrador(true);$('t').focus()})]:[]))}
-$('gl').onclick=()=>{if(!ti)return;NA2=null;pinta();borrador(!BA)};
+let BO={},BA=false,BF=false;
+function borrador(v){BA=v&&ti==1;$('gl').replaceChildren(...(ti?[marca2(BO)]:[]));$('gl').className=ti?'n':'';$('gl').title=ti?'Color e ícono':'';$('gl').disabled=!ti;const z=$('ne');z.replaceChildren(...(BA?[estilo(BO,()=>{borrador(true);$('t').focus()})]:BF?[panelFecha(BO,()=>{BF=false;borrador(false);$('t').focus()})]:[]));$('gf').innerHTML=CAL;$('gf').classList.toggle('on',!!BO.f);$('gf').title=BO.f?'Fecha: '+cuando(BO):'Ponerle fecha'}
+function crece(){const t=$('t');$('fn').classList.toggle('alto',t.value.includes('\n')||t.value.length>24);t.style.height='auto';t.style.height=Math.min(t.scrollHeight,170)+'px'}
+$('gf').onclick=()=>{BF=!BF;NA2=FE=null;pinta();borrador(false)};$('t').oninput=crece;$('t').onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('fn').requestSubmit()}};
+$('gl').onclick=()=>{if(!ti)return;NA2=FE=null;BF=false;pinta();borrador(!BA)};
 // cada cambio guarda cómo estaba la lista, para Ctrl+Z y Ctrl+Y
 let PA='[]',AT=[],AD=[];
 const envia=()=>{PA=JSON.stringify(L);pinta();manda({op:'notas',texto:PA})};
 function notas(){if(JSON.stringify(L)!=PA){AT.push(PA);if(AT.length>50)AT.shift();AD=[]}envia()}
 function vuelve(de,a){if(!L||!de.length)return;a.push(PA);L=JSON.parse(de.pop());NA2=null;envia()}
 document.addEventListener('keydown',e=>{
- if(e.key=='Escape'&&(NA2||BA)){NA2=null;borrador(false);pinta();return}
+ if(e.key=='Escape'&&(NA2||BA||FE||BF)){NA2=FE=null;BF=false;borrador(false);pinta();return}
  if(!e.ctrlKey||e.altKey||$('vp').hidden)return;const k=e.key.toLowerCase(),d=document.activeElement;
  if(k!='z'&&k!='y'||d&&(d.isContentEditable||/^(INPUT|TEXTAREA)$/.test(d.tagName)&&d.type!='checkbox'&&d.value))return; // con texto a medio escribir, deshace el texto
  e.preventDefault();if(k=='y'||e.shiftKey)vuelve(AD,AT);else vuelve(AT,AD)});
-$('fn').onsubmit=e=>{e.preventDefault();const v=$('t').value.trim();if(v&&L){NA2=null;{const x=ti?{t:v,n:1,...BO}:{t:v};pone(x);L.unshift(x)}BO={};borrador(false);$('t').value='';notas()}};
+$('fn').onsubmit=e=>{e.preventDefault();const v=limpio($('t').value);if(v&&L){NA2=FE=null;BF=false;{const{c,i,...q}=BO,x=ti?{t:v,n:1,...BO}:{t:v,...q};pone(x);L.unshift(x)}BO={};borrador(false);$('t').value='';crece();notas()}};
+borrador(false);
 // agenda
 let hoy=new Date().toDateString(),M=new Date(new Date().getFullYear(),new Date().getMonth(),1),S=hoy,K=[],E={};
 function lee(c){const comp=new ICAL.Component(ICAL.parse(c.texto));comp.getAllSubcomponents('vtimezone').forEach(z=>{const id=z.getFirstPropertyValue('tzid');if(!ICAL.TimezoneService.has(id))ICAL.TimezoneService.register(z)});
@@ -141,7 +151,7 @@ setInterval(()=>{const h=new Date().toDateString();if(h!=hoy){if(S==hoy){S=h;M=n
 let PX=[],YA=new Set(),VR=true;
 function proximos(){const n=new Date(),r=reparte(new Date(n.getFullYear(),n.getMonth(),n.getDate()),new Date(+n+1728e5));PX=[];for(const k in r)for(const e of r[k])if(e.o>+n-6e4)PX.push(e)}
 function vigila(){const n=Date.now();if(VR)for(const e of PX){const k=e.o+e.t;if(e.o-n<=3e5&&e.o-n>-6e4&&!YA.has(k)){YA.add(k);const f=Math.round((e.o-n)/6e4);manda({op:'avisa',tipo:'evento',t:e.t,d:(f>0?'En '+f+' min':'Ahora')+' · '+e.h,v:e.v,m:e.v?'':e.m})}}
- let c=false;for(const x of L||[])if(x.f&&!x.ok&&!x.av&&x.f<=n){x.av=1;c=true;manda({op:'avisa',tipo:'check',t:x.t,d:cuando(x),v:'',m:''})}if(c)envia();else if(L&&L.some(x=>x.f)&&!$('l').querySelector('[contenteditable=plaintext-only]')&&vigila.d!=new Date().toDateString()){vigila.d=new Date().toDateString();pinta()}}
+ let c=false;for(const x of L||[])if(x.f&&!x.ok&&!x.av&&x.f<=n){x.av=1;c=true;manda({op:'avisa',tipo:'check',t:x.t.split('\n')[0],d:cuando(x),v:'',m:''})}if(c)envia();else if(L&&L.some(x=>x.f)&&!$('l').querySelector('[contenteditable=plaintext-only]')&&vigila.d!=new Date().toDateString()){vigila.d=new Date().toDateString();pinta()}}
 setInterval(vigila,15000);
 // configuración: 0 buscador, 1 accesos, 2 calendarios, 3 general
 function pest(n){marca('pe',n);[0,1,2,3].forEach(i=>$('p'+i).hidden=i!=n);scrollTo(0,0)}

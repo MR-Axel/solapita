@@ -18,7 +18,7 @@ Abrís el archivo y listo. Windows 10 u 11, sin permisos de administrador.
 - **Reloj, cronómetro y temporizador.** Siguen corriendo con la barra escondida.
 - **Clima** de la ciudad que elijas, sin usar tu ubicación.
 - **Accesos** a programas y páginas, con un set de íconos.
-- **Notas y checks.** Las notas llevan color e ícono. Si un check dice "sábado" o "mañana 18:30", te avisa ese día.
+- **Notas y checks.** Las notas llevan color e ícono. Si un check dice "sábado" o "mañana 18:30", te avisa ese día. También podés ponerles fecha a mano, y con Shift+Enter bajás de renglón.
 - **Aviso cinco minutos antes** de cada evento, con botón para entrar a la reunión.
 - **Varios Google Calendar juntos,** con botón para entrar a la reunión o ver la dirección en el mapa.
 - **Lo que suena,** con pausa, anterior y siguiente.

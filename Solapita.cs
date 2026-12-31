@@ -22,7 +22,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyCompany("Axel Rosso")]
 [assembly: System.Reflection.AssemblyCopyright("2026 Axel Rosso, licencia MIT")]
 [assembly: System.Reflection.AssemblyDescription("Barra lateral para Windows. Código: github.com/MR-Axel/solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.18.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.19.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -179,7 +179,7 @@ partial class Solapita : Form {
     }
 
     async Task Iniciar() {
-        CoreWebView2EnvironmentOptions op = new CoreWebView2EnvironmentOptions("--disable-gpu --renderer-process-limit=1 --disable-background-timer-throttling --disable-renderer-backgrounding --autoplay-policy=no-user-gesture-required");
+        CoreWebView2EnvironmentOptions op = new CoreWebView2EnvironmentOptions("--disable-gpu --renderer-process-limit=1 --disable-background-timer-throttling --disable-renderer-backgrounding --autoplay-policy=no-user-gesture-required", "es-AR"); // fechas como día/mes
         CoreWebView2Environment en = await CoreWebView2Environment.CreateAsync(null, Path.Combine(datos, "web"), op);
         await web.EnsureCoreWebView2Async(en);
         CoreWebView2 c = web.CoreWebView2;

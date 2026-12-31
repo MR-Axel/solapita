@@ -10,7 +10,7 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("Axel Rosso")]
 [assembly: AssemblyCopyright("2026 Axel Rosso, licencia MIT")]
 [assembly: AssemblyDescription("Instala Solapita para tu usuario. Código: github.com/MR-Axel/solapita")]
-[assembly: AssemblyVersion("1.18.0.0")]
+[assembly: AssemblyVersion("1.19.0.0")]
 static class Instalar {
     // en Windows 11 ya viene; en algunas PC con Windows 10, no
     static bool TieneMotor() {
@@ -36,7 +36,7 @@ static class Instalar {
             dynamic s = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
             dynamic l = s.CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Solapita.lnk")); l.TargetPath = exe; l.WorkingDirectory = d; l.Save();
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\Solapita")) {
-                k.SetValue("DisplayName", "Solapita"); k.SetValue("DisplayVersion", "1.18"); k.SetValue("DisplayIcon", exe); k.SetValue("InstallLocation", d);
+                k.SetValue("DisplayName", "Solapita"); k.SetValue("DisplayVersion", "1.19"); k.SetValue("DisplayIcon", exe); k.SetValue("InstallLocation", d);
                 k.SetValue("UninstallString", "\"" + exe + "\" --desinstalar"); k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1); }
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) k.SetValue("Solapita", "\"" + exe + "\"");
             Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = d, UseShellExecute = true });
