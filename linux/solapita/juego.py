@@ -9,7 +9,8 @@ import re
 import time
 from pathlib import Path
 
-from . import ia
+from . import ia, sigue
+from solapita.idiomas import T
 
 NO_JUEGOS = {'chrome', 'google-chrome', 'chromium', 'chromium-browser', 'firefox', 'firefox-esr', 'msedge', 'microsoft-edge', 'brave',
              'brave-browser', 'opera', 'vivaldi', 'epiphany', 'nautilus', 'gnome-shell', 'plasmashell', 'vlc', 'mpv', 'totem', 'celluloid',
@@ -221,6 +222,68 @@ def ventana_activa(monitores=()):
                 'clase': clase[1] if clase else '', 'completa': bool(completa), 'geo': geo}
     except Exception:  # la ventana se cerró mientras la mirábamos
         return None
+
+
+def estado_ventana(ventana, escala=1):
+    """Dónde está la ventana del juego y si se ve. None si no se sabe: ahí no se oculta nada."""
+    d = _pantalla()
+    if not d or not ventana:
+        return None
+    try:
+        raiz, hoy = d.screen().root, d.intern_atom
+
+        def ver(v):
+            w = d.create_resource_object('window', v)
+            estados = list(_propiedad(w, '_NET_WM_STATE') or ())
+            g, p = w.get_geometry(), raiz.translate_coords(w, 0, 0)
+            return w, estados, (p.x, p.y, g.width, g.height)
+
+        w, estados, geo = ver(ventana)
+        oculta = hoy('_NET_WM_STATE_HIDDEN') in estados or w.get_attributes().map_state != 2  # 2: a la vista
+        activa = _propiedad(raiz, '_NET_ACTIVE_WINDOW')
+        activa = activa[0] if activa is not None and len(activa) else 0
+        r = {'geo': tuple(x // escala for x in geo), 'oculta': bool(oculta), 'tapada': False}
+        if oculta or activa == ventana:
+            return r
+        pila = list(_propiedad(raiz, '_NET_CLIENT_LIST_STACKING') or ())
+        suyo = _propiedad(w, '_NET_WM_PID')
+        for v in pila[pila.index(ventana) + 1:] if ventana in pila else ():
+            try:
+                o, e, g = ver(v)
+                pid = _propiedad(o, '_NET_WM_PID')
+            except Exception:  # se cerró recién
+                continue
+            pid = pid[0] if pid is not None and len(pid) else 0
+            # las capas siempre encima y las del mismo juego no cuentan
+            if pid in (os.getpid(), suyo[0] if suyo is not None and len(suyo) else -1) or hoy('_NET_WM_STATE_HIDDEN') in e or hoy('_NET_WM_STATE_ABOVE') in e:
+                continue
+            if sigue.tapa(g, geo):
+                r['tapada'] = True
+                break
+        return r
+    except Exception:  # la ventana se cerró mientras la mirábamos
+        return None
+
+
+def ventana_de(datos):
+    """La ventana de un juego que se conoce por sus procesos, aunque no esté adelante."""
+    d = _pantalla()
+    if not d or not datos:
+        return None
+    try:
+        raiz = d.screen().root
+        for v in reversed(list(_propiedad(raiz, '_NET_CLIENT_LIST_STACKING') or ())):
+            try:
+                w = d.create_resource_object('window', v)
+                pid, clase, g = _propiedad(w, '_NET_WM_PID'), w.get_wm_class(), w.get_geometry()
+            except Exception:  # se cerró recién
+                continue
+            quien = {'pid': int(pid[0]) if pid is not None and len(pid) else 0, 'ventana': v, 'clase': clase[1] if clase else ''}
+            if g.width >= 400 and g.height >= 300 and es_ventana_del_juego(quien, dict(datos, ventana=None)):
+                return v
+    except Exception:
+        pass
+    return None
 
 
 def activar(ventana):
@@ -440,7 +503,7 @@ class Modo:
             return
         j.avisos += 1
         guardar_partida(self.n, j)
-        self.c('notificar', 'Ctrl+Alt+J: preguntale a tu IA', 'Modo juego activo. Ctrl+Alt+S recorta la pantalla')
+        self.c('notificar', T('Ctrl+Alt+J: preguntale a tu IA'), T('Modo juego activo. Ctrl+Alt+S recorta la pantalla'))
 
     # ---- el foco y el panel
     def es_nuestra(self, a):
@@ -536,8 +599,8 @@ class Modo:
                 self.aclarar()
             j.captura, j.mini = None, ''
             if pb is not None and captura.negra(pb):
-                self.n.mandar({'op': 'javiso', 'texto': 'La captura salió negra. Poné el juego en "ventana sin bordes".'})
-                motivo = 'La captura salió negra. Poné el juego en "ventana sin bordes".'
+                self.n.mandar({'op': 'javiso', 'texto': T('La captura salió negra. Poné el juego en "ventana sin bordes".')})
+                motivo = T('La captura salió negra. Poné el juego en "ventana sin bordes".')
                 pb = None
             if pb is not None:
                 j.captura = captura.jpg(pb, 1568, 82)
@@ -550,7 +613,7 @@ class Modo:
         self.despues(120 if oculto else 0, lambda: captura.capturar(self.n, lista, ventana))
 
     def otra_captura(self):
-        aviso = {'op': 'javiso', 'texto': 'Volvé al juego y tocá Ctrl+Alt+J para sacar otra captura.'}
+        aviso = {'op': 'javiso', 'texto': T('Volvé al juego y tocá Ctrl+Alt+J para sacar otra captura.')}
         if not self.juego_adelante():
             return self.n.mandar(aviso)
         if hay_xlib():
@@ -591,7 +654,7 @@ class Modo:
         else:
             self.esperar()
         t = t.replace('\r\n', '\n').strip()
-        self.n.mandar({'op': 'jpega', 't': t[:2000]} if t else {'op': 'javiso', 'texto': 'No hay texto copiado.'})
+        self.n.mandar({'op': 'jpega', 't': t[:2000]} if t else {'op': 'javiso', 'texto': T('No hay texto copiado.')})
 
     # ---- el chat
     def modelo_claude(self):
@@ -606,7 +669,7 @@ class Modo:
 
     def mandar_juego(self):
         j = self.actual
-        self.n.mandar({'op': 'juego', 'nombre': j.nombre, 'ficha': j.ficha, 'mini': j.mini,
+        self.n.mandar({'op': 'juego', 'nombre': T(j.nombre), 'ficha': j.ficha, 'mini': j.mini,
                        'turnos': [{'p': t[0], 'r': t[1], 'mini': t[2]} for t in j.turnos], 'hay': bool(j.pid),
                        'ias': list(ia.instaladas()) + list(ia.WEBS), 'ia': self.motor(), 'modelo': self.modelo_claude(),
                        'ocupada': self.ia is not None})
@@ -711,7 +774,7 @@ class Modo:
             if cortada:
                 r = ''
             elif not r:
-                r = 'Tardó demasiado y la corté. Probá de nuevo.' if corrida.tarde else ia.falla(m, error)
+                r = T('Tardó demasiado y la corté. Probá de nuevo.') if corrida.tarde else ia.falla(m, error)
             else:
                 j.turnos.append([pregunta, r, mini, grande])
                 guardar_sesion(self.n, j)
@@ -729,10 +792,10 @@ class Modo:
         """Las que no tienen un programa: se abre su página y la persona pega y envía."""
         j = self.actual
         j.captura, j.mini = None, ''
-        q = (j.nombre + ': ' if j.pid else '') + (t or '¿qué es lo importante de esta captura y qué me conviene hacer?')
-        q += '\n\nBuscá en la web antes de contestar, sobre todo zonas, actos y objetos, y no respondas de memoria. Si no lo encontrás, decilo.'
+        q = (j.nombre + ': ' if j.pid else '') + (t or T('¿qué es lo importante de esta captura y qué me conviene hacer?'))
+        q += T('\n\nBuscá en la web antes de contestar, sobre todo zonas, actos y objetos, y no respondas de memoria. Si no lo encontrás, decilo.')
         if j.ficha:
-            q += ' Mi partida, por si sirve (la zona puede estar vieja): ' + j.ficha
+            q += T(' Mi partida, por si sirve (la zona puede estar vieja): ') + j.ficha
         con, sola = ia.url_web(id_, q)
         from . import captura
         self.cerrar_chat(False)
@@ -740,11 +803,11 @@ class Modo:
             return self.n.abrir(con)
         if foto:
             captura.copiar_imagen(self.n, captura.de_bytes(foto))
-            aviso = 'Pegá la captura con Ctrl+V. Después tocá "Copiar la pregunta" y pegala también.'
-            self.c('notificar', 'Captura copiada', aviso, 'Copiar la pregunta', lambda *_: captura.copiar_texto(self.n, q))
+            aviso = T('Pegá la captura con Ctrl+V. Después tocá "Copiar la pregunta" y pegala también.')
+            self.c('notificar', T('Captura copiada'), aviso, T('Copiar la pregunta'), lambda *_: captura.copiar_texto(self.n, q))
         else:
             captura.copiar_texto(self.n, q)
-            self.c('notificar', 'Pregunta copiada', 'Pegala con Ctrl+V y enviala.')
+            self.c('notificar', T('Pregunta copiada'), T('Pegala con Ctrl+V y enviala.'))
         self.n.abrir(sola)
 
     # ---- mensajes de la interfaz

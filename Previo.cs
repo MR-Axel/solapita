@@ -14,10 +14,10 @@ static class Previo {
     public static bool Listo() {
         string d = Application.StartupPath;
         if (!File.Exists(Path.Combine(d, @"web\index.html")) || !File.Exists(Path.Combine(d, "Microsoft.Web.WebView2.Core.dll"))) {
-            MessageBox.Show("Primero descomprimí el ZIP: clic derecho, \"Extraer todo\".\n\nDespués abrí Solapita.exe desde esa carpeta.", "Solapita"); return false; }
-        if (Environment.OSVersion.Version.Build < 19041) { MessageBox.Show("Solapita necesita Windows 10 versión 2004 o más nuevo, o Windows 11.", "Solapita"); return false; }
+            MessageBox.Show(Idi.T("Primero descomprimí el ZIP: clic derecho, \"Extraer todo\".\n\nDespués abrí Solapita.exe desde esa carpeta."), "Solapita"); return false; }
+        if (Environment.OSVersion.Version.Build < 19041) { MessageBox.Show(Idi.T("Solapita necesita Windows 10 versión 2004 o más nuevo, o Windows 11."), "Solapita"); return false; }
         if (TieneMotor()) return true;
-        if (MessageBox.Show("Falta WebView2, el motor web de Microsoft que usa Solapita.\n\nAceptá para abrir la descarga oficial. Instalalo y volvé a abrir Solapita.", "Solapita", MessageBoxButtons.OKCancel) == DialogResult.OK)
+        if (MessageBox.Show(Idi.T("Falta WebView2, el motor web de Microsoft que usa Solapita.\n\nAceptá para abrir la descarga oficial. Instalalo y volvé a abrir Solapita."), "Solapita", MessageBoxButtons.OKCancel) == DialogResult.OK)
             Process.Start(new ProcessStartInfo("https://developer.microsoft.com/microsoft-edge/webview2/") { UseShellExecute = true });
         return false;
     }

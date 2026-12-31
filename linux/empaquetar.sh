@@ -16,6 +16,8 @@ texto() { mkdir -p "$(dirname "$2")"; sed 's/\r$//' "$1" > "$2"; }
 
 for f in "$aqui"/solapita/*.py "$aqui"/solapita/*.js; do texto "$f" "$p/usr/lib/solapita/solapita/$(basename "$f")"; done
 for f in index.html solapita.css solapita.js ical.js; do texto "$raiz/web/$f" "$p/usr/lib/solapita/web/$f"; done
+texto "$aqui/solapita/textos.json" "$p/usr/lib/solapita/solapita/textos.json"
+texto "$raiz/idiomas.json" "$p/usr/lib/solapita/idiomas.json"
 printf '%s\n' "$version" > "$p/usr/lib/solapita/VERSION"
 texto "$aqui/deb/solapita" "$p/usr/bin/solapita"
 texto "$aqui/deb/$id.desktop" "$p/usr/share/applications/$id.desktop"

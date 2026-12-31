@@ -29,7 +29,7 @@ jobs:
         if: always() && matrix.os != 'ubuntu-26.04'
         run: |
           mkdir -p linux/salida
-          dbus-run-session -- xvfb-run -a -s "-screen 0 1600x900x24" bash -c 'mutter --x11 --replace --sm-disable > linux/salida/mutter.txt 2>&1 & sleep 4; timeout 90 python3 linux/pruebas/recorrido.py' 2>&1 | tee linux/salida/recorrido.txt
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1600x900x24" bash -c 'mutter --x11 --replace --sm-disable > linux/salida/mutter.txt 2>&1 & sleep 4; timeout 120 python3 linux/pruebas/recorrido.py' 2>&1 | tee linux/salida/recorrido.txt
           exit ${PIPESTATUS[0]}
       # 26.04 ya no trae sesión X11: se prueba en el escritorio GNOME con Wayland
       - name: Usarla en GNOME con Wayland

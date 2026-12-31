@@ -22,12 +22,12 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyCompany("Axel Rosso")]
 [assembly: System.Reflection.AssemblyCopyright("2026 Axel Rosso, licencia MIT")]
 [assembly: System.Reflection.AssemblyDescription("Barra lateral para Windows. Código: github.com/MR-Axel/solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.22.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.24.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public const string Quitar = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Solapita";
-    public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static bool AdelanteDePrueba; public static string IAsDePrueba; public static Point? MouseDePrueba; public static int Compilado = Environment.OSVersion.Version.Build; public static bool Once { get { return Compilado >= 22000; } } public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
+    public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static bool AdelanteDePrueba; public static string IAsDePrueba; public static Point? MouseDePrueba; public static IntPtr? FrenteDePrueba; public static int Compilado = Environment.OSVersion.Version.Build; public static bool Once { get { return Compilado >= 22000 && !Tienda.Es; } } public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
     [STAThread]
     static void Main(string[] a) { if (Previo.Listo()) Empezar(a); }
     // aparte, para que el mensaje de Previo salga aunque falten las DLL
@@ -37,23 +37,24 @@ static class Programa {
         Application.EnableVisualStyles();
         if (a.Length > 0 && a[0] == "--desinstalar") { Desinstalar(); return; }
         string datos = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Solapita");
+        if (Tienda.Es) datos = Tienda.Datos(datos);
         bool prueba = a.Length > 1 && a[0] == "--datos";
         if (prueba) { datos = a[1]; if (Array.IndexOf(a, "--visible") < 0) Corrida = 6000; int jp = Array.IndexOf(a, "--juego"); if (jp > 0 && jp + 1 < a.Length) int.TryParse(a[jp + 1], out JuegoDePrueba); int ep = Array.IndexOf(a, "--espera"); if (ep > 0 && ep + 1 < a.Length) int.TryParse(a[ep + 1], out EsperaDePrueba); AdelanteDePrueba = Array.IndexOf(a, "--adelante") > 0; if (Array.IndexOf(a, "--w10") > 0) Compilado = 19045; int ip = Array.IndexOf(a, "--ias"); if (ip > 0 && ip + 1 < a.Length) IAsDePrueba = a[ip + 1]; int vp = Array.IndexOf(a, "--version"); if (vp > 0 && vp + 1 < a.Length) VersionDePrueba = a[vp + 1]; }
         bool nuevo;
         using (new Mutex(true, prueba ? "SolapitaPrueba" : "SolapitaUnica", out nuevo)) {
             if (!nuevo) return;
-            Directory.CreateDirectory(datos);
+            Directory.CreateDirectory(datos); int di = Array.IndexOf(a, "--idioma"); Idi.Elegir(datos, !prueba ? null : di > 0 && di + 1 < a.Length ? a[di + 1] : "es");
             Application.Run(new Solapita(datos, prueba));
         }
     }
     static void Desinstalar() {
-        if (MessageBox.Show("¿Desinstalar Solapita?\n\nTus notas quedan guardadas en AppData\\Local\\Solapita.", "Solapita", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+        if (MessageBox.Show(Idi.T("¿Desinstalar Solapita?\n\nTus notas quedan guardadas en AppData\\Local\\Solapita."), "Solapita", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
         string yo = Application.ExecutablePath;
         foreach (Process p in Process.GetProcessesByName("Solapita"))
             if (p.Id != Process.GetCurrentProcess().Id) try { p.Kill(); p.WaitForExit(4000); } catch { }
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Correr, true)) if (k != null) k.DeleteValue("Solapita", false);
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", true)) if (k != null) k.DeleteValue("Solapita", false);
-        Solapita.PonerHora(true);
+        Solapita.PonerHora(true, true);
         Registry.CurrentUser.DeleteSubKeyTree(Quitar, false);
         File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Solapita.lnk"));
         // solo los archivos que puso el instalador, no la carpeta entera
@@ -99,11 +100,15 @@ class Pestana : Form {
                 using (Pen l = new Pen(Color.FromArgb(encima ? 230 : os ? 105 : 140, li, li, li), 1.6f * e) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round, LineJoin = System.Drawing.Drawing2D.LineJoin.Round })
                     g.DrawLines(l, new[] { new PointF(cx + d / 2, cy - 1.7f * d), new PointF(cx - d / 2, cy), new PointF(cx + d / 2, cy + 1.7f * d) });
             }
-            IntPtr sc = GetDC(IntPtr.Zero), m = CreateCompatibleDC(sc), k = b.GetHbitmap(Color.FromArgb(0)), v = SelectObject(m, k);
-            Point o = new Point(0, 0), q = new Point(s.Right - w + Programa.Corrida, Lugar.Top); Size z2 = new Size(w, h); Mezcla mz = new Mezcla { alfa = 255, formato = 1 };
-            UpdateLayeredWindow(Handle, sc, ref q, ref z2, m, ref o, 0, ref mz, 2);
-            SelectObject(m, v); DeleteObject(k); DeleteDC(m); ReleaseDC(IntPtr.Zero, sc);
+            Subir(Handle, b, new Point(s.Right - w + Programa.Corrida, Lugar.Top), 255);
         }
+    }
+    // pasa un dibujo con transparencia a la ventana
+    public static void Subir(IntPtr ventana, Bitmap b, Point q, byte alfa) {
+        IntPtr sc = GetDC(IntPtr.Zero), m = CreateCompatibleDC(sc), k = b.GetHbitmap(Color.FromArgb(0)), v = SelectObject(m, k);
+        Point o = new Point(0, 0); Size z = b.Size; Mezcla mz = new Mezcla { alfa = alfa, formato = 1 };
+        UpdateLayeredWindow(ventana, sc, ref q, ref z, m, ref o, 0, ref mz, 2);
+        SelectObject(m, v); DeleteObject(k); DeleteDC(m); ReleaseDC(IntPtr.Zero, sc);
     }
     [StructLayout(LayoutKind.Sequential, Pack = 1)] struct Mezcla { public byte op, marcas, alfa, formato; }
     [DllImport("user32.dll")] static extern bool UpdateLayeredWindow(IntPtr h, IntPtr d, ref Point p, ref Size t, IntPtr s, ref Point o, int c, ref Mezcla m, int f);
@@ -118,7 +123,7 @@ class Acc { public string id = ""; public string nombre = ""; public string dest
 class Accesos { public List<string> activos = new List<string>(); public List<Acc> propios = new List<Acc>(); }
 
 partial class Solapita : Form {
-    const string Host = "https://solapita.local/";
+    const string Host = "https://solapita.example/";
     readonly string datos;
     readonly WebView2 web = new WebView2();
     readonly NotifyIcon bandeja = new NotifyIcon();
@@ -146,19 +151,11 @@ partial class Solapita : Form {
         evento = AlCambiar;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         bandeja.Icon = Icon; bandeja.Text = "Solapita"; bandeja.Visible = true;
-        ContextMenuStrip m = new ContextMenuStrip();
-        m.Items.Add("Traer al frente (Ctrl+Alt+B)", null, delegate { Traer(true); });
-        ToolStripMenuItem v = enEscritorio = new ToolStripMenuItem("Visible en el escritorio") { Checked = !escondida };
-        v.Click += delegate { Ajustar(false, !escondida); };
-        ToolStripMenuItem w = new ToolStripMenuItem("Iniciar con Windows") { CheckOnClick = true };
-        using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Programa.Correr)) w.Checked = k != null && k.GetValue("Solapita") != null;
-        w.CheckedChanged += delegate { using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Programa.Correr)) if (w.Checked) k.SetValue("Solapita", "\"" + Application.ExecutablePath + "\""); else k.DeleteValue("Solapita", false); };
-        m.Items.Add(v); m.Items.Add(w); m.Items.Add("Salir", null, delegate { Close(); });
-        bandeja.ContextMenuStrip = m;
+        ArmarMenu();
         bandeja.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Traer(true); };
         reloj.Tick += delegate { Pulso(); };
         SystemEvents.DisplaySettingsChanged += Pantalla; SystemEvents.UserPreferenceChanged += Tema;
-        Load += async delegate { try { await Iniciar(); } catch (Exception x) { Registrar(x); MessageBox.Show("Solapita no pudo arrancar:\n" + x.Message, "Solapita"); Close(); } };
+        Load += async delegate { try { await Iniciar(); } catch (Exception x) { Registrar(x); MessageBox.Show(Idi.T("Solapita no pudo arrancar:\n") + x.Message, "Solapita"); Close(); } };
         FormClosing += delegate { foreach (Partida j in partidas.Values) if (j.pid != 0) GuardarMesa(j.clave); cerrandoMesa = true; }; FormClosed += delegate { reloj.Stop(); cerrando = true; HoraWindows(); UnhookWinEvent(gancho); UnregisterHotKey(Handle, 1); UnregisterHotKey(Handle, 2); UnregisterHotKey(Handle, 3); UnregisterHotKey(Handle, 4); UnregisterHotKey(Handle, 5); UnregisterHotKey(Handle, 6); Soltar(); Cortar(); bandeja.Visible = false; bandeja.Dispose(); SystemEvents.DisplaySettingsChanged -= Pantalla; SystemEvents.UserPreferenceChanged -= Tema; };
     }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x80; return c; } }
@@ -174,27 +171,56 @@ partial class Solapita : Form {
     void Marco() { int o = Oscuro() ? 1 : 0; DwmSetWindowAttribute(Handle, 20, ref o, 4); }
     public static bool Oscuro() { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")) return k != null && 0.Equals(k.GetValue("AppsUseLightTheme")); }
     void Pantalla(object s, EventArgs e) { if (IsHandleCreated) BeginInvoke((Action)Ubicar); }
-    void Tema(object s, UserPreferenceChangedEventArgs e) { if (e.Category == UserPreferenceCategory.General && IsHandleCreated) BeginInvoke((Action)delegate { BackColor = Oscuro() ? Color.FromArgb(27, 33, 38) : Color.FromArgb(238, 242, 245); web.DefaultBackgroundColor = BackColor; Marco(); if (tira != null && tira.Visible) tira.Pintar(); }); }
+    void Tema(object s, UserPreferenceChangedEventArgs e) { if (e.Category == UserPreferenceCategory.General && IsHandleCreated) BeginInvoke((Action)delegate { BackColor = Oscuro() ? Color.FromArgb(27, 33, 38) : Color.FromArgb(238, 242, 245); web.DefaultBackgroundColor = BackColor; Marco(); if (tira != null && tira.Visible) tira.Pintar(); if (solapas != null) solapas.Repintar(); }); }
+    int anchoBarra = 100; // en % del original
+    void LeerAncho() { string f = Path.Combine(datos, "ancho.txt"); int v; if (File.Exists(f) && int.TryParse(File.ReadAllText(f), out v)) anchoBarra = Math.Max(90, Math.Min(150, v)); }
+    void Ensanchar(string t) { int v; if (!int.TryParse(t, out v)) return; anchoBarra = Math.Max(90, Math.Min(150, v)); Escribir("ancho.txt", Encoding.UTF8.GetBytes(anchoBarra.ToString())); if (!chat) Ubicar(); }
     void Ubicar() {
         Rectangle a = Screen.PrimaryScreen.WorkingArea; float e; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f;
-        int n = (int)(332 * e), m = (int)(12 * e), b = (int)((a.Bottom == Screen.PrimaryScreen.Bounds.Bottom ? 60 : 12) * e);
-        Bounds = new Rectangle(a.Right - n - m + Programa.Corrida, a.Top + m, n, a.Height - m - b);
+        int n = (int)(332 * anchoBarra / 100.0 * e), m = (int)(12 * e), b = (int)((a.Bottom == Screen.PrimaryScreen.Bounds.Bottom ? 60 : 12) * e);
+        Bounds = new Rectangle(a.Right - n - m + Programa.Corrida, a.Top + m, n, a.Height - m - b); SolapasAlDia();
+    }
+    // las solapas de Configuración siguen a la barra: mismo lugar, misma transparencia, mismo nivel
+    Solapas solapas; bool configurando; int solapa;
+    void SolapasAlDia() {
+        bool ver = configurando && Visible && !chat && !bajando; if (solapas == null) { if (!ver) return; solapas = new Solapas { Eligio = n => Mandar(new { op = "solapa", n = n }) }; }
+        bool nueva = ver && !solapas.Visible; float e; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f;
+        solapas.Poner(ver, solapa, new Point(Left, Top + (int)(58 * e)), (byte)Math.Max(0, Math.Min(255, Math.Round(claraVa < 0 ? 255 : claraVa)))); if (nueva) NivelSolapas(arriba);
+    }
+    void NivelSolapas(bool sube) {
+        if (solapas == null || !solapas.Visible) return; if (sube) { SetWindowPos(solapas.Handle, new IntPtr(-1), 0, 0, 0, 0, 0x213); return; }
+        SetWindowPos(solapas.Handle, new IntPtr(-2), 0, 0, 0, 0, 0x213); SetWindowPos(solapas.Handle, detras, 0, 0, 0, 0, 0x213);
     }
 
+    void ArmarMenu() {
+        ContextMenuStrip m = new ContextMenuStrip(), antes = bandeja.ContextMenuStrip;
+        m.Items.Add(Idi.T("Traer al frente (Ctrl+Alt+B)"), null, delegate { Traer(true); });
+        ToolStripMenuItem v = enEscritorio = new ToolStripMenuItem(Idi.T("Visible en el escritorio")) { Checked = !escondida };
+        v.Click += delegate { Ajustar(false, !escondida); };
+        ToolStripMenuItem w = new ToolStripMenuItem(Idi.T("Iniciar con Windows")) { CheckOnClick = true };
+        using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Programa.Correr)) w.Checked = k != null && k.GetValue("Solapita") != null;
+        w.CheckedChanged += delegate { using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Programa.Correr)) if (w.Checked) k.SetValue("Solapita", "\"" + Application.ExecutablePath + "\""); else k.DeleteValue("Solapita", false); };
+        m.Items.Add(v); if (!Tienda.Es) m.Items.Add(w); m.Items.Add(Idi.T("Salir"), null, delegate { Close(); });
+        bandeja.ContextMenuStrip = m; if (antes != null) antes.Dispose();
+    }
+    // cambiar de idioma no reinicia nada: se rearma el menú y se vuelve a cargar la barra
+    string guion;
+    async Task PonerIdioma() { CoreWebView2 c = web.CoreWebView2; if (guion != null) c.RemoveScriptToExecuteOnDocumentCreated(guion); guion = await c.AddScriptToExecuteOnDocumentCreatedAsync(Idi.Guion()); }
+    async void CambiarIdioma(string v) { if (!Idi.Poner(v)) return; Escribir("idioma.txt", Encoding.UTF8.GetBytes(v)); ArmarMenu(); await PonerIdioma(); if (solapas != null) solapas.Repintar(); web.CoreWebView2.Reload(); }
     async Task Iniciar() {
-        CoreWebView2EnvironmentOptions op = new CoreWebView2EnvironmentOptions("--disable-gpu --renderer-process-limit=1 --disable-background-timer-throttling --disable-renderer-backgrounding --autoplay-policy=no-user-gesture-required", "es-AR"); // fechas como día/mes
+        CoreWebView2EnvironmentOptions op = new CoreWebView2EnvironmentOptions("--disable-gpu --renderer-process-limit=1 --disable-background-timer-throttling --disable-renderer-backgrounding --autoplay-policy=no-user-gesture-required", Idi.Cultura); // fechas como día/mes
         CoreWebView2Environment en = await CoreWebView2Environment.CreateAsync(null, Path.Combine(datos, "web"), op);
         await web.EnsureCoreWebView2Async(en);
         CoreWebView2 c = web.CoreWebView2;
         c.Settings.AreDefaultContextMenusEnabled = false; c.Settings.IsStatusBarEnabled = false; c.Settings.IsZoomControlEnabled = false;
         c.Settings.AreDevToolsEnabled = false; c.Settings.IsPasswordAutosaveEnabled = false; c.Settings.IsGeneralAutofillEnabled = false; c.Settings.AreBrowserAcceleratorKeysEnabled = false;
-        c.SetVirtualHostNameToFolderMapping("solapita.local", Path.Combine(Application.StartupPath, "web"), CoreWebView2HostResourceAccessKind.Deny);
+        c.SetVirtualHostNameToFolderMapping("solapita.example", Path.Combine(Application.StartupPath, "web"), CoreWebView2HostResourceAccessKind.Deny);
         c.NavigationStarting += delegate(object s, CoreWebView2NavigationStartingEventArgs e) { if (!e.Uri.StartsWith(Host)) e.Cancel = true; };
         c.NewWindowRequested += delegate(object s, CoreWebView2NewWindowRequestedEventArgs e) { e.Handled = true; };
         c.ProcessFailed += delegate(object s, CoreWebView2ProcessFailedEventArgs e) { Registrar(new Exception("Falló " + e.ProcessFailedKind)); if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) c.Reload(); };
         c.WebMessageReceived += delegate(object s, CoreWebView2WebMessageReceivedEventArgs e) { if (e.Source.StartsWith(Host)) try { Mensaje(js.Deserialize<Dictionary<string, object>>(e.WebMessageAsJson)); } catch (Exception x) { Registrar(x); } };
         c.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Auto;
-        LeerCals(); LeerClaras(); Aclarar();
+        LeerCals(); LeerClaras(); Aclarar(); LeerAncho(); if (anchoBarra != 100) Ubicar();
         string mr = Path.Combine(datos, "red.json");
         try { if (File.Exists(mr)) memoria = js.Deserialize<Memoria>(File.ReadAllText(mr)) ?? new Memoria(); } catch (Exception x) { Registrar(x); }
         // reiniciar el programa no adelanta la próxima medición de velocidad
@@ -203,11 +229,11 @@ partial class Solapita : Form {
         try { if (File.Exists(y)) foreach (KeyValuePair<string, bool> v in js.Deserialize<Dictionary<string, bool>>(File.ReadAllText(y))) if (general.ContainsKey(v.Key)) general[v.Key] = v.Value; } catch (Exception x) { Registrar(x); }
         string g = Path.Combine(datos, "reloj.json");
         if (File.Exists(g)) try { Dictionary<string, object> d = js.Deserialize<Dictionary<string, object>>(File.ReadAllText(g)); if (d.ContainsKey("t")) fin = (long)double.Parse(T(d, "fin"), System.Globalization.CultureInfo.InvariantCulture); } catch (Exception x) { Registrar(x); }
-        c.Navigate(Host + "index.html");
+        await PonerIdioma(); c.Navigate(Host + "index.html");
         gancho = SetWinEventHook(3, 3, IntPtr.Zero, evento, 0, 0, 0);
         reloj.Start();
         if (escondida) { arriba = false; Visible = false; } else Acomodar();
-        HoraWindows(); Tirador(); AtajoJuego(); if (!callada || Array.IndexOf(Environment.GetCommandLineArgs(), "--copia") > 0) AddClipboardFormatListener(Handle);
+        HoraWindows(); Tirador(); AtajoJuego(); AtajosFijas(); AvisarGeneral(); if (!callada || Array.IndexOf(Environment.GetCommandLineArgs(), "--copia") > 0) AddClipboardFormatListener(Handle);
     }
     static readonly System.Text.RegularExpressions.Regex Video = new System.Text.RegularExpressions.Regex(@"^(meet\.google\.com|([\w-]+\.)*zoom\.us|teams\.(microsoft|live)\.com|([\w-]+\.)*webex\.com|whereby\.com)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     static readonly Dictionary<string, string> Buscadores = new Dictionary<string, string> {
@@ -219,16 +245,19 @@ partial class Solapita : Form {
         if ((general["juego"] || T(m, "op") == "jclara") && MensajeJuego(m)) return;
         switch (T(m, "op")) {
             case "listo":
-                lista = true; sonaba = ""; string n = Path.Combine(datos, "notas.json");
+                lista = true; sonaba = ""; if (Tienda.Es) LeerTienda(); string n = Path.Combine(datos, "notas.json");
                 Mandar(new { op = "notas", texto = File.Exists(n) ? File.ReadAllText(n) : "[]" });
                 string r = Path.Combine(datos, "reloj.json"); Mandar(new { op = "reloj", texto = File.Exists(r) ? File.ReadAllText(r) : "{}" });
                 AvisarGeneral(); AvisarMods(); AvisarFijas(); AvisarVersion(""); LeerCiudad(); proximoClima = DateTime.MinValue; botonClima = -1; LeerAccesos(); string z = Path.Combine(datos, "buscador.json"); if (File.Exists(z)) Mandar(new { op = "pref", texto = File.ReadAllText(z) }); AvisarCals(); AvisarAjustes(); proxima = DateTime.Now; break;
             case "fijar": Ajustar(!fijada, false); break;
             case "esconder": Ajustar(false, true); break;
             case "notas": Escribir("notas.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
-            case "buscar": { string b; if (Buscadores.TryGetValue(T(m, "m"), out b)) Abrir(b + Uri.EscapeDataString(T(m, "q"))); break; }
+            case "solapas": configurando = T(m, "v") == "True"; int.TryParse(T(m, "n"), out solapa); SolapasAlDia(); break;
+            case "idioma": CambiarIdioma(T(m, "v")); break;
+            case "ancho": Ensanchar(T(m, "v")); break;
+            case "buscar": { string b; if (Buscadores.TryGetValue(T(m, "m"), out b)) Abrir(b.Replace("//es.", "//" + Idi.Codigo + ".") + Uri.EscapeDataString(T(m, "q"))); break; }
             case "red": if (T(m, "m") == "medir") Medir(); else Abrir("ms-settings:network-status"); break;
-            case "gen": { string i = T(m, "k"); if (general.ContainsKey(i)) { general[i] = !general[i]; Escribir("general.json", Encoding.UTF8.GetBytes(js.Serialize(general))); AvisarGeneral(); HoraWindows(); AtajoJuego(); } break; }
+            case "gen": { string i = T(m, "k"); if (general.ContainsKey(i)) { general[i] = !general[i]; Escribir("general.json", Encoding.UTF8.GetBytes(js.Serialize(general))); AtajosFijas(); AvisarGeneral(); AvisarFijas(); HoraWindows(); AtajoJuego(); } break; }
             case "pref": Escribir("buscador.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
             case "evento": if (System.Text.RegularExpressions.Regex.IsMatch(T(m, "f"), @"^\d{8}T\d{6}/\d{8}T\d{6}$")) { Abrir("https://calendar.google.com/calendar/render?action=TEMPLATE&dates=" + T(m, "f")); apuro = DateTime.Now.AddMinutes(6); proxima = DateTime.Now.AddMinutes(1); } break;
             case "musica": Mover(T(m, "m")); break;
@@ -239,6 +268,8 @@ partial class Solapita : Form {
             case "sincaptura": ultima = null; direccion = ""; break;
             case "avisa": Avisar(m); break;
             case "verversion": Actualizar(); break;
+            // abre una página en el navegador: la app no manda nada, y lo que se cuenta es lo que la persona toca ahí
+            case "opinar": Abrir("https://axelrosso.com/solapita/opinar/?i=" + Idi.Codigo + "&v=" + Version.ToString(2) + (T(m, "m") == "sin-ia" ? "&m=sin-ia" : "")); break;
             case "ciudad": BuscarCiudad(T(m, "q"), T(m, "zona")); break;
             case "ciudadok": ElegirCiudad(T(m, "nombre"), T(m, "lat"), T(m, "lon")); break;
             case "modcargar": CargarMod(); break;
@@ -273,34 +304,59 @@ partial class Solapita : Form {
     void Registrar(Exception x) { try { File.AppendAllText(Path.Combine(datos, "errores.txt"), DateTime.Now.ToString("s") + " " + x.GetType().Name + ": " + x.Message + "\r\n"); } catch { } }
 
     // hora de Windows y red
-    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "solapa", false }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "reuniones", true }, { "capturas", true }, { "anuncios", true }, { "pista", true } };
-    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], capturas = general["capturas"], anuncios = general["anuncios"], pista = general["pista"], arranque = Arranca(), claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
+    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "solapa", false }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "reuniones", true }, { "capturas", true }, { "alcopiar", false }, { "anuncios", true }, { "pista", true }, { "fijas", true } };
+    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], fijas = general["fijas"], combo = Fijas.Combo, arranque = Arranca(), ancho = anchoBarra, solapas = true, claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
     // el apagado se anota donde lo anota Windows: así una actualización no lo vuelve a prender
     const string Aprobados = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; string Clave { get { return callada ? "SolapitaPrueba" : "Solapita"; } }
     bool Arranca() {
+        if (Tienda.Es) return Tienda.Prendido;
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Programa.Correr)) if (k == null || k.GetValue(Clave) == null) return false;
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Aprobados)) { byte[] v = k == null ? null : k.GetValue(Clave) as byte[]; return v == null || v.Length == 0 || (v[0] & 1) == 0; }
     }
+    async void LeerTienda() { try { await Tienda.Leer(); AvisarGeneral(); } catch (Exception x) { Registrar(x); } }
+    async void ArrancarTienda(bool si) {
+        try { if (!await Tienda.Arrancar(si)) Abrir("ms-settings:startupapps"); } catch (Exception x) { Registrar(x); } AvisarGeneral();
+    }
     void Arrancar(bool si) {
+        if (Tienda.Es) { ArrancarTienda(si); return; }
         using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Programa.Correr)) k.SetValue(Clave, "\"" + Application.ExecutablePath + "\"");
         byte[] v = new byte[12]; v[0] = (byte)(si ? 2 : 3); if (!si) BitConverter.GetBytes(DateTime.UtcNow.ToFileTimeUtc()).CopyTo(v, 4);
         using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Aprobados)) k.SetValue(Clave, v, RegistryValueKind.Binary);
     }
     bool cerrando;
-    void HoraWindows() { if (!callada && Programa.Once) PonerHora(cerrando || escondida || !general["hora"]); }
-    public static void PonerHora(bool ver) {
+    void HoraWindows() { if (!callada && Programa.Once) PonerHora(cerrando || escondida || !general["hora"] || sinHora, cerrando); }
+    // si otra ventana tapa el reloj de la barra, el de Windows vuelve; así siempre hay una hora a la vista
+    bool sinHora, sinHoraAhora; DateTime sinHoraDesde, miradaHora;
+    void HoraSegunBarra() {
+        if (callada || !Programa.Once || !general["hora"] || escondida || chat || DateTime.UtcNow < miradaHora) return; miradaHora = DateTime.UtcNow.AddMilliseconds(400); if (PantallaCompleta()) return;
+        bool t = !Visible || GetAncestor(WindowFromPoint(new Point(Left + Width / 4, Top + Math.Min(Height / 4, 130))), 2) != Handle; if (t != sinHoraAhora) { sinHoraAhora = t; sinHoraDesde = DateTime.UtcNow; }
+        if (t == sinHora || DateTime.UtcNow - sinHoraDesde < TimeSpan.FromMilliseconds(1200)) return; sinHora = t; HoraWindows();
+    }
+    // la ventana que está donde va la barra, sin contar las propias: ¿ocupa toda la pantalla principal?
+    DateTime miradaOcupada; bool ocupada; [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int n); [DllImport("user32.dll")] static extern IntPtr GetTopWindow(IntPtr h);
+    bool Ocupada() {
+        if (Programa.FrenteDePrueba != null || Programa.AdelanteDePrueba) return PantallaCompleta(); if (DateTime.UtcNow < miradaOcupada) return ocupada; miradaOcupada = DateTime.UtcNow.AddMilliseconds(250);
+        Rectangle s = Screen.PrimaryScreen.Bounds; int x = Left - Programa.Corrida + Width / 2, y = Top + Height / 2; IntPtr h = GetTopWindow(IntPtr.Zero);
+        for (int i = 0; i < 400 && h != IntPtr.Zero; i++, h = GetWindow(h, 2)) {
+            Rect r; int c; if (!IsWindowVisible(h) || IsIconic(h) || Mia(h) || !GetWindowRect(h, out r) || x < r.l || x >= r.r || y < r.t || y >= r.b || DwmGetWindowAttribute(h, 14, out c, 4) == 0 && c != 0) continue;
+            if (EsEscritorio(h)) return ocupada = false; if ((GetWindowLong(h, -20) & 0x20) != 0 || EsDePaso(h)) continue; // transparentes al clic y recortadores
+            return ocupada = IsZoomed(h) || r.l <= s.Left && r.t <= s.Top && r.r >= s.Right && r.b >= s.Bottom;
+        }
+        return ocupada = false;
+    }
+    public static void PonerHora(bool ver, bool espera = false) {
         using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced")) {
             if ((ver ? 1 : 0).Equals(k.GetValue("ShowSystrayDateTimeValueName", 1))) return;
             k.SetValue("ShowSystrayDateTimeValueName", ver ? 1 : 0, RegistryValueKind.DWord);
         }
-        IntPtr r; SendMessageTimeout(new IntPtr(0xffff), 0x1a, IntPtr.Zero, "TraySettings", 2, 500, out r);
+        WaitCallback avisa = delegate { IntPtr r; SendMessageTimeout(new IntPtr(0xffff), 0x1a, IntPtr.Zero, "TraySettings", 2, 500, out r); }; if (espera) avisa(null); else ThreadPool.QueueUserWorkItem(avisa); // aparte: un programa trabado no frena la barra
     }
     Pestana tira;
     void Tirador() {
         if (tira == null) {
             tira = new Pestana();
             tira.MouseDown += delegate { BeginInvoke((Action)delegate { Ajustar(false, false); }); };
-            new ToolTip().SetToolTip(tira, "Mostrar la barra");
+            new ToolTip().SetToolTip(tira, Idi.T("Mostrar la barra"));
         }
         bool v = escondida && !Visible && !PantallaCompleta() && !Tapada();
         if (v && general["solapa"]) v = Rectangle.Inflate(tira.Lugar, 80, 110).Contains(Cursor.Position);
@@ -480,18 +536,18 @@ partial class Solapita : Form {
     void AbrirAcceso(string i) {
         Acc a = Array.Find(Base, x => x.id == i) ?? accesos.propios.Find(x => x.id == i); if (a == null || a.destino == "") return;
         if (i == "captura") { porBorde = false; if (escondida) Visible = false; else Nivel(false); }
-        try { string lk; if (Instaladas.TryGetValue(i, out lk) && File.Exists(lk)) Abrir(lk); else Abrir(!Instaladas.ContainsKey(i) && HayApp(i) ? Apps[i] + (i == "spotify" ? ":" : "://") : a.destino); } catch (System.ComponentModel.Win32Exception x) { if (x.NativeErrorCode != 1223) { Registrar(x); MessageBox.Show(this, "No pude abrir " + a.nombre + ".\nPuede que se haya movido o desinstalado.", "Solapita"); } }
+        try { string lk; if (Instaladas.TryGetValue(i, out lk) && File.Exists(lk)) Abrir(lk); else Abrir(!Instaladas.ContainsKey(i) && HayApp(i) ? Apps[i] + (i == "spotify" ? ":" : "://") : a.destino); } catch (System.ComponentModel.Win32Exception x) { if (x.NativeErrorCode != 1223) { Registrar(x); MessageBox.Show(this, Idi.T("No pude abrir ") + Idi.T(a.nombre) + Idi.T(".\nPuede que se haya movido o desinstalado."), "Solapita"); } }
     }
     void AgregarWeb(string n, string u, string dib) {
         Uri r; if (u != "" && !u.Contains("://")) u = "https://" + u;
-        if (!Uri.TryCreate(u, UriKind.Absolute, out r) || (r.Scheme != "https" && r.Scheme != "http") || r.Host == "") { Mandar(new { op = "accerror", texto = "Esa dirección no parece válida. Ejemplo: wikipedia.org" }); return; }
+        if (!Uri.TryCreate(u, UriKind.Absolute, out r) || (r.Scheme != "https" && r.Scheme != "http") || r.Host == "") { Mandar(new { op = "accerror", texto = Idi.T("Esa dirección no parece válida. Ejemplo: wikipedia.org") }); return; }
         Sumar(n == "" ? r.Host.Replace("www.", "") : n, r.AbsoluteUri, "", dib); Mandar(new { op = "accok" });
     }
     void Sumar(string n, string d, string ic, string dib) { Acc a = new Acc { id = Guid.NewGuid().ToString("N"), nombre = n.Length > 40 ? n.Substring(0, 40) : n, destino = d, icono = ic, dibujo = dib, propio = true }; accesos.propios.Add(a); accesos.activos.Add(a.id); GuardarAccesos(); }
     void AgregarPrograma() {
         if (dialogo) return; dialogo = true;
         try {
-            using (OpenFileDialog o = new OpenFileDialog { Title = "Elegí un programa o acceso directo", Filter = "Programas y accesos directos|*.exe;*.lnk;*.url", DereferenceLinks = false, InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms) }) {
+            using (OpenFileDialog o = new OpenFileDialog { Title = Idi.T("Elegí un programa o acceso directo"), Filter = Idi.T("Programas y accesos directos|*.exe;*.lnk;*.url"), DereferenceLinks = false, InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms) }) {
                 if (o.ShowDialog(this) != DialogResult.OK) return;
                 string ic = "";
                 try { using (Icon i = Icon.ExtractAssociatedIcon(o.FileName)) using (Bitmap b = i.ToBitmap()) using (MemoryStream s = new MemoryStream()) { b.Save(s, System.Drawing.Imaging.ImageFormat.Png); ic = "data:image/png;base64," + Convert.ToBase64String(s.ToArray()); } } catch (Exception x) { Registrar(x); }
@@ -520,13 +576,14 @@ partial class Solapita : Form {
     void EscribirCals() {
         List<object> l = new List<object>(); foreach (Cal c in cals) l.Add(new { nombre = c.nombre, color = c.color, url = c.url });
         Escribir("calendarios.dat", ProtectedData.Protect(Encoding.UTF8.GetBytes(js.Serialize(l)), null, DataProtectionScope.CurrentUser));
+        try { File.Delete(Path.Combine(datos, "calendarios.dat.ant")); } catch (IOException x) { Registrar(x); } // sin copia: al borrar un calendario no tiene que quedar su dirección
         Mandar(new { op = "error", texto = "" }); Mandar(new { op = "guardado" }); AvisarCals();
     }
     void GuardarCal(int id, string nombre, string u) {
         Uri r;
-        if (nombre == "") { Mandar(new { op = "error", texto = "Ponele un nombre al calendario." }); return; }
+        if (nombre == "") { Mandar(new { op = "error", texto = Idi.T("Ponele un nombre al calendario.") }); return; }
         if (u != "" && !(Uri.TryCreate(u, UriKind.Absolute, out r) && r.Scheme == "https" && r.Host == "calendar.google.com" && r.AbsolutePath.StartsWith("/calendar/ical/"))) {
-            Mandar(new { op = "error", texto = "Esa no es una dirección iCal de Google. Empieza con https://calendar.google.com/calendar/ical/" }); return; }
+            Mandar(new { op = "error", texto = Idi.T("Esa no es una dirección iCal de Google. Empieza con https://calendar.google.com/calendar/ical/") }); return; }
         Cal c = id == 0 ? Nuevo(nombre) : cals.Find(x => x.id == id); if (c == null) return;
         c.nombre = nombre.Length > 40 ? nombre.Substring(0, 40) : nombre;
         if (u != "") { c.url = u; c.texto = null; c.estado = "leyendo"; proxima = DateTime.Now; }
@@ -562,20 +619,25 @@ partial class Solapita : Form {
         DateTime a = DateTime.Now;
         if (fin > 0 && DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() >= fin) { fin = 0; Terminar(); }
         if (a >= proxima && lista && !Jugando) Agenda();
+        if (configurando || solapas != null) SolapasAlDia();
         if (dialogo) return;
         if (tira != null) Tirador();
         if (general["juego"]) { MirarJuegos(); if (teclado != null && DateTime.UtcNow - ultimaTecla > TimeSpan.FromSeconds(60)) Soltar(); if (!chat && a >= proximoVistazo) { proximoVistazo = a.AddSeconds(2); Partida j = JuegoActivo(); if (j != null) actual = j; } }
         // mientras se juega no se consulta nada: ni red, ni calendario, ni música
         bool quieta = Jugando; int ritmo = quieta && !chat ? 500 : 150;
         if (chat) Encima();
-        RepasarFijas(); RevisarMesa(); if (reloj.Interval != ritmo) reloj.Interval = ritmo;
+        RepasarFijas(); SeguirJuegos(); RevisarMesa(); if (reloj.Interval != ritmo) reloj.Interval = ritmo;
         if (lista && general["red"] && !quieta) Red();
         if (lista && Visible && !quieta) { if (general["clima"] && ciudad != null && !mirandoClima && DateTime.UtcNow >= proximoClima) Clima(); if (DateTime.UtcNow >= proximoBoton) BotonClima(); if (general["ram"] && DateTime.UtcNow >= proximaRam) Ram(); }
         if (porAvisar && lista && !quieta) CartelVersion();
         if (lista && !quieta && DateTime.UtcNow >= proximaVersion && (!callada || Programa.VersionDePrueba != "")) BuscarVersion();
         if (lista && Visible && !quieta && general["musica"] && !mirando && DateTime.UtcNow >= proximaMusica) Musica();
-        if (fijada) { bool q = !PantallaCompleta() || chat || sostenida; if (arriba != q) Nivel(q); return; }
+        HoraSegunBarra();
+        // fijada: encima de las ventanas comunes. Con una maximizada o a pantalla completa se corre, y vuelve con el mouse en el borde
+        if (fijada) { bool q = !Ocupada() || chat || sostenida; if (arriba != q && !(porBorde && arriba)) Nivel(q); if (q) { porBorde = false; return; } }
         Point p = Programa.MouseDePrueba ?? Cursor.Position; Rectangle s = Screen.PrimaryScreen.Bounds;
+        if (DateTime.UtcNow >= volvioAlEscritorio) { volvioAlEscritorio = DateTime.MaxValue; Acomodar(); }
+        if (porCopia) { bool toque = Tocaron(); if (PantallaCompleta() || toque && DateTime.UtcNow > copiaDesde.AddMilliseconds(300) && !Bounds.Contains(p) && !EnSolapas(p)) { porCopia = false; Acomodar(); } return; }
         if (!arriba || !Visible) {
             // solo la última columna de esta pantalla: con otro monitor a la derecha, estar allá no es tocar el borde
             bool b = p.X == s.Right - 1 && p.Y > s.Top + s.Height / 4 && p.Y < s.Bottom - s.Height / 4 && MouseButtons == MouseButtons.None;
@@ -585,7 +647,7 @@ partial class Solapita : Form {
             else if (a - enBorde > TimeSpan.FromMilliseconds(400)) { enBorde = DateTime.MaxValue; if (!PantallaCompleta() && !Tapada()) Traer(false); }
         } else if (porBorde && GetForegroundWindow() != Handle) {
             Rectangle z = Rectangle.FromLTRB(Left - Programa.Corrida - 10, s.Top, s.Right, s.Bottom);
-            if (z.Contains(p)) afuera = DateTime.MaxValue; else if (afuera == DateTime.MaxValue) afuera = a;
+            if (z.Contains(p) || EnSolapas(p)) afuera = DateTime.MaxValue; else if (afuera == DateTime.MaxValue) afuera = a;
             else if (a - afuera > TimeSpan.FromMilliseconds(500)) { porBorde = false; Acomodar(); }
         }
     }
@@ -597,11 +659,11 @@ partial class Solapita : Form {
     }
     void AvisarAjustes() { Mandar(new { op = "ajustes", fijada = fijada, escondida = escondida }); }
     void Acomodar() {
-        IntPtr f = GetForegroundWindow();
+        IntPtr f = Programa.FrenteDePrueba ?? GetForegroundWindow();
         if (chat) { if (teclado != null && f != actual.ventana) Soltar(); if (!Visible) Visible = true; Nivel(true); return; } // el panel del juego queda hasta que se cierra
         if (escondida && f != Handle) { arriba = false; Visible = false; return; }
-        if (!Visible) Visible = true;
-        Nivel(fijada ? !PantallaCompleta() : f == Handle || EsEscritorio(f));
+        if (!Visible) { Visible = true; ubicada = false; }
+        Nivel(fijada ? !Ocupada() || f == Handle : f == Handle || solapas != null && f == solapas.Handle || EsEscritorio(f));
     }
     void Terminar() {
         if (general["temporizador"] && !PantallaCompleta()) {
@@ -611,10 +673,18 @@ partial class Solapita : Form {
         }
         if (callada) return;
         try { string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Media\Windows Notify Calendar.wav"); if (File.Exists(f)) { System.Media.SoundPlayer q = new System.Media.SoundPlayer(f); q.Play(); } } catch { }
-        bandeja.ShowBalloonTip(10000, "Terminó el temporizador", "Son las " + DateTime.Now.ToString("HH:mm") + ".", ToolTipIcon.None);
+        bandeja.ShowBalloonTip(10000, Idi.T("Terminó el temporizador"), Idi.T("Son las ") + DateTime.Now.ToString("HH:mm") + ".", ToolTipIcon.None);
+    }
+    // al copiar algo, si la persona lo eligió: aparece sin tomar el teclado y se va al tocar afuera o cambiar de ventana
+    bool porCopia; DateTime copiaDesde; bool EnSolapas(Point p) { return solapas != null && solapas.Visible && solapas.Lugar.Contains(p); }
+    static bool Tocaron() { return ((GetAsyncKeyState(1) | GetAsyncKeyState(2)) & 0x8001) != 0; }
+    void MostrarCopia() {
+        if (!general["alcopiar"] || fijada || chat || dialogo || actual.pid != 0 && !IsIconic(actual.ventana) || PantallaCompleta() || Tapada()) return;
+        Tocaron(); porCopia = true; copiaDesde = DateTime.UtcNow; porBorde = false; if (!Visible) Visible = true; Nivel(true);
     }
     bool sostenida;
     void Traer(bool foco) {
+        porCopia = false;
         IntPtr f = GetForegroundWindow();
         // sobre un juego se muestra sin sacarle el teclado, y se va con el mismo atajo
         if (foco && PantallaCompleta()) {
@@ -630,20 +700,39 @@ partial class Solapita : Form {
     void AlCambiar(IntPtr h, uint ev, IntPtr w, int o, int c, uint t, uint ms) {
         if (!Mia(w)) ultimaAdelante = w;
         if (!Visible || bajando || dialogo) return;
-        if (w == Handle) { Nivel(true); if (chat && JuegoAqui) Devolver(); return; }
+        if (solapas != null && w == solapas.Handle) return;
+        if (w == Handle) { porCopia = false; Nivel(true); if (chat && JuegoAqui) Devolver(); return; }
         if (chat) { porBorde = false; Acomodar(); return; }
         string k = Clase(w); if (k == "Shell_TrayWnd" || k == "XamlExplorerHostIslandWindow") return;
-        porBorde = false; sostenida = false; Acomodar();
+        // el recortador no cuenta como cambio de ventana, y al cerrarse Windows pasa un instante por el escritorio: sin esto la barra saltaba adelante y volvía atrás
+        if (EsRecortador(w)) { recortando = true; return; }
+        bool salio = recortando; recortando = false;
+        if (porCopia) { if (salio) copiaDesde = DateTime.UtcNow; if (DateTime.UtcNow < copiaDesde.AddMilliseconds(1500)) return; porCopia = false; }
+        else if (EsEscritorio(w) && !arriba && (salio || DateTime.UtcNow < copiaDesde.AddMilliseconds(1500))) { volvioAlEscritorio = DateTime.UtcNow.AddMilliseconds(500); return; }
+        volvioAlEscritorio = DateTime.MaxValue; porBorde = false; sostenida = false; Acomodar();
     }
+    bool recortando; DateTime volvioAlEscritorio = DateTime.MaxValue;
+    bool ubicada; IntPtr detras = new IntPtr(1);
     void Nivel(bool sube) {
-        arriba = sube; const uint q = 0x13;
-        if (sube) SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, q);
-        else { bajando = true; SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, q); SetWindowPos(Handle, new IntPtr(1), 0, 0, 0, 0, q); bajando = false; }
+        arriba = sube; const uint q = 0x213; // sin mover a la ventana dueña, que comparten la barra, las solapas y los avisos: si no, una arrastra a las otras
+        if (sube) {
+            SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, q);
+            if ((GetWindowLong(Handle, -20) & 8) == 0) { arriba = false; NivelSolapas(false); return; } // Windows no deja pasar adelante de un programa de administrador: se reintenta, y las solapas no quedan sueltas
+        }
+        else {
+            // no va al fondo de todo sino justo detrás de la ventana que se tocó: así no la tapa otra que nadie tocó. Si ya estaba atrás, no se mueve
+            bool encima = (GetWindowLong(Handle, -20) & 8) != 0; if (!encima && ubicada) return;
+            IntPtr f = Programa.FrenteDePrueba ?? GetForegroundWindow(), tras = encima && f != IntPtr.Zero && !Mia(f) && !EsEscritorio(f) && (GetWindowLong(f, -20) & 8) == 0 ? f : new IntPtr(1);
+            bajando = true; SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, q); SetWindowPos(Handle, tras, 0, 0, 0, 0, q); bajando = false; ubicada = true; detras = tras;
+        }
+        NivelSolapas(sube); Cartel.Subir();
     }
     static string Clase(IntPtr h) { StringBuilder b = new StringBuilder(80); GetClassName(h, b, 80); return b.ToString(); }
     static bool EsEscritorio(IntPtr h) { string k = Clase(h); return k == "Progman" || k == "WorkerW"; }
     // los recortadores de pantalla y los paneles de Windows ocupan todo, pero no son un juego ni un video
     static readonly HashSet<string> DePaso = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SnippingTool", "ScreenClippingHost", "ScreenSketch", "ShareX", "Lightshot", "Greenshot", "Flameshot", "StartMenuExperienceHost", "SearchHost", "ShellExperienceHost", "TextInputHost" };
+    static readonly HashSet<string> Recortadores = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SnippingTool", "ScreenClippingHost", "ScreenSketch", "ShareX", "Lightshot", "Greenshot", "Flameshot" };
+    static bool EsRecortador(IntPtr h) { uint p; GetWindowThreadProcessId(h, out p); try { using (Process q = Process.GetProcessById((int)p)) return Recortadores.Contains(q.ProcessName); } catch (Exception) { return false; } }
     IntPtr miradaDePaso; bool esDePaso;
     bool EsDePaso(IntPtr h) {
         if (h == miradaDePaso) return esDePaso; miradaDePaso = h; esDePaso = false; uint p; GetWindowThreadProcessId(h, out p);
@@ -660,13 +749,13 @@ partial class Solapita : Form {
     [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
     bool PantallaCompleta() {
         if (Programa.AdelanteDePrueba) return Vive(Programa.JuegoDePrueba);
-        IntPtr h = GetForegroundWindow(); if (h == Handle || EsEscritorio(h) || IsZoomed(h) || EsDePaso(h)) return false;
+        IntPtr h = Programa.FrenteDePrueba ?? GetForegroundWindow(); if (h == Handle || EsEscritorio(h) || IsZoomed(h) || EsDePaso(h)) return false;
         Rect r; Rectangle s = Screen.PrimaryScreen.Bounds; return GetWindowRect(h, out r) && r.l <= s.Left && r.t <= s.Top && r.r >= s.Right && r.b >= s.Bottom;
     }
     protected override void WndProc(ref Message m) {
         if (m.Msg == 0x21 && chat && actual.pid != 0 && !IsIconic(actual.ventana)) { m.Result = new IntPtr(3); return; } // el clic en el panel no activa la ventana
         if (m.Msg == 0x31D) Copiaron();
-        if (m.Msg == 0x312) { if ((int)m.WParam >= 5) Recortar(); else if ((int)m.WParam == 2 || (int)m.WParam == 3) AbrirJuego(); else Traer(true); } base.WndProc(ref m); }
+        if (m.Msg == 0x312) { if ((int)m.WParam > DesdeFijas) AlternarFija(((int)m.WParam - DesdeFijas) % 10); else if ((int)m.WParam >= 5) Recortar(); else if ((int)m.WParam == 2 || (int)m.WParam == 3) AbrirJuego(); else Traer(true); } base.WndProc(ref m); }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);
     [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] static extern int AssocQueryString(uint f, int s, string a, string e, StringBuilder o, ref uint n);

@@ -4,7 +4,7 @@ import os
 import time
 from pathlib import Path
 
-from . import fijadas
+from . import fijadas, sigue
 
 ESPERA, ENTRE = 40, 3
 
@@ -52,7 +52,8 @@ def vaciar(d, usados):
 def guardar(n, clave, puestas, pendientes):
     """`puestas` son las ventanas abiertas de ese juego."""
     d = n.datos / 'juegos' / (clave + '.mesa')
-    l = [x.estado() for x in puestas] + list(pendientes)
+    marco = n.compartido.get('marco_del_juego', lambda _c: None)(clave) or (0, 0, 0, 0)
+    l = [dict(x.estado(), jx=marco[0], jy=marco[1], ja=marco[2], jl=marco[3]) for x in puestas] + list(pendientes)
     usados = {Path(p.get('archivo', '')).name for p in pendientes if p.get('tipo') == 'imagen'}
     if not l:
         if d.is_dir():
@@ -69,6 +70,12 @@ def guardar(n, clave, puestas, pendientes):
                 (d / x.archivo).write_bytes(bytes(b))
     n.escribir('juegos/%s.mesa/mesa.json' % clave, l)
     vaciar(d, usados | {'mesa.json'})
+
+
+def reubicar(p, era, es):
+    x, y = sigue.paso(tuple(int(p.get(k) or 0) for k in ('x', 'y', 'ancho', 'alto')), era, es)
+    bx, by = sigue.paso((int(p.get('bx') or 0), int(p.get('by') or 0), 46, 46), era, es)
+    return dict(p, x=x, y=y, bx=bx, by=by)
 
 
 def leer(n, clave):
@@ -122,8 +129,11 @@ def iniciar(n):
         elif fijadas.sirve(p.get('url')) and not any(f.tipo == 'pagina' and f.destino == p['url'] for f in fijadas.TODAS):
             ventana = fijadas.Pagina(n, p['url'], p)
         if ventana:
-            ventana.juego = clave
-            ventana.ubicar(p)
+            ventana.juego, ventana.suelta = clave, False
+            # si la ventana del juego quedó en otro lado que la vez pasada, lo suyo va con ella
+            era = tuple(int(p.get(k) or 0) for k in ('jx', 'jy', 'ja', 'jl'))
+            es = n.compartido.get('marco_del_juego', lambda _c: None)(clave)
+            ventana.ubicar(reubicar(p, era, es) if es and sigue.sirve(era) and es != era else p)
 
     def abre(j):
         abiertos.add(j.clave)

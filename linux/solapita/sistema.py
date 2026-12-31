@@ -13,10 +13,14 @@ import uuid
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
+from solapita import idiomas
+from solapita.idiomas import T
+
 PAGINA = 'https://github.com/MR-Axel/solapita/releases/latest'
+OPINAR = 'https://axelrosso.com/solapita/opinar/'
 API = 'https://api.github.com/repos/MR-Axel/solapita/releases/latest'
 GENERAL = {'hora': True, 'solapa': False, 'temporizador': True, 'red': True, 'musica': True, 'juego': False,
-           'clima': True, 'ram': True, 'reuniones': True, 'capturas': True, 'anuncios': True, 'pista': True}
+           'clima': True, 'ram': True, 'reuniones': True, 'capturas': True, 'alcopiar': False, 'anuncios': True, 'pista': True, 'fijas': True}
 BUSCADORES = {
     'google': 'https://www.google.com/search?q=', 'perplexity': 'https://www.perplexity.ai/search?q=',
     'chatgpt': 'https://chatgpt.com/?q=', 'claude': 'https://claude.ai/new?q=',
@@ -32,6 +36,8 @@ ESQUEMA_ATAJO = ESQUEMA_MEDIOS + '.custom-keybinding'
 ATAJOS = {'frente': ('Solapita: traer al frente', '<Control><Alt>b', 'Ctrl+Alt+B', '--frente'),
           'recorte': ('Solapita: recortar la pantalla', '<Control><Alt>s', 'Ctrl+Alt+S', '--recorte'),
           'juego': ('Solapita: modo juego', '<Control><Alt>j', 'Ctrl+Alt+J', '--juego')}
+# uno por cada cosa fijada, mientras esté fijada
+ATAJOS.update({'fija%d' % k: ('Solapita: lo fijado ', '<Control><Alt>%d' % k, 'Ctrl+Alt+%d' % k, '--fija %d' % k) for k in range(1, 10)})
 
 
 # ---- puro
@@ -77,6 +83,14 @@ def claras(texto):
         return max(0, min(40, int(a))), max(0, min(40, int(b)))
     except ValueError:
         return 5, 10
+
+
+def ancho_de(v):
+    """En % del original."""
+    try:
+        return max(90, min(150, int(str(v).strip() or 100)))
+    except ValueError:
+        return 100
 
 
 def punto_panel(texto, defecto):
@@ -214,7 +228,7 @@ def poner_atajos(quiero):
             s.set_string('binding', combinacion)
             lista.append(ruta)
         # si ya estaba, la combinación queda como la haya dejado el usuario
-        s.set_string('name', nombre)
+        s.set_string('name', T(nombre) + (clave[4:] if clave.startswith('fija') else ''))
         s.set_string('command', '/usr/bin/solapita ' + opcion)
     if lista != antes:
         medios.set_strv('custom-keybindings', lista)
@@ -242,7 +256,7 @@ def iniciar(n):
     general = mezclar_general(n.leer('general.json'))
     n.compartido['general'] = general
     estado = {'fin': fin_de_reloj(n.leer_texto('reloj.json', '{}')), 'nueva': '', 'mirando': False,
-              'proxima': time.time() + 60}
+              'proxima': time.time() + 60, 'numeros': set(), 'cerrando': False}
     avisos = {}
 
     # notificaciones, con su botón
@@ -258,13 +272,15 @@ def iniciar(n):
         accion.connect('activate', tocado)
         app.add_action(accion)
 
-    def notificar(titulo, texto, boton=None, accion=None):
+    def notificar(titulo, texto, boton=None, accion=None, urgente=False):
         if n.prueba or not app:
             return n.registro('aviso: %s' % titulo)
         clave = uuid.uuid4().hex
         aviso = Gio.Notification.new(titulo)
         aviso.set_body(texto)
         aviso.set_icon(Gio.ThemedIcon.new('io.github.mr_axel.Solapita'))
+        if urgente:  # GNOME solo muestra estos encima de un juego a pantalla completa, y quedan hasta cerrarlos
+            aviso.set_priority(Gio.NotificationPriority.URGENT)
         if accion:
             avisos[clave] = accion
             while len(avisos) > 30:
@@ -283,24 +299,47 @@ def iniciar(n):
                              stderr=subprocess.DEVNULL, start_new_session=True)
 
     def atajos():
+        from solapita import fijadas
+        numeros = {k for k in range(1, 10) if general['fijas'] and not estado['cerrando'] and fijadas.con_numero(k)}
         if n.prueba:
+            fijadas.ANDAN.clear()
+            fijadas.ANDAN.update(numeros)
             return
-        quiero = [c for c in ATAJOS if c != 'juego' or general['juego']]
+        quiero = [c for c in ('frente', 'recorte', 'juego') if c != 'juego' or general['juego']] + ['fija%d' % k for k in numeros]
         ocupados = poner_atajos(quiero)
+        estado['numeros'] = numeros
+        fijadas.ANDAN.clear()
+        fijadas.ANDAN.update(k for k in numeros if 'fija%d' % k not in ocupados)
+        ocupados = [c for c in ocupados if not c.startswith('fija')]
         avisados = n.leer('atajos.json', [])
         nuevos = [c for c in ocupados if c not in avisados]
         if nuevos:
             lee = ', '.join(ATAJOS[c][2] for c in nuevos)
             n.registro('atajo ocupado, no se toca: ' + lee)
-            notificar('Solapita no puso %s' % lee, 'Ya se usa para otra cosa. Podés elegir otra combinación en Ajustes, Teclado.')
+            notificar(T('Solapita no puso ') + lee, T('Ya se usa para otra cosa. Podés elegir otra combinación en Ajustes, Teclado.'))
         if ocupados != avisados:
             n.escribir('atajos.json', ocupados)
+
+    def atajos_fijas():
+        from solapita import fijadas
+        if n.prueba or estado['numeros'] != {k for k in range(1, 10) if general['fijas'] and fijadas.con_numero(k)}:
+            atajos()
+
+    n.compartido['atajos_fijas'] = atajos_fijas
+
+    def al_cerrar():
+        # sin Solapita abierta, esos atajos no sirven
+        estado['cerrando'] = True
+        if estado['numeros']:
+            atajos()
+
+    n.al('cerrar', al_cerrar)
 
     def avisar_general():
         claraBarra, claraPanel = claras(n.leer_texto('transparencia.txt'))
         ias = n.compartido.get('ias')
         # once=False: la interfaz esconde lo que es de Windows 11
-        n.mandar(dict(general, op='gen', once=False, arranque=arranca(n), claraBarra=claraBarra,
+        n.mandar(dict(general, op='gen', once=False, arranque=arranca(n), combo='Ctrl+Alt+', ancho=ancho_de(n.leer_texto('ancho.txt')), claraBarra=claraBarra,
                       claraPanel=claraPanel, ias=list(ias()) if ias else []))
 
     n.compartido['avisar_general'] = avisar_general
@@ -340,6 +379,10 @@ def iniciar(n):
             avisar_general()
             if k == 'juego':
                 atajos()
+            if k == 'fijas':
+                from solapita import fijadas
+                atajos()
+                fijadas.avisar(n)
             if k == 'solapa':
                 ventana(lambda v: v.tira.queue_draw())
             n.avisar('general')
@@ -362,13 +405,26 @@ def iniciar(n):
     def avisa(m):
         video, lugar = str(m.get('v', '')), str(m.get('m', ''))
         if es_video(video):
-            boton, accion = 'Entrar', lambda: n.abrir(video)
+            boton, accion = T('Entrar'), lambda: n.abrir(video)
         elif lugar:
-            boton, accion = 'Mapa', lambda: mapa(lugar)
+            boton, accion = T('Mapa'), lambda: mapa(lugar)
         else:
             boton, accion = None, None
-        notificar(str(m.get('t', '')), str(m.get('d', '')), boton, accion)
+        notificar(str(m.get('t', '')), str(m.get('d', '')), boton, accion, urgente=True)
         sonar()
+
+    def idioma(m):
+        if idiomas.poner(str(m.get('v', ''))):
+            n.escribir_texto('idioma.txt', idiomas.codigo())
+            atajos()
+            ventana(lambda v: v.cambiar_idioma())
+
+    def ancho(m):
+        ventana(lambda v: v.ensanchar(m.get('v')))
+        avisar_general()
+
+    def opinar(m):
+        n.abrir('%s?i=%s&v=%s%s' % (OPINAR, idiomas.codigo(), corta(version()), '&m=sin-ia' if m.get('m') == 'sin-ia' else ''))
 
     def reloj(m):
         n.escribir_texto('reloj.json', str(m.get('texto', '{}')))
@@ -388,7 +444,7 @@ def iniciar(n):
                 v.nivel(True)
             ventana(traer)
             n.mandar({'op': 'fin'})
-        notificar('Terminó el temporizador', 'Son las %s.' % time.strftime('%H:%M'))
+        notificar(T('Terminó el temporizador'), T('Son las ') + time.strftime('%H:%M') + '.', urgente=True)
         sonar()
 
     # versión nueva: se consulta una vez por día y solo se muestra el cartel que abre la página
@@ -412,8 +468,8 @@ def iniciar(n):
             estado['nueva'] = corta(nueva)
             avisar_version()
             if nueva != avisada:
-                notificar('Solapita %s está lista' % estado['nueva'], 'Bajala e instalala encima, no perdés nada',
-                          'Bajar', lambda: n.abrir(PAGINA))
+                notificar(T('Solapita {0} está lista').format(estado['nueva']), T('Bajala e instalala encima, no perdés nada'),
+                          T('Bajar'), lambda: n.abrir(PAGINA))
 
     guardado = n.leer('version.json')
     if isinstance(guardado, dict):
@@ -442,7 +498,8 @@ def iniciar(n):
         'verversion': lambda m: n.abrir(PAGINA),
         'arranque': lambda m: (arrancar(n, str(m.get('v')).lower() == 'true'), avisar_general()),
         'widgets': lambda m: None,  # el clima de Windows no existe acá
-        'reloj': reloj, 'timer': timer,
+        'reloj': reloj, 'timer': timer, 'idioma': idioma, 'ancho': ancho, 'opinar': opinar,
+        'solapas': lambda m: None,  # en Windows las solapas de Configuración van por fuera de la barra
         'google': lambda m: n.abrir('https://calendar.google.com/calendar/r/settings'),
         'reunion': lambda m: es_video(str(m.get('url', ''))) and n.abrir(m['url']),
         'mapa': lambda m: m.get('q') and mapa(str(m['q'])),

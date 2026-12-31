@@ -19,8 +19,8 @@ class Recorte : Form {
         Graphics g = a.Graphics; g.DrawImageUnscaled(tenue, 0, 0); Color v = Color.FromArgb(102, 194, 187);
         if (zona.Width > 1 && zona.Height > 1) { g.DrawImage(foto, zona, zona, GraphicsUnit.Pixel); using (Pen p = new Pen(v, 2 * e)) g.DrawRectangle(p, zona); }
         using (Font f = new Font("Segoe UI", 10f)) {
-            if (!elegida && desde == null) { string t = "Elegí una parte con el mouse. Clic derecho para salir"; Size m = TextRenderer.MeasureText(t, f); Rectangle r = new Rectangle((Width - m.Width) / 2 - 16, (int)(26 * e), m.Width + 32, m.Height + 18); using (SolidBrush q = new SolidBrush(Color.FromArgb(27, 33, 38))) g.FillRectangle(q, r); TextRenderer.DrawText(g, t, f, r, Color.FromArgb(233, 237, 239), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter); }
-            if (elegida) for (int i = 0; i < botones.Length; i++) { Rectangle r = Boton(i); bool p = i == 0; using (SolidBrush q = new SolidBrush(p ? v : sobre == i ? Color.FromArgb(54, 66, 74) : Color.FromArgb(27, 33, 38))) g.FillRectangle(q, r); TextRenderer.DrawText(g, botones[i], f, r, p ? Color.FromArgb(16, 32, 31) : Color.FromArgb(233, 237, 239), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter); }
+            if (!elegida && desde == null) { string t = Idi.T("Elegí una parte con el mouse. Clic derecho para salir"); Size m = TextRenderer.MeasureText(t, f); Rectangle r = new Rectangle((Width - m.Width) / 2 - 16, (int)(26 * e), m.Width + 32, m.Height + 18); using (SolidBrush q = new SolidBrush(Color.FromArgb(27, 33, 38))) g.FillRectangle(q, r); TextRenderer.DrawText(g, t, f, r, Color.FromArgb(233, 237, 239), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter); }
+            if (elegida) for (int i = 0; i < botones.Length; i++) { Rectangle r = Boton(i); bool p = i == 0; using (SolidBrush q = new SolidBrush(p ? v : sobre == i ? Color.FromArgb(54, 66, 74) : Color.FromArgb(27, 33, 38))) g.FillRectangle(q, r); TextRenderer.DrawText(g, Idi.T(botones[i]), f, r, p ? Color.FromArgb(16, 32, 31) : Color.FromArgb(233, 237, 239), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter); }
         }
     }
     int EnBoton(Point p) { if (elegida) for (int i = 0; i < botones.Length; i++) if (Boton(i).Contains(p)) return i; return -1; }
@@ -34,7 +34,7 @@ class Recorte : Form {
         int b = EnBoton(m.Location); Cursor = b >= 0 ? Cursors.Hand : Cursors.Cross; if (b != sobre) { sobre = b; Invalidate(); }
     }
     protected override void OnMouseUp(MouseEventArgs m) { if (desde == null) return; desde = null; Capture = false; zona.Intersect(new Rectangle(0, 0, foto.Width, foto.Height)); elegida = zona.Width > 20 && zona.Height > 20; if (!elegida) zona = Rectangle.Empty; Invalidate(); }
-    public void Encima() { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); }
+    public void Encima() { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x213); }
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x08000088; return c; } }
     protected override void WndProc(ref Message m) { if (m.Msg == 0x21) { m.Result = new IntPtr(3); return; } base.WndProc(ref m); }

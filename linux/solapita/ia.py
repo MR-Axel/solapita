@@ -11,6 +11,8 @@ import time
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
+from solapita.idiomas import T, orden
+
 SISTEMA = ("Sos un ayudante de videojuegos que responde en un panel angosto mientras la persona juega. Contestá en español, directo y corto: primero lo que tiene que hacer, después el porqué, con listas breves.\n\n"
     "La ficha es lo que ya se sabe de la partida: dala por cierta, no vuelvas a preguntar lo que dice y decidí en función de esa clase y ese build. Si la persona te corrige, vale lo que dice la persona.\n\n"
     "La zona, el acto, el nivel y la misión de la ficha son los últimos conocidos y cambian al avanzar: si la pregunta o la captura muestran otra zona, vale esa. Para decir a qué acto o región pertenece una zona, buscala en la web por su nombre exacto; nunca lo deduzcas de la ficha ni de memoria.\n\n"
@@ -159,7 +161,7 @@ def comando(m, exe, modelo, hondo, texto, carpeta, foto, abiertas):
 
     if m == 'claude':
         argv = [exe, '-p', '--model', modelo_para(modelo, hondo), '--tools', 'WebSearch,WebFetch', '--allowedTools', 'WebSearch,WebFetch',
-                '--strict-mcp-config', '--setting-sources', '', '--no-session-persistence', '--system-prompt', SISTEMA,
+                '--strict-mcp-config', '--setting-sources', '', '--no-session-persistence', '--system-prompt', orden(SISTEMA),
                 '--input-format', 'stream-json', '--output-format', 'stream-json', '--include-partial-messages', '--verbose']
         c = []
         if foto:
@@ -181,7 +183,7 @@ def comando(m, exe, modelo, hondo, texto, carpeta, foto, abiertas):
         argv = [exe, 'exec', '--skip-git-repo-check', '--ephemeral', '--ignore-user-config', '--ignore-rules', '-s', 'read-only',
                 '--color', 'never', '-c', 'features.shell_tool=false', '-c', 'features.unified_exec=false',
                 '-c', 'model_reasoning_effort=low', '-c', 'web_search=live'] + im + ['-']
-        entrada = SISTEMA + ('\n\nLa primera imagen es la captura del juego.' if foto else '') + '\n\n' + texto
+        entrada = orden(SISTEMA) + ('\n\nLa primera imagen es la captura del juego.' if foto else '') + '\n\n' + texto
         return argv, entrada.encode('utf-8'), hechos
     if m != 'antigravity':
         raise ValueError(m)
@@ -191,7 +193,7 @@ def comando(m, exe, modelo, hondo, texto, carpeta, foto, abiertas):
     for i, r in enumerate(abiertas):
         if r.get('foto'):
             ver.append('la imagen %d %s' % (i + 1, guardar('abierta%d.jpg' % (i + 1), r['foto'])))
-    pedido = (SISTEMA + '\n\nNo ejecutes comandos ni modifiques archivos: usá solo la búsqueda web'
+    pedido = (orden(SISTEMA) + '\n\nNo ejecutes comandos ni modifiques archivos: usá solo la búsqueda web'
               + (' y abrí con view_file ' + ', '.join(ver) if ver else '') + '.\n\n' + texto)
     return [exe, '-p', pedido.replace('\0', ''), '--effort', 'low', '--sandbox', '--add-dir', str(carpeta)], b'', hechos
 
@@ -248,17 +250,17 @@ class Flujo:
             self._usa = str(bloque.get('name') or '') if bloque.get('type') == 'tool_use' else ''
             self._pide = ''
             if not self._usa and bloque.get('type') == 'thinking':
-                estado = 'Pensando'
+                estado = T('Pensando')
         if self._usa and tipo == 'content_block_delta' and isinstance(delta, dict):
             self._pide += str(delta.get('partial_json') or '')
         if self._usa and tipo == 'content_block_stop':
             try:
                 p = json.loads(self._pide)
                 if self._usa == 'WebSearch':
-                    estado = 'Buscando: ' + corto(str(p.get('query') or ''), 70)
+                    estado = T('Buscando: ') + corto(str(p.get('query') or ''), 70)
                 else:
                     h = urlparse(str(p.get('url') or '')).hostname
-                    estado = 'Leyendo ' + h.replace('www.', '') if h else ''
+                    estado = T('Leyendo ') + h.replace('www.', '') if h else ''
             except (ValueError, AttributeError):
                 pass
             self._usa = ''
@@ -270,13 +272,13 @@ class Flujo:
 def falla(m, t):
     if re.search(r'\b401\b|/login|log ?in|sign(ing)? in|authenticat|refresh token|API key', t, re.I):
         if m == 'codex':
-            return 'Falta iniciar sesión en Codex. Abrí una terminal y escribí: codex login'
+            return T('Falta iniciar sesión en Codex. Abrí una terminal y escribí: codex login')
         if m == 'claude':
-            return 'Falta iniciar sesión en Claude Code. Abrí una terminal, escribí claude y seguí los pasos.'
-        return 'Falta iniciar sesión en ' + m + '.'
+            return T('Falta iniciar sesión en Claude Code. Abrí una terminal, escribí claude y seguí los pasos.')
+        return T('Falta iniciar sesión en ') + m + '.'
     if re.search(r'usage limit|rate limit|quota|\b429\b', t, re.I):
-        return 'Llegaste al límite de uso de tu plan. Probá más tarde o elegí otra IA arriba.'
-    return 'No pude responder. ' + corto(t.strip(), 200)
+        return T('Llegaste al límite de uso de tu plan. Probá más tarde o elegí otra IA arriba.')
+    return T('No pude responder. ') + corto(t.strip(), 200)
 
 
 def respuesta(flujo, errores, tarde):
@@ -368,7 +370,7 @@ def pedir_texto(exe, modelo, sistema, texto, carpeta, limite):
     c, salida = Corrida(), []
     errores = c.correr(comando_texto(exe, modelo, sistema), texto.encode('utf-8'), carpeta, limite, salida.append)
     if c.tarde:
-        raise RuntimeError('Tardó demasiado.')
+        raise RuntimeError(T('Tardó demasiado.'))
     r = ''.join(salida)
     if not r.strip():
         raise RuntimeError(corto(errores.strip(), 200))
@@ -391,7 +393,7 @@ def iniciar(n):
             return
         olvidar()
         n.abrir(PAGINAS[ia])  # no se instala nada: la persona sigue los pasos oficiales
-        n.mandar({'op': 'javiso', 'texto': 'Te abrí la página oficial. Instalala, iniciá sesión con tu cuenta y después elegí la IA arriba.'})
+        n.mandar({'op': 'javiso', 'texto': T('Te abrí la página oficial. Instalala, iniciá sesión con tu cuenta y después elegí la IA arriba.')})
 
     n.ops['jinstala'] = instala
     n.compartido['ias'] = lambda: list(instaladas())

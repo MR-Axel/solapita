@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap desktop rescap">
+  <Identity Name="AxelRosso.Solapita" Publisher="CN=2E98F750-29B5-4FBE-9F8C-72A52956941A" Version="@VERSION@" ProcessorArchitecture="x64"/>
+  <Properties>
+    <DisplayName>Solapita</DisplayName>
+    <PublisherDisplayName>Axel Rosso</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/>
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-US"/>
+    <Resource Language="es-AR"/>
+    <Resource Language="es-ES"/>
+    <Resource Language="es-MX"/>
+    <Resource Language="pt-BR"/>
+  </Resources>
+  <Applications>
+    <Application Id="Solapita" Executable="Solapita.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Solapita" Description="ms-resource:Descripcion" BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png"/>
+      </uap:VisualElements>
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="Solapita.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="Solapita" Enabled="false" DisplayName="Solapita"/>
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust"/>
+  </Capabilities>
+</Package>

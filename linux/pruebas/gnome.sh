@@ -20,7 +20,7 @@ echo "sesión: $1 $WAYLAND_DISPLAY X=$DISPLAY"
 # GNOME arranca mostrando las actividades, que tapan todo
 [ "$1" = gnome-shell ] && gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Eval 'Main.overview.hide()'
 sleep 2
-timeout 90 python3 -u pruebas/recorrido.py
+timeout 120 python3 -u pruebas/recorrido.py
 R=$?
 if [ "$1" = gnome-shell ]; then
   # y ahora como la abre cualquiera: sin datos de prueba, con atajos y arranque automático

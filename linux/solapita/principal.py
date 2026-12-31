@@ -11,11 +11,11 @@ if __package__ in (None, ''):  # python3 linux/solapita/principal.py
     sys.path = [p for p in sys.path if Path(p or '.').resolve() != aqui]
     sys.path.insert(0, str(aqui.parent))
 
-from solapita import sistema
+from solapita import idiomas, sistema
 
 APP_ID = 'io.github.mr_axel.Solapita'
 MODULOS = ('sistema', 'accesos', 'clima', 'red', 'musica', 'calendarios', 'memoria',
-           'captura', 'fijadas', 'mesas', 'mods', 'ia', 'juego')
+           'captura', 'fijadas', 'mesas', 'mods', 'ia', 'juego', 'sigue')
 
 
 def opciones(args):
@@ -23,6 +23,7 @@ def opciones(args):
     p.add_argument('--frente', action='store_true', help='trae la barra al frente')
     p.add_argument('--juego', action='store_true', help='abre el panel del modo juego')
     p.add_argument('--recorte', action='store_true', help='recorta la pantalla')
+    p.add_argument('--fija', type=int, metavar='N', help='abre o minimiza lo fijado con ese número')
     p.add_argument('--datos', metavar='DIR', help='carpeta de datos de prueba')
     p.add_argument('--visible', action='store_true', help='en prueba: dibujar en pantalla')
     p.add_argument('--salir', action='store_true', help='cierra la que está abierta')
@@ -83,6 +84,7 @@ def main(argv=None):
         n = Nucleo(str(Path(o.datos).resolve()) if o.datos else None)
         sys.excepthook = lambda t, v, tb: n.registro(''.join(traceback.format_exception(t, v, tb)))
         n.compartido['app'] = app
+        idiomas.elegir(n)
         v = Ventana(n, app, corrida=6000 if o.datos and not o.visible else 0)
         estado.update(n=n, v=v)
         for nombre in MODULOS:
@@ -115,9 +117,11 @@ def main(argv=None):
                     n.en_ui(f)
                 else:
                     n.registro('sin %s: el módulo no cargó' % clave)
+        if o.fija and not nueva:
+            n.en_ui(n.compartido.get('atajo_fija', lambda k: None), o.fija)
         if o.frente:
             v.al_frente()
-        elif not nueva and not (o.juego or o.recorte):
+        elif not nueva and not (o.juego or o.recorte or o.fija):
             v.al_frente(alternar=False)  # abrirla de nuevo desde el menú la trae
         return 0
 

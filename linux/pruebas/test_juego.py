@@ -24,7 +24,7 @@ def del_cs(archivo, nombre):
 
 class Falso:
     def __init__(self, datos):
-        self.datos = Path(datos)
+        self.datos, self.compartido = Path(datos), {}
 
     def leer_texto(self, nombre, defecto=''):
         f = self.datos / nombre

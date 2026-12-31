@@ -10,6 +10,8 @@ import shutil
 import time
 from urllib.parse import urlsplit, urlunsplit
 
+from solapita.idiomas import T
+
 PISO, NORMAL = 60, 92
 # correo y mensajes no se le pasan a la IA salvo que la persona los marque
 PRIVADAS = ('whatsapp.com', 'telegram.org', 'mail.google.com', 'messages.google.com', 'outlook.com', 'outlook.live.com',
@@ -137,7 +139,8 @@ def _cargar():
     css.load_from_data(b'.solapita-fija, .solapita-fija label { background: #181d21; color: #e9edef; }'
                        b'.solapita-fija button { background: #36424a; color: #fff; border: 0; box-shadow: none; padding: 2px 8px; min-height: 22px; min-width: 22px; }'
                        b'.solapita-fija button label { background: transparent; }'
-                       b'.solapita-fija button.fuerte { background: #66c2bb; color: #10201f; }')
+                       b'.solapita-fija button.fuerte { background: #66c2bb; color: #10201f; }'
+                       b'.solapita-fija label.solapita-numero { background: #66c2bb; color: #10201f; border-radius: 9px; font-size: 11px; font-weight: bold; padding: 0 5px; min-width: 6px; min-height: 16px; }')
     pantalla = Gdk.Screen.get_default()
     if pantalla:
         Gtk.StyleContext.add_provider_for_screen(pantalla, css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
@@ -146,6 +149,54 @@ def _cargar():
 def numero():
     _ultimo[0] += 1
     return _ultimo[0]
+
+
+# cada ventana fijada tiene un número del 1 al 9, el más bajo libre, y lo conserva hasta que se cierra
+_numeros, ANDAN, COMBO = {}, set(), 'Ctrl+Alt+'
+
+
+def numerar():
+    vivas = {f.id for f in TODAS}
+    for k in [k for k in _numeros if k not in vivas]:
+        del _numeros[k]
+    for f in TODAS:
+        if f.id not in _numeros:
+            _numeros[f.id] = next(i for i in range(1, len(TODAS) + 2) if i not in _numeros.values())
+
+
+def con_numero(k):
+    return next((f for f in TODAS if _numeros.get(f.id) == k), None)
+
+
+def tecla(id_):
+    """0 si no tiene atajo: apagado en Configuración, más de nueve ventanas, o lo usa otro programa."""
+    k = _numeros.get(id_, 0)
+    return k if k in ANDAN else 0
+
+
+def atajo(id_):
+    return COMBO + str(tecla(id_)) if tecla(id_) else ''
+
+
+def chapa():
+    l = Gtk.Label()
+    l.get_style_context().add_class('solapita-numero')
+    l.set_no_show_all(True)
+    l.set_halign(Gtk.Align.END)
+    l.set_valign(Gtk.Align.END)
+    return l
+
+
+def poner_chapa(l, id_):
+    k = tecla(id_)
+    l.set_text(str(k) if k else '')
+    l.set_visible(bool(k))
+
+
+def escala_de_pantalla():
+    d = Gdk.Display.get_default()
+    m = d.get_primary_monitor() or d.get_monitor(0)
+    return max(1, m.get_scale_factor())
 
 
 def al_mover(f):
@@ -170,6 +221,12 @@ def mouse():
 
 
 def avisar(n):
+    numerar()
+    f = n.compartido.get('atajos_fijas')
+    if f:
+        n._proteger(f)
+    for f in TODAS:
+        f.refrescar()
     l = []
     for f in TODAS:
         icono = ''
@@ -179,7 +236,7 @@ def avisar(n):
                 icono = 'data:image/png;base64,' + base64.b64encode(bytes(b)).decode() if bien else ''
         except GLib.Error as x:
             n.registro('icono: %s' % x.message)
-        l.append({'id': f.id, 'nombre': f.nombre, 'tipo': f.tipo, 'min': f.ficho is not None, 'reservada': f.reservada, 'icono': icono})
+        l.append({'id': f.id, 'nombre': f.nombre, 'tipo': f.tipo, 'min': f.ficho is not None, 'reservada': f.reservada, 'atajo': atajo(f.id), 'icono': icono})
     n.mandar({'op': 'fijas', 'lista': l})
 
 
@@ -206,12 +263,12 @@ def boton(texto, ayuda, f):
 class Ficho:
     """Botón flotante de algo minimizado: un clic lo devuelve, arrastrando se mueve y con la rueda se cierra."""
 
-    def __init__(self, nombre, imagen, x, y, abrir, cerrar):
+    def __init__(self, id_, nombre, imagen, x, y, abrir, cerrar):
+        self.id, self.nombre = id_, nombre
         self.abrir, self.cerrar, self.desde, self.movio = abrir, cerrar, None, False
         self.win = ventana('Solapita, minimizada')
-        caja = Gtk.EventBox()
+        caja = self.caja = Gtk.EventBox()
         caja.set_size_request(46, 46)
-        caja.set_tooltip_text(nombre + '\nClic para abrir, con la rueda se cierra')
         if imagen:
             m = 26 / max(imagen.get_width(), imagen.get_height())
             caja.add(Gtk.Image.new_from_pixbuf(imagen.scale_simple(max(1, int(imagen.get_width() * m)), max(1, int(imagen.get_height() * m)),
@@ -222,10 +279,21 @@ class Ficho:
         caja.connect('button-press-event', self._apreta)
         caja.connect('motion-notify-event', self._mueve)
         caja.connect('button-release-event', self._suelta)
-        self.win.add(caja)
+        encima = Gtk.Overlay()
+        encima.add(caja)
+        self.chapa = chapa()
+        encima.add_overlay(self.chapa)
+        encima.set_overlay_pass_through(self.chapa, True)
+        self.win.add(encima)
         self.win.move(max(0, x), max(0, y))
         self.win.set_opacity(.9)
         self.win.show_all()
+        self.refrescar()
+
+    def refrescar(self):
+        t = atajo(self.id)
+        self.caja.set_tooltip_text(self.nombre + ('\n' + t if t else '') + T('\nClic para abrir, con la rueda se cierra'))
+        poner_chapa(self.chapa, self.id)
 
     def _apreta(self, _w, e):
         if e.button == 2:
@@ -257,7 +325,8 @@ class Ficho:
 
 class Flotante:
     """Lo común de lo fijado: ventana siempre encima, transparencia, minimizar y recordar dónde está."""
-    tipo, reservada, mini = '', False, None
+    tipo, reservada, mini, zona = '', False, None, 0  # zona: con el mouse en qué alto de arriba salen los controles; 0, en toda la ventana
+    oculta, suelta, encima = False, True, False  # suelta: la pidieron o la fijaron con el juego fuera de la vista
 
     def __init__(self, n, titulo):
         self.n, self.id, self.nombre = n, numero(), titulo
@@ -267,7 +336,8 @@ class Flotante:
         self.capa = Gtk.Overlay()
         self.win.add(self.capa)
         self.win.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
-        self.win.connect('enter-notify-event', lambda *_: self._controles(True))
+        self._meta = {}
+        self.win.connect('enter-notify-event', self._sobre)
         self.win.connect('leave-notify-event', lambda _w, e: e.detail != Gdk.NotifyType.INFERIOR and self._controles(False))
         self.win.connect('configure-event', self._configurada)
         self.win.connect('destroy', self._destruida)
@@ -276,6 +346,9 @@ class Flotante:
         self.barra.get_style_context().add_class('solapita-fija')
 
     def armar_barra(self, extras=()):
+        self.chapa = chapa()
+        self.chapa.set_valign(Gtk.Align.CENTER)
+        self.barra.pack_start(self.chapa, False, False, 4)
         asa = Gtk.EventBox()
         self.etiqueta = Gtk.Label(label=self.nombre, xalign=0)
         self.etiqueta.set_ellipsize(3)  # Pango.EllipsizeMode.END
@@ -289,15 +362,23 @@ class Flotante:
         self.escala.set_draw_value(False)
         self.escala.set_size_request(70, -1)
         self.escala.set_value(self.opaca)
-        self.escala.set_tooltip_text('Transparencia')
+        self.escala.set_tooltip_text(T('Transparencia'))
         self.escala.connect('value-changed', lambda s: self.aclarar(s.get_value()))
         self.barra.pack_start(self.escala, False, False, 0)
-        self.barra.pack_start(boton('—', 'Minimizar a un botón', self.minimizar), False, False, 0)
-        self.barra.pack_start(boton('×', 'Cerrar', self.cerrar), False, False, 0)
+        self.b_min = boton('—', T('Minimizar a un botón'), self.minimizar)
+        self.barra.pack_start(self.b_min, False, False, 0)
+        self.barra.pack_start(boton('×', T('Cerrar'), self.cerrar), False, False, 0)
         self.barra.show_all()
         self.barra.set_no_show_all(True)
         self.barra.hide()
         self.capa.add_overlay(self.barra)
+
+    def refrescar(self):
+        t = atajo(self.id)
+        self.b_min.set_tooltip_text(T('Minimizar a un botón') + ('\n' + t if t else ''))
+        poner_chapa(self.chapa, self.id)
+        if self.ficho:
+            self.ficho.refrescar()
 
     def presentar(self):
         TODAS.append(self)
@@ -306,8 +387,64 @@ class Flotante:
         tocar()
 
     def _controles(self, ver):
+        self.encima = ver
         self.barra.set_visible(ver)
         return False
+
+    def _sobre(self, _w, e):
+        """En páginas y listas salen solo al acercar el mouse arriba, para no tapar lo que se está leyendo."""
+        y = e.y_root - self.win.get_position()[1]
+        self.encima = True
+        self.barra.set_visible(not self.zona or y < (self.zona if self.barra.get_visible() else 26))
+        return False
+
+    # ---- acompañar al juego
+    def _donde(self, parte, w):
+        """Recién movida, la posición que informa el sistema todavía es la vieja."""
+        cuando, x, y = self._meta.get(parte, (0, 0, 0))
+        return (x, y) if time.monotonic() - cuando < .6 else w.get_position()
+
+    def _a(self, parte, w, x, y):
+        self._meta[parte] = (time.monotonic(), x, y)
+        w.move(x, y)
+
+    def llevar(self, f):
+        partes = [('ventana', self.win, self.win.get_size())] + ([('boton', self.ficho.win, (46, 46))] if self.ficho else [])
+        for parte, w, t in partes:
+            x, y = self._donde(parte, w)
+            nx, ny = f(parte, (x, y, *t))
+            if (nx, ny) != (x, y):
+                self._a(parte, w, nx, ny)
+        if not self.ficho and self.sitio is not None:
+            self.sitio = f('boton', (*self.sitio, 46, 46))
+        tocar()
+
+    def _cara(self):
+        return ('boton', self.ficho.win) if self.ficho else ('ventana', self.win)
+
+    def ocultar(self):
+        parte, w = self._cara()
+        if not self.oculta and w.get_visible():
+            self.oculta, self._antes = True, self._donde(parte, w)
+            w.hide()
+
+    def reaparecer(self):
+        if not self.oculta:
+            return
+        self.oculta = False
+        parte, w = self._cara()
+        x, y = self._antes if time.monotonic() - self._meta.get(parte, (0,))[0] >= .6 else self._meta[parte][1:]
+        w.show()
+        self._a(parte, w, x, y)  # al volver, el escritorio puede ponerla en otro lado
+        GLib.timeout_add(80, lambda: (not self.cerrada and self._a(parte, w, x, y) if self._cara()[1] is w and not self.oculta else None, False)[1])
+
+    def soltar(self):
+        """La piden con el juego fuera de la vista: queda hasta que el juego vuelva. False si no estaba oculta."""
+        if not self.oculta:
+            return False
+        self.suelta = True
+        self.reaparecer()
+        return True
 
     def _arrastrar(self, _w, e):
         if e.button == 1:
@@ -371,6 +508,13 @@ class Flotante:
     def mostrar(self):
         self.win.show_all()
 
+    def esconder(self):
+        """Con el teclado, el botón queda en la esquina de la ventana y no donde esté el mouse."""
+        if self.sitio is None:
+            (x, y), (a, _h) = self.win.get_position(), self.win.get_size()
+            self.sitio = (x + a - 46, y)
+        self.minimizar()
+
     def minimizar(self):
         if self.ficho:
             return
@@ -379,7 +523,7 @@ class Flotante:
             donde = (mx - 23, my - 23)
         else:
             donde = self.sitio
-        self.ficho = Ficho(self.nombre, self.mini, donde[0], donde[1], self.volver, self.cerrar)
+        self.ficho = Ficho(self.id, self.nombre, self.mini, donde[0], donde[1], self.volver, self.cerrar)
         self.win.hide()
         avisar(self.n)
         tocar()
@@ -419,7 +563,7 @@ class Imagen(Flotante):
     tipo = 'imagen'
 
     def __init__(self, n, pb, puesto=None):
-        super().__init__(n, 'Imagen %d × %d' % (pb.get_width(), pb.get_height()))
+        super().__init__(n, T('Imagen ') + '%d × %d' % (pb.get_width(), pb.get_height()))
         self.pb, self.zoom, self.origen, self.gesto = pb, 1.0, (0.0, 0.0), None
         import secrets
         self.archivo = (puesto or {}).get('archivo') or 'img-%s.png' % secrets.token_hex(16)
@@ -637,9 +781,11 @@ class Pagina(Flotante):
         v.connect('notify::uri', self._direccion)
         v.connect('notify::favicon', self._icono)
         v.connect('scroll-event', self._rueda)
+        v.connect('motion-notify-event', self._sobre)
+        self.zona = 44
         self.capa.add(v)
-        self.armar_barra([('Mod', 'Convierte la guía en una lista para tildar, sin navegador', self._mod),
-                          ('−', 'Alejar', lambda: self.acercar(self.zoom / 1.15)), ('+', 'Acercar', lambda: self.acercar(self.zoom * 1.15))])
+        self.armar_barra([('Mod', T('Convierte la guía en una lista para tildar, sin navegador'), self._mod),
+                          ('−', T('Alejar'), lambda: self.acercar(self.zoom / 1.15)), ('+', T('Acercar'), lambda: self.acercar(self.zoom * 1.15))])
         self._abajo()
         esquina = Gtk.EventBox()
         esquina.add(Gtk.Label(label='◢'))
@@ -765,7 +911,7 @@ class Pagina(Flotante):
                         decision.download()
                     else:
                         decision.ignore()
-                self.preguntar('¿Permitir descargas de %s?' % sitio.removeprefix('www.'), responde)
+                self.preguntar(T('¿Permitir descargas de ') + sitio.removeprefix('www.') + '?', responde)
             return True
         return False
 
@@ -792,7 +938,7 @@ class Pagina(Flotante):
             else:
                 pedido.deny()
 
-        self.preguntar('¿Permitir micrófono o cámara a %s?' % sitio.removeprefix('www.'), responde)
+        self.preguntar(T('¿Permitir micrófono o cámara a ') + sitio.removeprefix('www.') + '?', responde)
         return True
 
     # ---- la franja de abajo: preguntas, avisos y lo marcado
@@ -804,10 +950,10 @@ class Pagina(Flotante):
         self.dice.set_ellipsize(3)
         self.dice.set_width_chars(1)
         self.abajo.pack_start(self.dice, True, True, 8)
-        self.b_si = boton('Permitir', 'Permitir', lambda: self._responder(True))
-        self.b_no = boton('No', 'No permitir', lambda: self._responder(False))
-        self.b_copiar = boton('Copiar', 'Copiar lo marcado', self._copiar)
-        self.b_chat = boton('Al chat', 'Pegar lo marcado en la pregunta', self._al_chat)
+        self.b_si = boton(T('Permitir'), T('Permitir'), lambda: self._responder(True))
+        self.b_no = boton('No', T('No permitir'), lambda: self._responder(False))
+        self.b_copiar = boton(T('Copiar'), T('Copiar lo marcado'), self._copiar)
+        self.b_chat = boton(T('Al chat'), T('Pegar lo marcado en la pregunta'), self._al_chat)
         for b in (self.b_copiar, self.b_chat, self.b_no, self.b_si):
             self.abajo.pack_start(b, False, False, 0)
         self.b_chat.get_style_context().add_class('fuerte')
@@ -855,7 +1001,7 @@ class Pagina(Flotante):
         GLib.timeout_add_seconds(7, callar)
 
     def _mirar_marcado(self):
-        if not self.ficho and self.barra.get_visible() and not self.pregunta and not self.calla:  # con el mouse encima
+        if not self.ficho and self.encima and not self.pregunta and not self.calla:  # con el mouse encima
             self._js('String(getSelection()).slice(0,20000)', self._marcar)
         return True
 
@@ -875,7 +1021,7 @@ class Pagina(Flotante):
         from . import captura
         captura.copiar_texto(self.n, self.marcado)
         self.ya_copiado = self.marcado
-        self.decir('Copiado')
+        self.decir(T('Copiado'))
 
     def _al_chat(self):
         self.ya_copiado = self.marcado
@@ -1002,20 +1148,30 @@ def iniciar(n):
         g = n.leer('general.json', {})
         return bool((g if isinstance(g, dict) else {}).get(k, True))
 
+    def asomar():
+        """Al copiar algo, si la persona lo eligió, la barra se muestra sin tomar el teclado."""
+        g = n.leer('general.json', {})
+        v = n.compartido.get('ventana')
+        if v and isinstance(g, dict) and g.get('alcopiar') and not n.compartido.get('juego_clave', str)():
+            v.asomar_un_rato()
+
     def recibir(pb):
         ofrece.update(captura=pb.copy(), direccion='')
         from . import captura
         n.mandar({'op': 'captura', 'mini': captura.data_uri(captura.jpg(pb, 200, 82)), 'ancho': pb.get_width(), 'alto': pb.get_height()})
+        asomar()
 
     def direccion(t):
         d = direccion_ofrecible(t)
         if d:
             ofrece.update(direccion=d, captura=None)
             n.mandar({'op': 'pagina', 'sitio': anfitrion(d).removeprefix('www.')})
+            asomar()
 
     def fijar_pagina(url):
         for f in TODAS:
             if f.tipo == 'pagina' and f.destino == url:
+                f.soltar()
                 return f.abrir()
         Pagina(n, url).mostrar()
 
@@ -1058,9 +1214,23 @@ def iniciar(n):
         if cierra:
             return f.cerrar()
         estaba = f.ficho is not None
+        if f.soltar() and not estaba:
+            return
         f.abrir()
         if not estaba:
             f.centrar()
+
+    def alternar(k):
+        """Ctrl+Alt+número: abre lo minimizado y minimiza lo abierto."""
+        f = con_numero(k)
+        if not f:
+            return
+        if f.soltar() and not f.ficho:
+            return
+        if f.ficho:
+            f.volver()
+        else:
+            f.esconder()
 
     def cerrar_sesiones(m=None):
         """Borra sesiones, permisos y todo lo que las páginas guardaron."""
@@ -1101,5 +1271,5 @@ def iniciar(n):
     n.ops['fijaimg'] = lambda m: fijar()
     n.ops['sincaptura'] = descartar
     n.ops['cierrasesiones'] = cerrar_sesiones
-    n.compartido.update(recibir_captura=recibir, fijar=fijar, leer_fijadas=leer_abiertas)
+    n.compartido.update(atajo_fija=alternar, recibir_captura=recibir, fijar=fijar, leer_fijadas=leer_abiertas)
     n.al('listo', lambda *_: avisar(n))

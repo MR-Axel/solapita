@@ -6,6 +6,8 @@ import base64
 import uuid
 from urllib.parse import urlsplit, urlunsplit
 
+from solapita.idiomas import T
+
 # id, nombre, destino (web) o lista de .desktop candidatos, dibujo
 BASE = (
     ('calc', 'Calculadora', ('org.gnome.Calculator.desktop', 'gnome-calculator_gnome-calculator.desktop'), ''),
@@ -67,7 +69,7 @@ def propio(nombre, destino, icono='', dibujo=''):
 
 def lista_mensaje(estado, hay_app):
     """El mensaje 'accesos', con los mismos campos que en Windows. Limpia los activos que ya no existen."""
-    todos = [{'id': i, 'nombre': nombre, 'icono': '', 'dibujo': dibujo, 'propio': False} for i, nombre, _d, dibujo in BASE]
+    todos = [{'id': i, 'nombre': T(nombre), 'icono': '', 'dibujo': dibujo, 'propio': False} for i, nombre, _d, dibujo in BASE]
     todos += [{'id': a['id'], 'nombre': a['nombre'], 'icono': a['icono'], 'dibujo': a['dibujo'], 'propio': True}
               for a in estado['propios']]
     hay = {a['id'] for a in todos}
@@ -127,7 +129,7 @@ def iniciar(n):
             n.registro('%s: %s' % (nombre, x.message))
         notificar = n.compartido.get('notificar')
         if notificar:
-            notificar('No pude abrir ' + nombre, 'Puede que se haya movido o desinstalado.')
+            notificar(T('No pude abrir ') + nombre, T('Puede que se haya movido o desinstalado.'))
 
     def capturar():
         v = n.compartido.get('ventana')
@@ -150,9 +152,9 @@ def iniciar(n):
         for ident, nombre, destino, _dibujo in BASE:
             if ident == i:
                 if isinstance(destino, tuple):
-                    return lanzar(info(*destino), nombre)
+                    return lanzar(info(*destino), T(nombre))
                 a = app_de(i)
-                return lanzar(a, nombre) if a else n.abrir(destino)
+                return lanzar(a, T(nombre)) if a else n.abrir(destino)
         for a in estado['propios']:
             if a['id'] == i:
                 if a['destino'].startswith(('http://', 'https://')):
@@ -181,7 +183,7 @@ def iniciar(n):
     def web(m):
         u = web_valida(str(m.get('url', '')))
         if not u:
-            return n.mandar({'op': 'accerror', 'texto': 'Esa dirección no parece válida. Ejemplo: wikipedia.org'})
+            return n.mandar({'op': 'accerror', 'texto': T('Esa dirección no parece válida. Ejemplo: wikipedia.org')})
         sumar(propio(str(m.get('nombre', '')) or nombre_de(u), u, dibujo=str(m.get('dibujo', ''))))
         n.mandar({'op': 'accok'})
 
@@ -209,13 +211,13 @@ def iniciar(n):
         if dialogo:
             return dialogo[0].present()
         v = n.compartido.get('ventana')
-        d = Gtk.Dialog(title='Elegí un programa', modal=True)
+        d = Gtk.Dialog(title=T('Elegí un programa'), modal=True)
         dialogo.append(d)
         d.set_default_size(360, 480)
         d.set_position(Gtk.WindowPosition.CENTER)
         d.set_keep_above(True)
-        d.add_button('Cancelar', Gtk.ResponseType.CANCEL)
-        d.add_button('Agregar', Gtk.ResponseType.OK)
+        d.add_button(T('Cancelar'), Gtk.ResponseType.CANCEL)
+        d.add_button(T('Agregar'), Gtk.ResponseType.OK)
         d.set_default_response(Gtk.ResponseType.OK)
         busca, lista, rollo = Gtk.SearchEntry(), Gtk.ListBox(), Gtk.ScrolledWindow()
         apps = sorted((a for a in Gio.AppInfo.get_all() if a.should_show() and a.get_id()),

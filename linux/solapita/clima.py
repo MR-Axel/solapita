@@ -8,6 +8,7 @@ import unicodedata
 from urllib.parse import quote
 
 from .servicios_comun import Estado, pedir, texto
+from solapita.idiomas import T
 
 PRONOSTICO = ('https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s'
               '&current=temperature_2m,apparent_temperature,weather_code,is_day'
@@ -132,9 +133,9 @@ class Clima:
         try:
             lista = buscar(q, zona)
             if not lista:
-                error = 'No encontré ese lugar. Probá con la ciudad más cercana.'
+                error = T('No encontré ese lugar. Probá con la ciudad más cercana.')
         except Exception as x:
-            error = 'No pude buscar. Revisá la conexión.'
+            error = T('No pude buscar. Revisá la conexión.')
             if not isinstance(x, OSError):
                 self.n.registro(traceback.format_exc())
         self.n.mandar({'op': 'ciudades', 'lista': lista, 'error': error})

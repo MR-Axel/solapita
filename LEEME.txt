@@ -2,10 +2,26 @@ Solapita
 
 1. Dejá esta carpeta donde quieras (por ejemplo, en Documentos).
 2. Abrí Solapita.exe.
-3. Para que arranque con Windows: Configuración, General, "Abrir con Windows".
+3. Para que arranque con Windows: Configuración, Barra, "Abrir con Windows".
 
 Para traerla al frente: Ctrl+Alt+B.
 Para actualizar: cerrala y reemplazá esta carpeta. Tus notas no están acá, no se pierden.
 Para sacarla: apagá "Abrir con Windows", cerrala y borrá la carpeta.
 
 Código: https://github.com/MR-Axel/solapita
+
+
+English
+
+1. Keep this folder anywhere you like (for example, in Documents).
+2. Open Solapita.exe. It follows your Windows language; change it in Settings, Bar.
+3. To start it with Windows: Settings, Bar, "Open with Windows".
+Bring it to the front: Ctrl+Alt+B. To update: exit and replace this folder, your notes are stored elsewhere.
+
+
+Português
+
+1. Deixe esta pasta onde quiser (por exemplo, em Documentos).
+2. Abra o Solapita.exe. Ele usa o idioma do Windows; dá para trocar em Configurações, Barra.
+3. Para iniciar com o Windows: Configurações, Barra, "Abrir com o Windows".
+Para trazer para a frente: Ctrl+Alt+B. Para atualizar: feche e substitua esta pasta, suas notas ficam em outro lugar.

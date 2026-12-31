@@ -9,6 +9,7 @@ import urllib.request
 from urllib.parse import unquote, urlsplit
 
 from .servicios_comun import Estado, pedir, texto
+from solapita.idiomas import T
 
 COLORES = ('#5b9bd5', '#8f7fe0', '#4db6ac', '#d98a5f', '#6fae6f', '#d9b45f', '#d5738f', '#7fb3c8', '#b58a6b', '#a3b45f')
 NO_ES = 'Esa no es una dirección iCal de Google. Empieza con https://calendar.google.com/calendar/ical/'
@@ -163,7 +164,7 @@ class Calendarios:
 
     # ---- mensajes
     def error(self, t):
-        self.n.mandar({'op': 'error', 'texto': t})
+        self.n.mandar({'op': 'error', 'texto': T(t)})
 
     def guardado(self):
         self.error('')
@@ -172,7 +173,7 @@ class Calendarios:
 
     def avisar(self):
         self.n.mandar({'op': 'cals', 'lista': [{'id': c['id'], 'nombre': c['nombre'], 'color': c['color'],
-                                                 'estado': c['estado'], 'tiene': bool(c['url'])} for c in self.cals]})
+                                                 'estado': T(c['estado']), 'tiene': bool(c['url'])} for c in self.cals]})
 
     def mandar_agenda(self):
         self.n.mandar({'op': 'ics', 'datos': [{'color': c['color'], 'texto': c['texto']} for c in self.cals if c['texto'] is not None],
@@ -239,7 +240,7 @@ class Calendarios:
     def op_cal(self, m):
         nombre, url = texto(m, 'nombre'), texto(m, 'url')
         if not nombre:
-            return self.error('Ponele un nombre al calendario.')
+            return self.error(T('Ponele un nombre al calendario.'))
         if url and not valida(url):
             return self.error(NO_ES)
         self.n.hilo(self.guardar, int(texto(m, 'id')), nombre, url)

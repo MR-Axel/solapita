@@ -32,8 +32,20 @@ datos.mkdir()
 juego = subprocess.Popen([sys.executable, '-c', '''
 import gi; gi.require_version("Gtk","3.0")
 from gi.repository import Gtk
-w=Gtk.Window(title="Juego inventado"); w.fullscreen(); l=Gtk.Label(); l.set_markup("<span size='40000'>Juego inventado</span>"); w.add(l); w.show_all(); Gtk.main()'''],
-                         env=dict(os.environ, SteamAppId='999999', SteamGameId='999999', GDK_BACKEND='x11'))  # como Proton
+from gi.repository import GLib
+import sys
+w=Gtk.Window(title="Juego inventado"); w.fullscreen()
+def orden(c, _):
+    o=sys.stdin.readline().split()
+    if not o: return False
+    if o[0]=="min": w.iconify()
+    if o[0]=="ver": w.deiconify(); w.present()
+    if o[0]=="ventana": w.unfullscreen(); w.set_size_request(1000,600); w.resize(1000,600); w.move(int(o[1]),int(o[2]))
+    if o[0]=="mover": w.move(int(o[1]),int(o[2]))
+    return True
+GLib.io_add_watch(sys.stdin, GLib.IO_IN, orden)
+ l=Gtk.Label(); l.set_markup("<span size='40000'>Juego inventado</span>"); w.add(l); w.show_all(); Gtk.main()'''],
+                         env=dict(os.environ, SteamAppId='999999', SteamGameId='999999', GDK_BACKEND='x11'), stdin=subprocess.PIPE, text=True)  # como Proton
 
 from solapita import principal  # noqa: E402
 
@@ -84,7 +96,7 @@ def main():
             js("document.querySelector('#cf').click()")
 
         def general():
-            js("[...document.querySelectorAll('button')].filter(b=>b.textContent.trim()==='General').forEach(b=>b.click())")
+            js("[...document.querySelectorAll('button')].filter(b=>b.title==='Barra').forEach(b=>b.click())")
 
         def copiar():
             foto('2-configuracion')
@@ -118,6 +130,73 @@ def main():
             foto('3-fijadas')
             n.compartido['atajo_juego']()
 
+        def pide(o):
+            juego.stdin.write(o + '\n')
+            juego.stdin.flush()
+
+        from solapita import fijadas
+        guardado = {}
+
+        def donde():
+            return {f.id: (f.ficho.win if f.ficho else f.win).get_position() for f in fijadas.TODAS}
+
+        def cerca(a, b, dx=0, dy=0):
+            return a.keys() == b.keys() and all(abs(b[k][0] - a[k][0] - dx) <= 3 and abs(b[k][1] - a[k][1] - dy) <= 3 for k in a)
+
+        def numeros():
+            n.recibir({'op': 'jcerrar'})
+            ve([x.get('atajo') for x in ops('fijas')[-1]['lista']][:3] == ['Ctrl+Alt+1', 'Ctrl+Alt+2', 'Ctrl+Alt+3'], 'cada ventana fijada tiene su número')
+            n.compartido['atajo_fija'](1)
+
+        def esconde():
+            ve([bool(f.ficho) for f in fijadas.TODAS] == [True, False, False], 'el atajo minimiza solo la primera')
+            ve(fijadas.TODAS[0].ficho.chapa.get_text() == '1', 'el botón muestra el número')
+            foto('3b-numeros')
+            pide('ventana 60 50')
+
+        def en_ventana():
+            guardado['antes'] = donde()
+            foto('3c-juego-en-ventana')
+            pide('mover 130 90')
+
+        def movida():
+            d = donde()
+            j = next(iter(n.compartido['partidas']()))
+            ve(cerca(guardado['antes'], d, 70, 40), 'lo fijado se mueve con el juego: %s -> %s, juego en %s' % (guardado['antes'], d, n.compartido['marco_del_juego'](j.clave)))
+            guardado['antes'] = d
+            pide('min')
+
+        def minimizado():
+            ve(all(f.oculta for f in fijadas.TODAS), 'con el juego minimizado no se ve nada fijado')
+            foto('3d-juego-minimizado')
+            pide('ver')
+
+        def vuelve():
+            ve(not any(f.oculta for f in fijadas.TODAS), 'al volver el juego, vuelve lo fijado')
+            ve(cerca(guardado['antes'], donde()), 'y en el mismo lugar: %s -> %s' % (guardado['antes'], donde()))
+            foto('3e-juego-vuelve')
+            n.compartido['atajo_fija'](1)
+            n.recibir({'op': 'ancho', 'v': 120})
+            n.recibir({'op': 'idioma', 'v': 'en'})
+
+        def ingles():
+            ve(fijadas.TODAS[0].ficho is None, 'el atajo la vuelve a abrir')
+            ve(v.gtk.get_size()[0] == 398, 'la barra se ensancha: %s' % (v.gtk.get_size(),))
+            ve(v.lista, 'la interfaz carga en inglés')
+            js("document.title=document.querySelector('#cf').click()||[...document.querySelectorAll('#pe span')].map(e=>e.textContent).join()+'|'+document.querySelector('#kfi').textContent")
+
+        def espaniol():
+            t = v.web.get_title() or ''
+            ve('Calendars' in t and 'minimizes' in t, 'la configuración está en inglés: ' + t)
+            foto('2b-ingles')
+            n.recibir({'op': 'idioma', 'v': 'es'})
+            n.recibir({'op': 'ancho', 'v': 100})
+            n.recibir({'op': 'opinar', 'm': ''})
+
+        def otra_vez():
+            ve('opinar/?i=es&v=' in n.leer_texto('errores.txt'), 'sugerir una mejora abre la página')
+            n.compartido['atajo_juego']()
+
         def chat():
             j = ops('juego')
             ve(bool(j) and j[-1].get('hay'), 'detecta el juego: %s' % ({k: j[-1].get(k) for k in ('nombre', 'hay', 'ia')} if j else 'nada'))
@@ -148,7 +227,8 @@ def main():
             v.app.activate_action('salir', None)
 
         t = 5000
-        for f, espera in ((barra, 2000), (config, 1500), (general, 1500), (copiar, 2000), (fijar, 2000), (pagina, 5000), (mod, 2500), (fijas, 3500),
+        for f, espera in ((barra, 2000), (config, 1500), (general, 1500), (copiar, 2000), (fijar, 2000), (pagina, 5000), (mod, 2500), (fijas, 1500), (numeros, 1500),
+                          (esconde, 2500), (en_ventana, 2000), (movida, 1800), (minimizado, 2000), (vuelve, 4000), (ingles, 1500), (espaniol, 3500), (otra_vez, 3500),
                           (chat, 5000), (contesta, 4000), (fin, 1000)):
             def paso(f=f):
                 try:

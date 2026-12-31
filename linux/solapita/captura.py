@@ -9,6 +9,8 @@ import stat
 import time
 from urllib.parse import unquote, urlparse
 
+from solapita.idiomas import T
+
 PORTAL = 'org.freedesktop.portal.Desktop'
 
 
@@ -216,7 +218,7 @@ def capturar(n, listo, ventana=None):
         if pb is None and codigo == 2 and not interactiva:  # algunos escritorios solo dejan elegir a mano
             return portal(n, lambda p, c: llego(p, c, True), True)
         if pb is None:
-            return listo(None, 'No diste permiso para capturar.' if codigo == 1 else 'No pude sacar la captura.')
+            return listo(None, T('No diste permiso para capturar.') if codigo == 1 else T('No pude sacar la captura.'))
         l, p = _monitores()
         r = None if interactiva else recorte_principal(pb.get_width(), pb.get_height(), l, p)
         listo(pb.new_subpixbuf(*r).copy() if r else pb, '')
@@ -225,7 +227,7 @@ def capturar(n, listo, ventana=None):
         portal(n, llego)
     except Exception as x:  # sin bus de sesión o sin portal: el chat se abre igual, sin captura
         n.registro('captura: %r' % x)
-        listo(None, 'No pude sacar la captura.')
+        listo(None, T('No pude sacar la captura.'))
 
 
 # ---- recorte ----
@@ -245,7 +247,7 @@ class Recorte:
         self.lienzo = Gtk.DrawingArea()
         self.lienzo.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
         capa.add(self.lienzo)
-        self.pista = Gtk.Label(label='Elegí una parte con el mouse. Clic derecho o Esc para salir')
+        self.pista = Gtk.Label(label=T('Elegí una parte con el mouse. Clic derecho o Esc para salir'))
         self.pista.set_halign(Gtk.Align.CENTER)
         self.pista.set_valign(Gtk.Align.START)
         self.pista.set_margin_top(26)
@@ -256,7 +258,7 @@ class Recorte:
         self.botones.set_valign(Gtk.Align.START)
         self.botones.get_style_context().add_class('solapita-fija')
         for que in ('Fijar', 'Copiar', 'Preguntar', '×') if con_ia else ('Fijar', 'Copiar', '×'):
-            b = Gtk.Button(label=que)
+            b = Gtk.Button(label=T(que))
             b.connect('clicked', self._elegido, que)
             self.botones.pack_start(b, False, False, 0)
         self.botones.show_all()
@@ -388,7 +390,7 @@ def iniciar(n):
             if pb is None:
                 f = n.compartido.get('notificar')
                 if f and motivo:
-                    f('Recorte', motivo)
+                    f(T('Recorte'), motivo)
                 return
             g = n.leer('general.json', {})
             abierto['r'] = Recorte(n, pb, bool(g.get('juego') if isinstance(g, dict) else False), recortado,

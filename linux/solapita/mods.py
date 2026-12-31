@@ -8,6 +8,7 @@ import unicodedata
 from pathlib import Path
 
 from . import fijadas, ia
+from solapita.idiomas import T, orden
 
 TOPE = 300_000
 SISTEMA_MOD = ("Convertís una guía de un videojuego en listas cortas para seguir mientras se juega. Respondé SOLO con un objeto JSON, sin texto antes ni después, con esta forma:\n"
@@ -27,18 +28,18 @@ def _c(s, n):
 def leer(texto):
     """Un mod puede venir de cualquiera: se recorta todo y el enlace solo puede ser https."""
     if len(texto) > TOPE:
-        raise NoEsMod('El archivo es demasiado grande para ser un mod.')
+        raise NoEsMod(T('El archivo es demasiado grande para ser un mod.'))
     try:
         m = json.loads(texto.lstrip('\ufeff'))
     except (ValueError, RecursionError):
-        raise NoEsMod('El archivo no es un mod de Solapita.') from None
+        raise NoEsMod(T('El archivo no es un mod de Solapita.')) from None
     if not isinstance(m, dict) or not isinstance(m.get('secciones'), list):
-        raise NoEsMod('El archivo no es un mod de Solapita.')
+        raise NoEsMod(T('El archivo no es un mod de Solapita.'))
     v = m.get('version', 1)
     if not isinstance(v, (int, float)):
-        raise NoEsMod('El archivo no es un mod de Solapita.')
+        raise NoEsMod(T('El archivo no es un mod de Solapita.'))
     if v > 1:
-        raise NoEsMod('El mod es para una versión más nueva de Solapita.')
+        raise NoEsMod(T('El mod es para una versión más nueva de Solapita.'))
     fuente = m.get('fuente')
     r = {'version': 1, 'juego': _c(m.get('juego'), 80), 'nombre': _c(m.get('nombre'), 80), 'autor': _c(m.get('autor'), 60),
          'fuente': fuente if isinstance(fuente, str) and len(fuente) <= 2000 and fijadas.sirve(fuente) else '', 'secciones': []}
@@ -52,8 +53,8 @@ def leer(texto):
         if items:
             r['secciones'].append({'titulo': _c(s.get('titulo'), 60), 'tildes': s.get('tildes', True) not in (False, 'false', 0), 'items': items})
     if not r['secciones']:
-        raise NoEsMod('El mod no tiene nada para mostrar.')
-    r['nombre'] = r['nombre'] or 'Mod sin nombre'
+        raise NoEsMod(T('El mod no tiene nada para mostrar.'))
+    r['nombre'] = r['nombre'] or T('Mod sin nombre')
     return r
 
 
@@ -62,13 +63,13 @@ def leer_archivo(f):
         with open(f, 'rb') as a:
             b = a.read(TOPE + 1)
     except OSError:
-        raise NoEsMod('No pude leer el archivo.') from None
+        raise NoEsMod(T('No pude leer el archivo.')) from None
     if len(b) > TOPE:
-        raise NoEsMod('El archivo es demasiado grande para ser un mod.')
+        raise NoEsMod(T('El archivo es demasiado grande para ser un mod.'))
     try:
         return leer(b.decode('utf-8-sig'))
     except UnicodeDecodeError:
-        raise NoEsMod('El archivo no es un mod de Solapita.') from None
+        raise NoEsMod(T('El archivo no es un mod de Solapita.')) from None
 
 
 def nombre_de_archivo(carpeta, nombre):
@@ -141,7 +142,7 @@ def como_texto(m, hechos):
 def extraer(r):
     a, b = r.find('{'), r.rfind('}')
     if a < 0 or b <= a:
-        raise NoEsMod('La IA no devolvió un mod.')
+        raise NoEsMod(T('La IA no devolvió un mod.'))
     return leer(r[a:b + 1])
 
 
@@ -170,13 +171,16 @@ class VentanaMod(fijadas.Flotante):
         if fuente:
             caja.pack_start(Gtk.Separator(), False, False, 4)
             if self.mod['fuente']:
-                b = fijadas.boton(fuente, 'Abrir la fuente', self._abrir_fuente)
+                b = fijadas.boton(fuente, T('Abrir la fuente'), self._abrir_fuente)
                 caja.pack_start(b, False, False, 0)
             else:
                 caja.pack_start(self._etiqueta(fuente), False, False, 0)
         rueda.add(caja)
         fuera.pack_start(rueda, True, True, 0)
         self.capa.add(fuera)
+        self.zona = 44
+        self.win.add_events(Gdk.EventMask.POINTER_MOTION_MASK)
+        self.win.connect('motion-notify-event', self._sobre)
         self.armar_barra()
         esquina = Gtk.EventBox()
         esquina.add(Gtk.Label(label='◢'))
@@ -241,9 +245,9 @@ class VentanaMod(fijadas.Flotante):
 
     def _fuente(self):
         a, f = self.mod['autor'], self.mod['fuente']
-        r = 'Guía de ' + a if a else ''
+        r = T('Guía de ') + a if a else ''
         if f:
-            r += (', ' if a else 'Fuente: ') + fijadas.anfitrion(f).replace('www.', '')
+            r += (', ' if a else T('Fuente: ')) + fijadas.anfitrion(f).replace('www.', '')
         return r
 
     def _abrir_fuente(self):
@@ -262,7 +266,7 @@ class VentanaMod(fijadas.Flotante):
         if self.ficho:
             return listo(None)
         listo({'nombre': self.mod['nombre'], 'url': self.mod['fuente'], 'texto': como_texto(self.mod, self.hechos),
-               'que': 'Lista de la guía: ' + self.mod['nombre'], 'foto': None})
+               'que': T('Lista de la guía: ') + self.mod['nombre'], 'foto': None})
 
 
 def iniciar(n):
@@ -285,6 +289,7 @@ def iniciar(n):
         f = Path(f).name
         v = next((v for v in fijadas.TODAS if v.tipo == 'mod' and v.archivo == f), None)
         if v:
+            v.soltar()
             v.abrir()
             return v.centrar()
         try:
@@ -305,9 +310,9 @@ def iniciar(n):
         if ocupado['dialogo']:
             return
         Gtk = fijadas.Gtk
-        d = Gtk.FileChooserNative.new('Elegí un mod de Solapita', None, Gtk.FileChooserAction.OPEN, None, None)
+        d = Gtk.FileChooserNative.new(T('Elegí un mod de Solapita'), None, Gtk.FileChooserAction.OPEN, None, None)
         filtro = Gtk.FileFilter()
-        filtro.set_name('Mods')
+        filtro.set_name(T('Mods'))
         filtro.add_pattern('*.json')
         d.add_filter(filtro)
 
@@ -332,25 +337,25 @@ def iniciar(n):
     def hacer(p):
         """La arma la IA de la persona, una sola vez; después el mod no gasta nada."""
         if ocupado['armando']:
-            return p.decir('Ya estoy armando uno, esperá un momento.')
+            return p.decir(T('Ya estoy armando uno, esperá un momento.'))
         exe = ia.instaladas().get('claude')
         if not exe:
-            return p.decir('Para armar un mod hace falta Claude Code instalado.')
+            return p.decir(T('Para armar un mod hace falta Claude Code instalado.'))
         ocupado['armando'] = True
-        p.decir('Leyendo la guía…', True)
+        p.decir(T('Leyendo la guía…'), True)
         juego = n.compartido.get('juego_nombre', lambda: '')()
 
         def con_texto(t):
             if len(t) < 400:
                 ocupado['armando'] = False
-                return p.decir('Esta página tiene muy poco texto para armar un mod.')
-            p.decir('Armando el mod, tarda cerca de un minuto. Podés seguir jugando.', True)
+                return p.decir(T('Esta página tiene muy poco texto para armar un mod.'))
+            p.decir(T('Armando el mod, tarda cerca de un minuto. Podés seguir jugando.'), True)
             pedido = ('Juego: %s\n' % juego if juego else '') + 'Página: %s\nTexto de la guía:\n<<<\n%s\n>>>' % (p.nombre, t)
             fuente = p.direccion
 
             def pedir():
                 try:
-                    m = extraer(ia.pedir_texto(exe, 'sonnet', SISTEMA_MOD, pedido, carpeta, 240))
+                    m = extraer(ia.pedir_texto(exe, 'sonnet', orden(SISTEMA_MOD), pedido, carpeta, 240))
                     m.update(juego=_c(juego, 80), fuente=fuente if fijadas.sirve(fuente) else '')
                     return m, ''
                 except Exception as x:
@@ -361,11 +366,11 @@ def iniciar(n):
                 ocupado['armando'] = False
                 m, error = par
                 if not m:
-                    return p.decir('No pude armarlo. ' + ia.corto(error, 90))
+                    return p.decir(T('No pude armarlo. ') + ia.corto(error, 90))
                 f = guardar(carpeta, m)
                 lista()
                 abrir(f)
-                p.decir('Listo. Ya podés cerrar esta página: el mod queda solo.')
+                p.decir(T('Listo. Ya podés cerrar esta página: el mod queda solo.'))
 
             n.hilo(pedir, luego=listo)
 

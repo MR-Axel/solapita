@@ -10,7 +10,8 @@ import gi
 gi.require_version('Soup', '3.0')
 from gi.repository import Gdk, GdkX11, Gio, GLib, Gtk, Soup, WebKit2
 
-from solapita import sistema
+from solapita import idiomas, sistema
+from solapita.idiomas import T
 
 ANCHO, MARGEN = 332, 12
 ORIGEN = 'solapita://app/'
@@ -89,6 +90,8 @@ class Borde(Gtk.Window):
 class Ventana:
     def __init__(self, n, app, corrida=0):
         self.n, self.app, self.corrida = n, app, corrida
+        self.por_ciento = sistema.ancho_de(n.leer_texto('ancho.txt'))
+        self.dentro = False
         t = n.leer_texto('ajustes.txt').strip()
         self.fijada, self.escondida = t == 'fijada', t == 'escondida'
         self.arriba = self.por_borde = self.panel = self.lista = self.dialogo = False
@@ -110,7 +113,7 @@ class Ventana:
 
         self.tira = Borde('Solapita, pestaña', lambda e: None, lambda e: None,
                           clic=lambda: self.ajustar(False, False), dibujo=self._pestana)
-        self.tira.set_tooltip_text('Mostrar la barra')
+        self.tira.set_tooltip_text(T('Mostrar la barra'))
         self.franja = Borde('Solapita, borde', self._toca_borde, self._deja_borde)
 
         pantalla, display = w.get_screen(), w.get_display()
@@ -131,12 +134,11 @@ class Ventana:
         contexto.register_uri_scheme('solapita', self._servir)
         contexto.get_security_manager().register_uri_scheme_as_secure('solapita')
         self.raiz = sistema.carpeta_web()
-        ucm = WebKit2.UserContentManager()
+        ucm = self.ucm = WebKit2.UserContentManager()
         ucm.connect('script-message-received::solapita', self._llego)
         ucm.register_script_message_handler('solapita')
-        arriba, adaptar = WebKit2.UserContentInjectedFrames.TOP_FRAME, Path(__file__).with_name('adaptar.js')
-        ucm.add_script(WebKit2.UserScript(PUENTE, arriba, WebKit2.UserScriptInjectionTime.START, None, None))
-        ucm.add_script(WebKit2.UserScript(adaptar.read_text(encoding='utf-8'), arriba, WebKit2.UserScriptInjectionTime.END, None, None))
+        arriba = WebKit2.UserContentInjectedFrames.TOP_FRAME
+        self._guiones()
         ucm.add_style_sheet(WebKit2.UserStyleSheet(ESTILO, arriba, WebKit2.UserStyleLevel.USER, None, None))
         self.web = WebKit2.WebView(web_context=contexto, user_content_manager=ucm)
         a = self.web.get_settings()
@@ -151,6 +153,20 @@ class Ventana:
         self.web.connect('web-process-terminated', self._se_cayo)
         self.web.show()
         self.gtk.add(self.web)
+
+    def _guiones(self):
+        arriba, cuando = WebKit2.UserContentInjectedFrames.TOP_FRAME, WebKit2.UserScriptInjectionTime
+        self.ucm.remove_all_scripts()
+        for texto, t in ((PUENTE, cuando.START), (idiomas.guion(), cuando.START),
+                         (Path(__file__).with_name('adaptar.js').read_text(encoding='utf-8'), cuando.END)):
+            self.ucm.add_script(WebKit2.UserScript(texto, arriba, t, None, None))
+
+    def cambiar_idioma(self):
+        self._guiones()
+        self.tira.set_tooltip_text(T('Mostrar la barra'))
+        if self._indicador:
+            self._indicador.set_menu(self._menu())
+        self.web.reload()
 
     def _servir(self, pedido):
         u = urlparse(pedido.get_uri())
@@ -225,10 +241,10 @@ class Ventana:
     def ubicar(self):
         x, y, an, al = self._area = self._medidas()
         if not self.panel:
-            alto = max(200, al - 2 * MARGEN)
-            self.gtk.set_size_request(ANCHO, alto)
-            self.gtk.resize(ANCHO, alto)
-            self.gtk.move(x + an - ANCHO - MARGEN + self.corrida, y + MARGEN)
+            alto, ancho = max(200, al - 2 * MARGEN), ANCHO * self.por_ciento // 100
+            self.gtk.set_size_request(ancho, alto)
+            self.gtk.resize(ancho, alto)
+            self.gtk.move(x + an - ancho - MARGEN + self.corrida, y + MARGEN)
         self.tira.poner(x + an - 20 + self.corrida, y + 48, 20, 72)
         self._ubicar_franja()
 
@@ -297,6 +313,18 @@ class Ventana:
         if foco:
             self.enfocar()
             self.n.mandar({'op': 'foco'})
+
+    def ensanchar(self, v):
+        self.por_ciento = sistema.ancho_de(v)
+        self.n.escribir_texto('ancho.txt', str(self.por_ciento))
+        self.ubicar()
+
+    def asomar_un_rato(self):
+        """Aparece sin tomar el teclado. Se va al sacarle el mouse o, si nadie la toca, a los 8 segundos."""
+        if self.panel or self.gtk.has_toplevel_focus():
+            return
+        self.al_frente(foco=False)
+        GLib.timeout_add_seconds(8, lambda: (None if self.dentro else self._irse_pronto(), False)[1])
 
     def enfocar(self):
         v = self.gtk.get_window()
@@ -371,11 +399,13 @@ class Ventana:
             self._salida_borde = GLib.timeout_add(500, irse)
 
     def _entra(self, _w, e):
+        self.dentro = True
         self._cancelar('_salida_borde')
         return False
 
     def _sale(self, _w, e):
         if e.detail != Gdk.NotifyType.INFERIOR:
+            self.dentro = False
             self._irse_pronto()
         return False
 
@@ -479,6 +509,12 @@ class Ventana:
             from gi.repository import AyatanaAppIndicator3 as Indicador
         except (ValueError, ImportError):
             return
+        self._indicador = Indicador.Indicator.new('solapita', 'io.github.mr_axel.Solapita', Indicador.IndicatorCategory.APPLICATION_STATUS)
+        self._indicador.set_status(Indicador.IndicatorStatus.ACTIVE)
+        self._indicador.set_title('Solapita')
+        self._indicador.set_menu(self._menu())
+
+    def _menu(self):
         menu = Gtk.Menu()
 
         def item(texto, f, marcado=None):
@@ -495,13 +531,10 @@ class Ventana:
             if si == self.escondida:
                 self.ajustar(False, not si)
 
-        item('Traer al frente (Ctrl+Alt+B)', lambda: self.al_frente(alternar=False))
-        self._item_visible = item('Visible en el escritorio', visible, not self.escondida)
-        arranque = item('Abrir al iniciar sesión', lambda si: self.n.recibir({'op': 'arranque', 'v': si}), sistema.arranca(self.n))
+        item(T('Traer al frente (Ctrl+Alt+B)'), lambda: self.al_frente(alternar=False))
+        self._item_visible = item(T('Visible en el escritorio'), visible, not self.escondida)
+        arranque = item(T('Abrir al iniciar sesión'), lambda si: self.n.recibir({'op': 'arranque', 'v': si}), sistema.arranca(self.n))
         menu.connect('show', lambda *_: arranque.set_active(sistema.arranca(self.n)))
-        item('Salir', lambda: self.app.activate_action('salir', None))
+        item(T('Salir'), lambda: self.app.activate_action('salir', None))
         menu.show_all()
-        self._indicador = Indicador.Indicator.new('solapita', 'io.github.mr_axel.Solapita', Indicador.IndicatorCategory.APPLICATION_STATUS)
-        self._indicador.set_status(Indicador.IndicatorStatus.ACTIVE)
-        self._indicador.set_title('Solapita')
-        self._indicador.set_menu(menu)
+        return menu

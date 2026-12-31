@@ -1,0 +1,43 @@
+name: Tienda
+on:
+  push:
+    branches: [tienda]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probar:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow playwright
+      - run: .\tienda\armar.ps1
+        shell: powershell
+      - name: Instalar y usar
+        shell: powershell
+        run: .\tienda\probar.ps1
+      - name: La hora de Windows
+        if: always()
+        run: python tienda/hora.py
+      - name: Control de la Store
+        if: always()
+        shell: powershell
+        continue-on-error: true
+        run: |
+          $c = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe" -ErrorAction SilentlyContinue
+          if ($c) { & $c.FullName reset | Out-Null; & $c.FullName test -appxpackagepath "$pwd\salida\prueba.msix" -reportoutputpath "$pwd\salida\control.xml" | Select-Object -Last 5; ([xml](Get-Content salida\control.xml)).SelectNodes('//TEST') | ForEach-Object { "$($_.RESULT.InnerText.Trim())  $($_.NAME)  $($_.MESSAGES.InnerText)" } | Tee-Object salida\control.txt } else { 'sin kit' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tienda-${{ matrix.os }}
+          path: |
+            salida/*.msix
+            salida/*.png
+            salida/*.txt
+            salida/control.xml
