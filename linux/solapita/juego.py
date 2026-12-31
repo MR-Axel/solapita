@@ -15,7 +15,8 @@ NO_JUEGOS = {'chrome', 'google-chrome', 'chromium', 'chromium-browser', 'firefox
              'brave-browser', 'opera', 'vivaldi', 'epiphany', 'nautilus', 'gnome-shell', 'plasmashell', 'vlc', 'mpv', 'totem', 'celluloid',
              'evince', 'eog', 'loupe', 'libreoffice', 'soffice', 'soffice.bin', 'powerpnt', 'spotify', 'netflix', 'teams', 'zoom',
              'obs', 'code', 'remmina', 'discord', 'steam', 'steamwebhelper', 'gameoverlayui', 'lutris', 'heroic', 'explorer',
-             'gnome-screenshot', 'flameshot', 'gnome-terminal-server', 'solapita', 'python3'}
+             'gnome-screenshot', 'flameshot', 'bottles', 'itch', 'minigalaxy', 'legendary', 'epicgameslauncher', 'galaxyclient', 'eadesktop',
+             'ubisoftconnect', 'upc', 'battle.net', 'whatsapp', 'gnome-terminal-server', 'solapita', 'python3'}
 # el cliente de Steam, su superposición, SteamVR y Wallpaper Engine no son un juego
 NO_APPID = {'0', '7', '769', '250820', '431960'}
 

@@ -42,6 +42,7 @@ fallas, pasos = [], []
 def main():
     import gi
     gi.require_version('Gtk', '3.0')
+    gi.require_version('Gdk', '3.0')
     os.environ['GDK_BACKEND'] = 'x11'
     from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
     gi.require_version('WebKit2', '4.1')
