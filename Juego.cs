@@ -73,7 +73,7 @@ partial class Solapita {
     // transparencia en %, por separado para la barra y el panel del juego
     int claraBarra = 5, claraPanel = 10; double claraVa = -1; System.Windows.Forms.Timer aclara;
     void LeerClaras() { string f = Path.Combine(datos, "transparencia.txt"); try { if (File.Exists(f)) { string[] p = File.ReadAllText(f).Split(','); claraBarra = Tope(int.Parse(p[0])); claraPanel = Tope(int.Parse(p[1])); } } catch (Exception x) { Registrar(x); } }
-    static int Tope(int v) { return Math.Max(0, Math.Min(50, v)); }
+    static int Tope(int v) { return Math.Max(0, Math.Min(40, v)); }
     void Aclarar(int v) {
         double meta = 255.0 * (100 - v) / 100; if (claraVa < 0 || !Visible) { claraVa = meta; Alfa(); return; }
         if (aclara != null) aclara.Dispose(); System.Windows.Forms.Timer t = aclara = new System.Windows.Forms.Timer { Interval = 15 };

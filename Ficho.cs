@@ -11,7 +11,7 @@ interface IFija { int Id { get; } string Nombre { get; } string Tipo { get; } bo
 // lo que la IA puede mirar de una ventana fijada: texto, imagen o las dos
 class Lectura { public string nombre = "", url = "", texto = ""; public byte[] foto; }
 static class Fijas {
-    public const double Piso = .5, Normal = .92;
+    public const double Piso = .6, Normal = .92;
     public static double Nivel(int v) { return Math.Max(Piso * 100, Math.Min(100, v)) / 100.0; }
     static readonly System.Collections.Generic.Dictionary<Form, double> metas = new System.Collections.Generic.Dictionary<Form, double>(); static System.Windows.Forms.Timer paso;
     // tope en 254 de 255: a 100 % justos Windows cambia el tipo de ventana y se ve un parpadeo
