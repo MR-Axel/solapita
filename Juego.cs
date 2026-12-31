@@ -31,8 +31,8 @@ partial class Solapita {
 
     // qué juego hay: la ventana activa a pantalla completa que no sea un navegador ni un reproductor
     Partida JuegoActivo() {
-        IntPtr h = GetForegroundWindow(); if (Programa.Corrida != 0 || !PantallaCompleta()) return null; // una prueba fuera de pantalla no mira juegos reales
-        uint pid; GetWindowThreadProcessId(h, out pid); string exe;
+        IntPtr h = GetForegroundWindow(); if (Programa.Corrida != 0 ? Programa.JuegoDePrueba == 0 || !Vive(Programa.JuegoDePrueba) : !PantallaCompleta()) return null; // una prueba fuera de pantalla no mira juegos reales
+        uint pid; GetWindowThreadProcessId(h, out pid); if (Programa.Corrida != 0) pid = (uint)Programa.JuegoDePrueba; string exe;
         try { using (Process p = Process.GetProcessById((int)pid)) exe = p.ProcessName; } catch (Exception) { return null; }
         if (NoJuegos.Contains(exe)) return null;
         string k = Regex.Replace(exe.ToLowerInvariant(), "[^a-z0-9_-]", ""); if (k == "") k = "juego";
@@ -41,7 +41,7 @@ partial class Solapita {
             string f = Path.Combine(CarpetaJuegos, k + ".json"); try { if (File.Exists(f)) { Ficha g = js.Deserialize<Ficha>(File.ReadAllText(f)); j.ficha = g.ficha ?? ""; } } catch (Exception x) { Registrar(x); }
             partidas[k] = j;
         }
-        bool primera = j.pid == 0; j.ventana = h; j.pid = (int)pid; if (primera) LeerSesion(j); return j;
+        bool primera = j.pid == 0; j.ventana = h; j.pid = (int)pid; if (primera) { LeerSesion(j); PonerMesa(j.clave); } return j;
     }
     // la charla sobrevive a un reinicio de Solapita mientras el juego siga abierto; sin capturas
     class Sesion { public int pid; public long inicio; public List<string[]> turnos = new List<string[]>(); }
@@ -55,11 +55,12 @@ partial class Solapita {
         try { Sesion s = js.Deserialize<Sesion>(File.ReadAllText(f)); if (s.pid == j.pid && s.inicio != 0 && s.inicio == Inicio(j.pid)) j.turnos.AddRange(s.turnos); else File.Delete(f); } catch (Exception x) { Registrar(x); }
     }
     // al cerrar el juego se borra la charla y la captura; queda solo la ficha
+    static bool Vive(int pid) { try { using (Process p = Process.GetProcessById(pid)) return !p.HasExited; } catch (Exception) { return false; } }
     void MirarJuegos() {
         if (DateTime.UtcNow < proximoJuego) return; proximoJuego = DateTime.UtcNow.AddSeconds(3);
         foreach (Partida j in new List<Partida>(partidas.Values)) {
             if (j.pid == 0) continue; bool vive = true; try { using (Process p = Process.GetProcessById(j.pid)) vive = !p.HasExited; } catch (ArgumentException) { vive = false; } catch (Exception) { }
-            if (!vive) { partidas.Remove(j.clave); try { File.Delete(Path.Combine(CarpetaJuegos, j.clave + ".sesion.json")); } catch (IOException) { } j.pid = 0; j.ventana = IntPtr.Zero; if (actual == j) { Soltar(); if (!chat) actual = new Partida(); } }
+            if (!vive) { partidas.Remove(j.clave); LevantarMesa(j.clave); try { File.Delete(Path.Combine(CarpetaJuegos, j.clave + ".sesion.json")); } catch (IOException) { } j.pid = 0; j.ventana = IntPtr.Zero; if (actual == j) { Soltar(); if (!chat) actual = new Partida(); } }
         }
     }
     bool Jugando { get { return general["juego"] && actual.pid != 0 && PantallaCompleta(); } }

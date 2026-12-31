@@ -6,10 +6,10 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 // lo que está fijado, para listarlo en la barra
-interface IFija { int Id { get; } string Nombre { get; } string Tipo { get; } bool Minimizada { get; } Image Mini { get; } void Abrir(); void Cerrar(); }
+interface IFija { int Id { get; } string Nombre { get; } string Tipo { get; } bool Minimizada { get; } Image Mini { get; } string Juego { get; } Puesto Estado(); void Abrir(); void Cerrar(); }
 static class Fijas {
-    public static readonly System.Collections.Generic.List<IFija> Todas = new System.Collections.Generic.List<IFija>(); static int ultimo; public static Action Cambio;
-    public static int Numero() { return ++ultimo; } public static void Avisar() { if (Cambio != null) Cambio(); }
+    public static readonly System.Collections.Generic.List<IFija> Todas = new System.Collections.Generic.List<IFija>(); static int ultimo; public static Action Cambio, Movio; public static string Juego = "";
+    public static int Numero() { return ++ultimo; } public static void Avisar() { if (Cambio != null) Cambio(); Tocar(); } public static void Tocar() { if (Movio != null) Movio(); }
     // una ventana que quedó fuera de la vista vuelve a la pantalla
     public static void ALaVista(Form f) { Rectangle s = Screen.PrimaryScreen.WorkingArea; s.X += Programa.Corrida; Rectangle v = Rectangle.Intersect(s, f.Bounds); if (v.Width < 80 || v.Height < 60) f.Location = new Point(s.Left + (s.Width - Math.Min(f.Width, s.Width)) / 2, s.Top + (s.Height - Math.Min(f.Height, s.Height)) / 2); }
     public static Point EnElMouse(float e) { int n = (int)(46 * e); Point c = Cursor.Position; return Ficho.Dentro(new Point(c.X - n / 2 + Programa.Corrida, c.Y - n / 2), new Size(n, n)); }
@@ -34,7 +34,7 @@ class Ficho : Form {
     }
     protected override void OnMouseDown(MouseEventArgs m) { if (m.Button == MouseButtons.Middle) { cerrar(); return; } if (m.Button != MouseButtons.Left) return; desde = Cursor.Position; antes = Location; movio = false; Capture = true; }
     protected override void OnMouseMove(MouseEventArgs m) { if (!dentro) { dentro = true; Invalidate(); } if (antes == null) return; Point p = Cursor.Position; int dx = p.X - desde.X, dy = p.Y - desde.Y; if (!movio && Math.Abs(dx) + Math.Abs(dy) < 6 * e) return; movio = true; Location = new Point(antes.Value.X + dx, antes.Value.Y + dy); }
-    protected override void OnMouseUp(MouseEventArgs m) { if (antes == null) return; antes = null; Capture = false; if (!movio) { abrir(); return; } Location = Dentro(Location, Size); }
+    protected override void OnMouseUp(MouseEventArgs m) { if (antes == null) return; antes = null; Capture = false; if (!movio) { abrir(); return; } Location = Dentro(Location, Size); Fijas.Tocar(); }
     protected override void OnMouseLeave(EventArgs a) { dentro = false; Invalidate(); }
     public static Point Dentro(Point p, Size t) { Rectangle s = SystemInformation.VirtualScreen; s.X += Programa.Corrida; return new Point(Math.Max(s.Left, Math.Min(p.X, s.Right - t.Width)), Math.Max(s.Top, Math.Min(p.Y, s.Bottom - t.Height))); }
     public void Encima() { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13); }
