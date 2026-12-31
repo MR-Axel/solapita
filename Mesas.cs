@@ -62,9 +62,11 @@ partial class Solapita {
         if (sigue == null) { sigue = new System.Windows.Forms.Timer { Interval = 250 }; sigue.Tick += delegate { SeguirJuegos(); }; } if (!sigue.Enabled) sigue.Start();
         foreach (Partida j in partidas.Values) {
             if (j.pid == 0) continue; bool v = EnVista(j); if (v) j.tapada = 0; else if (++j.tapada < 2 && !IsIconic(j.ventana)) v = true; // un instante tapado, como al cambiar de ventana, no cuenta
-            Rect r; if (v && IsWindow(j.ventana) && !IsIconic(j.ventana) && GetWindowRect(j.ventana, out r) && r.r > r.l && r.b > r.t) {
-                Rectangle b = Rectangle.FromLTRB(r.l, r.t, r.r, r.b), a = j.marco; j.marco = b;
-                if (a.Width > 0 && a != b) { quietaDesde = DateTime.UtcNow; Func<Rectangle, Point> paso = Fijas.Paso(a, b); foreach (IFija f in Fijas.Todas) if (f.Juego == j.clave) f.Llevar(paso); }
+            Rect r; if (v && IsWindow(j.ventana) && !IsIconic(j.ventana) && GetWindowRect(j.ventana, out r) && Sirve(r)) {
+                Rectangle b = Rectangle.FromLTRB(r.l, r.t, r.r, r.b), a = j.marco; bool va = a != b;
+                // mover se sigue al instante; un tamaño nuevo, recién cuando queda quieto: al minimizar y volver pasa por medidas que no son
+                if (va && a.Width > 0 && a.Size != b.Size) { if (j.otro != b) { j.otro = b; j.desde = DateTime.UtcNow; } va = DateTime.UtcNow - j.desde > TimeSpan.FromMilliseconds(350); }
+                if (va) { j.marco = b; if (a.Width > 0) { quietaDesde = DateTime.UtcNow; foreach (IFija f in Fijas.Todas) if (f.Juego == j.clave) { int n = f.Id; f.Llevar(x => Acompaniar(n, x, a, b)); } } }
             }
             foreach (IFija f in new List<IFija>(Fijas.Todas)) {
                 if (f.Juego != j.clave) continue;
@@ -74,6 +76,15 @@ partial class Solapita {
         }
         // rápido solo mientras la ventana se está moviendo
         int ms = DateTime.UtcNow - quietaDesde < TimeSpan.FromMilliseconds(700) ? 15 : 250; if (sigue.Interval != ms) sigue.Interval = ms;
+    }
+    // minimizada, Windows deja la ventana en -32000 y de 160 x 28
+    static bool Sirve(Rect r) { return r.l > -30000 && r.t > -30000 && r.r - r.l >= 400 && r.b - r.t >= 300; }
+    // se calcula siempre desde donde lo dejó la persona, así al volver al tamaño de antes queda exacto
+    class Lugar { public int id; public Rectangle puesto, de, marco; } readonly List<Lugar> lugares = new List<Lugar>();
+    Point Acompaniar(int id, Rectangle r, Rectangle a, Rectangle b) {
+        lugares.RemoveAll(x => !Fijas.Todas.Exists(f => f.Id == x.id)); Lugar l = lugares.Find(x => x.id == id && x.puesto == r);
+        if (l == null) { lugares.RemoveAll(x => x.id == id && x.puesto.Size == r.Size); l = new Lugar { id = id, de = r, marco = a }; lugares.Add(l); }
+        Point p = Fijas.Paso(l.marco, b)(l.de); l.puesto = new Rectangle(p, r.Size); return p;
     }
     bool EnVista(Partida j) {
         IntPtr h = j.ventana; int c; if (!IsWindow(h)) return true; if (IsIconic(h) || !IsWindowVisible(h) || DwmGetWindowAttribute(h, 14, out c, 4) == 0 && c != 0) return false;

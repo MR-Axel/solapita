@@ -12,7 +12,7 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 partial class Solapita {
-    class Partida { public string clave = "general", nombre = Idi.T("Sin juego abierto"), ficha = ""; public IntPtr ventana; public int pid, avisos; public List<string[]> turnos = new List<string[]>(); public byte[] captura; public string mini = ""; public Rectangle marco; public int tapada; }
+    class Partida { public string clave = "general", nombre = Idi.T("Sin juego abierto"), ficha = ""; public IntPtr ventana; public int pid, avisos; public List<string[]> turnos = new List<string[]>(); public byte[] captura; public string mini = ""; public Rectangle marco, otro; public DateTime desde; public int tapada; }
     class Ficha { public string nombre = ""; public string ficha = ""; public int avisos; }
     readonly Dictionary<string, Partida> partidas = new Dictionary<string, Partida>(); Partida actual = new Partida();
     bool chat, atajoJ; Process ia; DateTime proximoJuego; string motorIA = "";
@@ -69,7 +69,7 @@ partial class Solapita {
             string f = Path.Combine(CarpetaJuegos, k + ".json"); try { if (File.Exists(f)) { Ficha g = js.Deserialize<Ficha>(File.ReadAllText(f)); j.ficha = g.ficha ?? ""; j.avisos = g.avisos; } } catch (Exception x) { Registrar(x); }
             partidas[k] = j;
         }
-        bool primera = j.pid == 0; if (Programa.Corrida == 0 || !IsWindow(j.ventana)) j.ventana = h; j.pid = (int)pid; if (j.marco.Width == 0) { Rect r; if (GetWindowRect(h, out r)) j.marco = Rectangle.FromLTRB(r.l, r.t, r.r, r.b); } if (primera) { LeerSesion(j); AdoptarFijas(j); PonerMesa(j.clave); Presentar(j); } return j;
+        bool primera = j.pid == 0; if (Programa.Corrida == 0 || !IsWindow(j.ventana)) j.ventana = h; j.pid = (int)pid; if (j.marco.Width == 0) { Rect r; if (GetWindowRect(h, out r) && Sirve(r)) j.marco = Rectangle.FromLTRB(r.l, r.t, r.r, r.b); } if (primera) { LeerSesion(j); AdoptarFijas(j); PonerMesa(j.clave); Presentar(j); } return j;
     }
     // la charla sobrevive a un reinicio de Solapita mientras el juego siga abierto; sin capturas
     class Sesion { public int pid; public long inicio; public List<string[]> turnos = new List<string[]>(); }
