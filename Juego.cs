@@ -344,7 +344,7 @@ partial class Solapita {
             case "jescribir": if (chat && teclado == null) Esperar(); return true;
             case "jclara": { int v = Tope((int)double.Parse(T(m, "v"), System.Globalization.CultureInfo.InvariantCulture)); if (T(m, "k") == "panel") claraPanel = v; else claraBarra = v; Aclarar(v); if (T(m, "fin") == "True") { Aclarar(); Escribir("transparencia.txt", Encoding.UTF8.GetBytes(claraBarra + "," + claraPanel)); } return true; }
             case "jpegar": if (chat) Pegar(Papel.Leer()); return true;
-            case "jprueba": if (callada) { if (T(m, "k") == "marca") Pagina.Todas[0].Marcar(); else if (T(m, "k") == "mod") Pagina.AMod(Pagina.Todas[0]); else if (T(m, "k") == "papel") Papel.Prueba = T(m, "t"); else if (T(m, "k") == "suelta") Soltar(); else Llega(T(m, "k"), T(m, "t")); } return true; // solo en pruebas
+            case "jprueba": if (callada) { if (T(m, "k") == "marca") Pagina.Todas[0].Marcar(); else if (T(m, "k") == "mod") Pagina.AMod(Pagina.Todas[0]); else if (T(m, "k") == "encima") Pagina.EncimaDePrueba = true; else if (T(m, "k") == "baja") Pagina.Todas[0].Minimizar(); else if (T(m, "k") == "papel") Papel.Prueba = T(m, "t"); else if (T(m, "k") == "suelta") Soltar(); else Llega(T(m, "k"), T(m, "t")); } return true; // solo en pruebas
             case "jmover": Arrastrar(); return true;
             case "jnueva": Cortar(); actual.turnos.Clear(); GuardarSesion(actual); MandarJuego(); return true;
             case "jficha": GuardarFicha(actual, T(m, "texto")); return true;

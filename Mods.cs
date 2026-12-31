@@ -45,8 +45,8 @@ class VentanaMod : Form, IFija {
     }
     string Marcas { get { return Path.Combine(Carpeta, Path.GetFileNameWithoutExtension(archivo) + ".hecho"); } }
     void Anotar() { List<string> l = new List<string>(hechos); foreach (string c in cerradas) l.Add("-" + c); try { File.WriteAllLines(Marcas, l.ToArray(), Encoding.UTF8); } catch (IOException x) { if (Error != null) Error(x); } }
-    public Puesto Estado() { return new Puesto { tipo = "mod", archivo = archivo, titulo = mod.nombre, opaca = (int)Math.Round(opaca * 100), x = Left - Programa.Corrida, y = Top, ancho = Width, alto = Height, min = ficho != null, bx = ficho == null ? 0 : ficho.Left - Programa.Corrida, by = ficho == null ? 0 : ficho.Top }; }
-    public void Mostrar(Puesto p) { opaca = Fijas.Nivel(p.opaca); Fijas.Poner(this, opaca); Bounds = new Rectangle(p.x + Programa.Corrida, p.y, Math.Max(MinAncho, p.ancho), Math.Max(MinAlto, p.alto)); Fijas.ALaVista(this); if (p.min) { IntPtr h = Handle; Achicar(new Point(p.bx + Programa.Corrida, p.by)); } else { Show(); Encima(); } }
+    public Puesto Estado() { return new Puesto { tipo = "mod", archivo = archivo, titulo = mod.nombre, opaca = (int)Math.Round(opaca * 100), x = Left - Programa.Corrida, y = Top, ancho = Width, alto = Height, min = ficho != null, lugar = ficho != null || sitio != null, bx = ficho != null ? ficho.Left - Programa.Corrida : sitio != null ? sitio.Value.X - Programa.Corrida : 0, by = ficho != null ? ficho.Top : sitio != null ? sitio.Value.Y : 0 }; }
+    public void Mostrar(Puesto p) { opaca = Fijas.Nivel(p.opaca); Fijas.Poner(this, opaca); Bounds = new Rectangle(p.x + Programa.Corrida, p.y, Math.Max(MinAncho, p.ancho), Math.Max(MinAlto, p.alto)); Fijas.ALaVista(this); if (p.min || p.lugar) sitio = new Point(p.bx + Programa.Corrida, p.by); if (p.min) { IntPtr h = Handle; Achicar(new Point(p.bx + Programa.Corrida, p.by)); } else { Show(); Encima(); } }
     // la IA recibe el mod entero, con lo que ya está hecho
     public Task<Lectura> Leer() {
         if (ficho != null) return Task.FromResult<Lectura>(null); StringBuilder b = new StringBuilder();
@@ -56,8 +56,9 @@ class VentanaMod : Form, IFija {
     static string Clave(ModSeccion s, ModItem i) { return s.titulo + " | " + i.t; }
     int MinAncho { get { return (int)(230 * e); } } int MinAlto { get { return (int)(160 * e); } } int Cab { get { return (int)(38 * e); } }
     public void Abrir() { if (ficho != null) Volver(); Fijas.ALaVista(this); Encima(); } public void Cerrar() { Close(); } public void Centrar() { Fijas.AlCentro(this); }
-    void Achicar(Point donde) { if (ficho != null) return; modo = 0; Capture = false; ficho = new Ficho(mod.nombre, donde, delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); }); ficho.Poner(new Bitmap(mini)); ficho.Show(); Hide(); Fijas.Avisar(); }
-    void Volver() { if (ficho == null) return; ficho.Close(); ficho.Dispose(); ficho = null; dentro = false; Show(); Encima(); Fijas.Avisar(); }
+    Point? sitio;
+    void Achicar(Point donde) { if (ficho != null) return; donde = Fijas.Sitio(sitio, donde, e); modo = 0; Capture = false; ficho = new Ficho(mod.nombre, donde, delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); }); ficho.Poner(new Bitmap(mini)); ficho.Show(); Hide(); Fijas.Avisar(); }
+    void Volver() { if (ficho == null) return; sitio = ficho.Location; ficho.Close(); ficho.Dispose(); ficho = null; dentro = false; Show(); Encima(); Fijas.Avisar(); }
     int Zx(int n) { return Width - (int)((n == 2 ? 34 : n == 1 ? 64 : 150) * e); } // transparencia, minimizar, cerrar
     protected override void OnPaint(PaintEventArgs a) {
         Graphics g = a.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; zonas.Clear(); int m = (int)(16 * e), an = Width - 2 * m, y = Cab + (int)(4 * e) - baja; const TextFormatFlags T = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.TextBoxControl;
@@ -88,7 +89,7 @@ class VentanaMod : Form, IFija {
         if (alto > Height) { float v = (Height - Cab) / (float)(alto - Cab), h = Math.Max(24 * e, (Height - Cab) * v), t = Cab + (Height - Cab - h) * baja / Math.Max(1, MaxBaja); using (SolidBrush b = new SolidBrush(Color.FromArgb(70, 82, 90))) g.FillRectangle(b, Width - 5 * e, t, 3 * e, h); }
         if (!dentro && modo == 0) return;
         using (Pen p = new Pen(Color.FromArgb(220, 228, 232), 1.7f * e) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
-            float cy = Cab / 2f, k = 4.5f * e, c = Zx(2) + 15 * e, n = Zx(1) + 15 * e; g.DrawLine(p, c - k, cy - k, c + k, cy + k); g.DrawLine(p, c + k, cy - k, c - k, cy + k); g.DrawLines(p, new[] { new PointF(n - k, cy - 2 * e), new PointF(n, cy + 2.5f * e), new PointF(n + k, cy - 2 * e) });
+            float cy = Cab / 2f, k = 4.5f * e, c = Zx(2) + 15 * e; Fijas.Raya(g, new RectangleF(Zx(1) + 3 * e, cy - 11 * e, 22 * e, 22 * e), e); g.DrawLine(p, c - k, cy - k, c + k, cy + k); g.DrawLine(p, c + k, cy - k, c - k, cy + k);
             float x0 = Zx(0) + 8 * e, x1 = Zx(1) - 8 * e, x = x0 + (x1 - x0) * (float)((opaca - Fijas.Piso) / (1 - Fijas.Piso)); using (Pen q = new Pen(Color.FromArgb(90, 255, 255, 255), 3 * e)) g.DrawLine(q, x0, cy, x1, cy); using (Pen q = new Pen(Verde, 3 * e)) g.DrawLine(q, x0, cy, x, cy); using (SolidBrush q = new SolidBrush(Verde)) g.FillEllipse(q, x - 5.5f * e, cy - 5.5f * e, 11 * e, 11 * e);
             for (int i = 1; i < 3; i++) g.DrawLine(p, Width - i * 5 * e, Height - 3 * e, Width - 3 * e, Height - i * 5 * e);
         }

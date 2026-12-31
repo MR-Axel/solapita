@@ -26,6 +26,10 @@ static class Fijas {
     public static int Numero() { return ++ultimo; } public static void Avisar() { if (Cambio != null) Cambio(); Tocar(); } public static void Tocar() { if (Movio != null) Movio(); }
     // una ventana que quedó fuera de la vista vuelve a la pantalla
     public static void ALaVista(Form f) { Rectangle s = Screen.PrimaryScreen.WorkingArea; s.X += Programa.Corrida; Rectangle v = Rectangle.Intersect(s, f.Bounds); if (v.Width < 80 || v.Height < 60) f.Location = new Point(s.Left + (s.Width - Math.Min(f.Width, s.Width)) / 2, s.Top + (s.Height - Math.Min(f.Height, s.Height)) / 2); }
+    // el botón aparece junto al mouse solo la primera vez; después vuelve siempre adonde la persona lo dejó
+    public static Point Sitio(Point? s, Point mouse, float e) { int n = (int)(46 * e); return s == null ? mouse : Ficho.Dentro(s.Value, new Size(n, n)); }
+    // minimizar, bien a la vista: círculo turquesa con la raya de siempre
+    public static void Raya(Graphics g, RectangleF r, float e) { using (SolidBrush f = new SolidBrush(Color.FromArgb(102, 194, 187))) g.FillEllipse(f, r); using (Pen p = new Pen(Color.FromArgb(16, 32, 31), 2.4f * e) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawLine(p, r.X + r.Width * .3f, r.Y + r.Height * .6f, r.Right - r.Width * .3f, r.Y + r.Height * .6f); }
     public static Point EnElMouse(float e) { int n = (int)(46 * e); Point c = Cursor.Position; return Ficho.Dentro(new Point(c.X - n / 2 + Programa.Corrida, c.Y - n / 2), new Size(n, n)); }
 }
 

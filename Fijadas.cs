@@ -16,8 +16,8 @@ class Fijada : Form, IFija {
     double opaca = Fijas.Normal, zoom = 1; PointF origen, origenAntes; // origen: la esquina de la imagen que se ve, en sus propios píxeles
     public static string Recuerdo = ""; public static Action<string> Guardar;
     string juego = Fijas.Juego; readonly DateTime nacio = DateTime.Now; public DateTime Nacio { get { return nacio; } } public void Asociar(string j) { juego = j; Fijas.Tocar(); } public string Juego { get { return juego; } } public Image Imagen { get { return imagen; } } public readonly string Archivo = "img-" + Guid.NewGuid().ToString("N") + ".png";
-    public Puesto Estado() { return new Puesto { tipo = "imagen", archivo = Archivo, opaca = (int)Math.Round(opaca * 100), zoom = (int)Math.Round(zoom * 100), x = Left - Programa.Corrida, y = Top, ancho = Width, alto = Height, ox = (int)origen.X, oy = (int)origen.Y, min = ficho != null, bx = ficho == null ? 0 : ficho.Left - Programa.Corrida, by = ficho == null ? 0 : ficho.Top }; }
-    public void Mostrar(Puesto p) { opaca = Fijas.Nivel(p.opaca); Fijas.Poner(this, opaca); zoom = Math.Max(1, Math.Min(12, p.zoom / 100.0)); Bounds = new Rectangle(new Point(p.x + Programa.Corrida, p.y), Medida(p.ancho)); Fijas.ALaVista(this); Ubicar(p.ox, p.oy); if (p.min) { IntPtr h = Handle; Achicar(new Point(p.bx + Programa.Corrida, p.by)); } else { Show(); Encima(); } }
+    public Puesto Estado() { return new Puesto { tipo = "imagen", archivo = Archivo, opaca = (int)Math.Round(opaca * 100), zoom = (int)Math.Round(zoom * 100), x = Left - Programa.Corrida, y = Top, ancho = Width, alto = Height, ox = (int)origen.X, oy = (int)origen.Y, min = ficho != null, lugar = ficho != null || sitio != null, bx = ficho != null ? ficho.Left - Programa.Corrida : sitio != null ? sitio.Value.X - Programa.Corrida : 0, by = ficho != null ? ficho.Top : sitio != null ? sitio.Value.Y : 0 }; }
+    public void Mostrar(Puesto p) { opaca = Fijas.Nivel(p.opaca); Fijas.Poner(this, opaca); zoom = Math.Max(1, Math.Min(12, p.zoom / 100.0)); Bounds = new Rectangle(new Point(p.x + Programa.Corrida, p.y), Medida(p.ancho)); Fijas.ALaVista(this); Ubicar(p.ox, p.oy); if (p.min || p.lugar) sitio = new Point(p.bx + Programa.Corrida, p.by); if (p.min) { IntPtr h = Handle; Achicar(new Point(p.bx + Programa.Corrida, p.by)); } else { Show(); Encima(); } }
     public Fijada(Image i, Puesto p) : this(i) { if (p.archivo != "") Archivo = Path.GetFileName(p.archivo); }
     public Fijada(Image i) {
         imagen = i; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f;
@@ -47,8 +47,9 @@ class Fijada : Form, IFija {
     Bitmap Miniatura() { int n = Math.Min(imagen.Width, imagen.Height); Bitmap b = new Bitmap(64, 64); using (Graphics g = Graphics.FromImage(b)) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(imagen, new Rectangle(0, 0, 64, 64), new Rectangle((imagen.Width - n) / 2, (imagen.Height - n) / 2, n, n), GraphicsUnit.Pixel); } return b; }
     Ficho ficho;
     void Minimizar() { Achicar(Fijas.EnElMouse(e)); }
-    void Achicar(Point donde) { if (ficho != null) return; modo = 0; Capture = false; ficho = new Ficho("Imagen", donde, delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); }); ficho.Poner(new Bitmap(mini)); ficho.Show(); Hide(); Fijas.Avisar(); }
-    void Volver() { if (ficho == null) return; ficho.Close(); ficho.Dispose(); ficho = null; dentro = false; Show(); Encima(); Fijas.Avisar(); }
+    Point? sitio;
+    void Achicar(Point donde) { if (ficho != null) return; donde = Fijas.Sitio(sitio, donde, e); modo = 0; Capture = false; ficho = new Ficho("Imagen", donde, delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); }); ficho.Poner(new Bitmap(mini)); ficho.Show(); Hide(); Fijas.Avisar(); }
+    void Volver() { if (ficho == null) return; sitio = ficho.Location; ficho.Close(); ficho.Dispose(); ficho = null; dentro = false; Show(); Encima(); Fijas.Avisar(); }
     Rectangle Esquina { get { int n = (int)(24 * e); return new Rectangle(Width - n, Height - n, n, n); } }
     Rectangle Barra { get { int a = Math.Min((int)(150 * e), Width - (int)(60 * e)); return new Rectangle((int)(12 * e), Height - (int)(32 * e), a, (int)(24 * e)); } }
     protected override void OnPaint(PaintEventArgs a) {
@@ -56,7 +57,7 @@ class Fijada : Form, IFija {
         if (!dentro && modo == 0) return; g.SmoothingMode = SmoothingMode.AntiAlias; Color v = Color.FromArgb(102, 194, 187);
         using (SolidBrush f = new SolidBrush(Color.FromArgb(205, 20, 25, 29))) using (Pen b = new Pen(Color.White, 1.8f * e) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
             Rectangle c = Cierra; g.FillEllipse(f, c); float m = 9 * e; g.DrawLine(b, c.Left + m, c.Top + m, c.Right - m, c.Bottom - m); g.DrawLine(b, c.Right - m, c.Top + m, c.Left + m, c.Bottom - m);
-            Rectangle w = Baja; g.FillEllipse(f, w); g.DrawLines(b, new[] { new PointF(w.Left + 8.5f * e, w.Top + 11 * e), new PointF(w.Left + 13 * e, w.Top + 15.5f * e), new PointF(w.Left + 17.5f * e, w.Top + 11 * e) });
+            Fijas.Raya(g, Baja, e);
             Rectangle r = Barra; using (GraphicsPath p = new GraphicsPath()) { int d = r.Height; p.AddArc(r.Left, r.Top, d, d, 90, 180); p.AddArc(r.Right - d, r.Top, d, d, 270, 180); p.CloseFigure(); g.FillPath(f, p); }
             float x0 = r.Left + 13 * e, x1 = r.Right - 13 * e, y = r.Top + r.Height / 2f, x = x0 + (x1 - x0) * (float)((opaca - Fijas.Piso) / (1 - Fijas.Piso));
             using (Pen q = new Pen(Color.FromArgb(120, 255, 255, 255), 3 * e)) g.DrawLine(q, x0, y, x1, y); using (Pen q = new Pen(v, 3 * e)) g.DrawLine(q, x0, y, x, y); using (SolidBrush q = new SolidBrush(v)) g.FillEllipse(q, x - 6 * e, y - 6 * e, 12 * e, 12 * e);
@@ -129,7 +130,7 @@ partial class Solapita {
         List<object> l = new List<object>(); foreach (IFija f in Fijas.Todas) { string i = ""; try { if (f.Mini != null) using (Bitmap b = new Bitmap(f.Mini, new Size(48, 48))) using (MemoryStream s = new MemoryStream()) { b.Save(s, System.Drawing.Imaging.ImageFormat.Png); i = "data:image/png;base64," + Convert.ToBase64String(s.ToArray()); } } catch (Exception x) { Registrar(x); } l.Add(new { id = f.Id, nombre = f.Nombre, tipo = f.Tipo, min = f.Minimizada, reservada = f.Reservada, icono = i }); }
         Mandar(new { op = "fijas", lista = l });
     }
-    void ConFija(string id, bool cierra) { int n; if (!int.TryParse(id, out n)) return; IFija f = Fijas.Todas.Find(x => x.Id == n); if (f == null) return; if (cierra) f.Cerrar(); else { f.Abrir(); f.Centrar(); } }
+    void ConFija(string id, bool cierra) { int n; if (!int.TryParse(id, out n)) return; IFija f = Fijas.Todas.Find(x => x.Id == n); if (f == null) return; if (cierra) f.Cerrar(); else { bool m = f.Minimizada; f.Abrir(); if (!m) f.Centrar(); } }
     // un juego que vuelve adelante no las tapa
     void RepasarFijas() { if (VentanaMod.Todas.Count == 0 && Fijada.Todas.Count == 0 && Pagina.Todas.Count == 0 && Recorte.Abierto == null || DateTime.UtcNow < repasoFijas) return; repasoFijas = DateTime.UtcNow.AddMilliseconds(500); bool j = PantallaCompleta(); foreach (Pagina p in Pagina.Todas) p.ConJuego(j); if (j && Recorte.Abierto != null) { Recorte.Abierto.Encima(); return; } if (j) { foreach (Fijada f in Fijada.Todas) f.Encima(); foreach (VentanaMod v in VentanaMod.Todas) v.Encima(); } }
     [DllImport("user32.dll")] static extern bool AddClipboardFormatListener(IntPtr h);
