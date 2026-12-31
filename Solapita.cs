@@ -19,7 +19,7 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("Solapita")]
 [assembly: System.Reflection.AssemblyProduct("Solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.16.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.17.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -232,7 +232,7 @@ partial class Solapita : Form {
             case "fijaimg": Fijar(); break; case "pegadir": if (callada) Direccion(T(m, "t")); break; // solo en pruebas, sin tocar el portapapeles
             case "sincaptura": ultima = null; direccion = ""; break;
             case "avisa": Avisar(m); break;
-            case "verversion": Abrir("https://github.com/MR-Axel/solapita/releases/latest"); break;
+            case "verversion": Actualizar(); break;
             case "ciudad": BuscarCiudad(T(m, "q"), T(m, "zona")); break;
             case "ciudadok": ElegirCiudad(T(m, "nombre"), T(m, "lat"), T(m, "lon")); break;
             case "modcargar": CargarMod(); break;
@@ -565,6 +565,7 @@ partial class Solapita : Form {
         RepasarFijas(); RevisarMesa(); if (reloj.Interval != ritmo) reloj.Interval = ritmo;
         if (lista && general["red"] && !quieta) Red();
         if (lista && Visible && !quieta) { if (general["clima"] && ciudad != null && !mirandoClima && DateTime.UtcNow >= proximoClima) Clima(); if (DateTime.UtcNow >= proximoBoton) BotonClima(); if (general["ram"] && DateTime.UtcNow >= proximaRam) Ram(); }
+        if (porAvisar && lista && !quieta) CartelVersion();
         if (lista && !quieta && DateTime.UtcNow >= proximaVersion && (!callada || Programa.VersionDePrueba != "")) BuscarVersion();
         if (lista && Visible && !quieta && general["musica"] && !mirando && DateTime.UtcNow >= proximaMusica) Musica();
         if (fijada) { bool q = !PantallaCompleta() || chat || sostenida; if (arriba != q) Nivel(q); return; }

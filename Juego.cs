@@ -148,7 +148,7 @@ partial class Solapita {
     void MandarJuego() {
         List<object> t = new List<object>(); foreach (string[] x in actual.turnos) t.Add(new { p = x[0], r = x[1], mini = x[2] });
         List<string> l = new List<string>(IAs().Keys); l.AddRange(Webs);
-        Mandar(new { op = "juego", nombre = actual.nombre, ficha = actual.ficha, mini = actual.mini, turnos = t, hay = actual.pid != 0, ias = l, ia = MotorIA(), ocupada = ia != null });
+        Mandar(new { op = "juego", nombre = actual.nombre, ficha = actual.ficha, mini = actual.mini, turnos = t, hay = actual.pid != 0, ias = l, ia = MotorIA(), modelo = ModeloClaude(), ocupada = ia != null });
     }
     void Capturar() {
         try {
@@ -202,6 +202,8 @@ partial class Solapita {
         foreach (string ed in new[] { ".vscode", ".cursor", ".windsurf", ".antigravity", ".vscode-insiders" }) {
             string e = Path.Combine(casa, ed, "extensions"), f; if (!r.ContainsKey("claude") && (f = Reciente(e, "anthropic.claude-code-*", @"resources\native-binary\claude.exe")) != null) r["claude"] = f; if (!r.ContainsKey("codex") && (f = Reciente(e, "openai.chatgpt-*", @"bin\windows-x86_64\codex.exe")) != null) r["codex"] = f;
         }
+        string wp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WinGet\Packages"), wf;
+        if (!r.ContainsKey("claude") && (wf = Reciente(wp, "Anthropic.ClaudeCode_*", "claude.exe")) != null) r["claude"] = wf; foreach (string n in new[] { "codex.exe", "codex-x86_64-pc-windows-msvc.exe" }) if (!r.ContainsKey("codex") && (wf = Reciente(wp, "OpenAI.Codex_*", n)) != null) r["codex"] = wf;
         encontradas = r; return r;
     }
     // cuál se usa: la fecha de su último inicio de sesión o charla. Solo fechas, no se lee nada
@@ -214,7 +216,16 @@ partial class Solapita {
     static string AppDeEscritorio() {
         try { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages")) if (k != null) foreach (string n in k.GetSubKeyNames()) { if (n.StartsWith("Claude_")) return "claude-web"; if (n.StartsWith("OpenAI.ChatGPT")) return "chatgpt-web"; if (n.IndexOf("Perplexity", StringComparison.OrdinalIgnoreCase) >= 0) return "perplexity"; } } catch (Exception) { } return "";
     }
-    string elegida;
+    string elegida, modelo; static readonly string[] Modelos = { "haiku", "sonnet", "opus" };
+    string ModeloClaude() { if (modelo == null) { string f = Path.Combine(datos, "modelo.txt"); modelo = File.Exists(f) ? File.ReadAllText(f).Trim() : ""; } return Array.IndexOf(Modelos, modelo) >= 0 ? modelo : "haiku"; }
+    // instala la herramienta oficial con el gestor de Windows y abre su inicio de sesión, todo a la vista
+    void InstalarIA(string id) {
+        string paquete = id == "claude" ? "Anthropic.ClaudeCode" : "OpenAI.Codex", exe = id == "claude" ? "claude" : "codex", nombre = id == "claude" ? "Claude Code" : "Codex, de OpenAI";
+        string g = "$Host.UI.RawUI.WindowTitle='Solapita: instalar " + nombre + "'; Write-Host 'Instalando " + nombre + ". Al terminar se abre el inicio de sesion de tu cuenta.'; if(-not(Get-Command winget -EA SilentlyContinue)){Write-Host 'Falta winget: instala App Installer desde Microsoft Store.'; Read-Host 'Enter para cerrar'; exit}; "
+            + "winget install --id " + paquete + " -e --accept-source-agreements --accept-package-agreements; $x=@($env:LOCALAPPDATA+'\\Microsoft\\WinGet\\Links\\" + exe + ".exe')+@(Get-ChildItem ($env:LOCALAPPDATA+'\\Microsoft\\WinGet\\Packages\\" + paquete + "_*') -Recurse -Filter '" + exe + "*.exe' -EA SilentlyContinue | Where-Object {$_.Name -match '^" + exe + "(-x86_64-pc-windows-msvc)?\\.exe$'} | ForEach-Object {$_.FullName}) | Where-Object {Test-Path $_} | Select-Object -First 1; "
+            + "if($x){& $x " + (id == "claude" ? "auth login" : "login") + "; Write-Host ''; Write-Host 'Listo. Volve a Solapita y elegi la IA arriba del chat.'}else{Write-Host 'No se pudo instalar.'}; Read-Host 'Enter para cerrar'";
+        try { Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(g))) { UseShellExecute = true }); } catch (Exception x) { Registrar(x); }
+    }
     string MotorIA() {
         Dictionary<string, string> d = IAs(); if (elegida == null) { string f = Path.Combine(datos, "ia.txt"); elegida = File.Exists(f) ? File.ReadAllText(f).Trim() : ""; }
         if (elegida != "" && (d.ContainsKey(elegida) || Array.IndexOf(Webs, elegida) >= 0)) return motorIA = elegida;
@@ -260,19 +271,19 @@ partial class Solapita {
         if (hondo) { previa = j.turnos[j.turnos.Count - 1]; j.turnos.RemoveAt(j.turnos.Count - 1); pregunta = previa[0]; mini = previa[2]; } pregunta = Corto(pregunta, 2000); string texto = Abiertas(abiertas) + Contexto(j, pregunta == "" ? "Mirá la captura y decime qué es lo importante acá y qué me conviene hacer." : pregunta), carpeta = Path.Combine(CarpetaJuegos, "temporal"); Directory.CreateDirectory(carpeta);
         byte[] foto = conCaptura ? j.captura : null; if (hondo) { int co = previa[3].IndexOf(','); foto = co > 0 ? Convert.FromBase64String(previa[3].Substring(co + 1)) : null; texto += "\n\nYa respondiste esto y no alcanzó:\n" + Corto(previa[1], 900) + "\n\nBuscá más a fondo, abrí las páginas que hagan falta y corregí lo que esté mal."; } string grande = foto == null ? "" : "data:image/jpeg;base64," + Convert.ToBase64String(foto); j.captura = null; j.mini = ""; string f = Path.Combine(carpeta, "captura.jpg"); string argumentos; byte[] entrada = new byte[0];
         if (m == "claude") {
-            argumentos = "-p --model " + (hondo ? "sonnet" : "haiku") + " --tools WebSearch,WebFetch --allowedTools WebSearch,WebFetch --strict-mcp-config --setting-sources \"\" --no-session-persistence --system-prompt " + Arg(Sistema) + " --input-format stream-json --output-format stream-json --include-partial-messages --verbose";
+            argumentos = "-p --model " + (hondo ? ModeloClaude() == "haiku" ? "sonnet" : "opus" : ModeloClaude()) + " --tools WebSearch,WebFetch --allowedTools WebSearch,WebFetch --strict-mcp-config --setting-sources \"\" --no-session-persistence --system-prompt " + Arg(Sistema) + " --input-format stream-json --output-format stream-json --include-partial-messages --verbose";
             List<object> c = new List<object>(); if (foto != null) { c.Add(new { type = "text", text = "Captura del juego:" }); c.Add(Foto(foto)); } for (int n = 0; n < abiertas.Count; n++) if (abiertas[n].foto != null) { c.Add(new { type = "text", text = "Imagen " + (n + 1) + ", abierta al lado del juego:" }); c.Add(Foto(abiertas[n].foto)); } c.Add(new { type = "text", text = texto });
             entrada = Encoding.UTF8.GetBytes(js.Serialize(new { type = "user", message = new { role = "user", content = c } }) + "\n");
         } else if (m == "codex") {
             // sin permiso para ejecutar nada: solo mira las imágenes, busca en la web y contesta
             StringBuilder im = new StringBuilder(); if (foto != null) { File.WriteAllBytes(f, foto); im.Append(" -i " + Arg(f)); } for (int n = 0; n < abiertas.Count; n++) if (abiertas[n].foto != null) { string g = Path.Combine(carpeta, "abierta" + (n + 1) + ".jpg"); File.WriteAllBytes(g, abiertas[n].foto); im.Append(" -i " + Arg(g)); }
-            argumentos = "exec --skip-git-repo-check --ephemeral --ignore-user-config --ignore-rules -s read-only --color never -c features.shell_tool=false -c model_reasoning_effort=low -c web_search=live" + im + " -"; entrada = Encoding.UTF8.GetBytes(Sistema + (foto != null ? "\n\nLa primera imagen es la captura del juego." : "") + "\n\n" + texto);
+            argumentos = "exec --skip-git-repo-check --ephemeral --ignore-user-config --ignore-rules -s read-only --color never -c features.shell_tool=false -c features.unified_exec=false -c model_reasoning_effort=low -c web_search=live" + im + " -"; entrada = Encoding.UTF8.GetBytes(Sistema + (foto != null ? "\n\nLa primera imagen es la captura del juego." : "") + "\n\n" + texto);
         } else {
             List<string> ver = new List<string>(); if (foto != null) { File.WriteAllBytes(f, foto); ver.Add("la captura del juego " + f.Replace('\\', '/')); }
             for (int n = 0; n < abiertas.Count; n++) if (abiertas[n].foto != null) { string g = Path.Combine(carpeta, "abierta" + (n + 1) + ".jpg"); File.WriteAllBytes(g, abiertas[n].foto); ver.Add("la imagen " + (n + 1) + " " + g.Replace('\\', '/')); }
             argumentos = "-p " + Arg(Sistema + "\n\nNo ejecutes comandos ni modifiques archivos: usá solo la búsqueda web" + (ver.Count > 0 ? " y abrí con view_file " + string.Join(", ", ver) : "") + ".\n\n" + texto) + " --effort low --sandbox --add-dir " + Arg(carpeta);
         }
-        StringBuilder todo = new StringBuilder(); string final = null, error = ""; DateTime ultimo = DateTime.MinValue;
+        StringBuilder todo = new StringBuilder(), pide = new StringBuilder(); string usa = "", final = null, error = ""; DateTime ultimo = DateTime.MinValue;
         ProcessStartInfo i = new ProcessStartInfo(exe, argumentos) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8, WorkingDirectory = carpeta };
         foreach (string v in new[] { "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID" }) i.EnvironmentVariables.Remove(v);
         Process p = null; bool tarde = false;
@@ -289,11 +300,14 @@ partial class Solapita {
                     Dictionary<string, object> d; try { d = js.Deserialize<Dictionary<string, object>>(s); } catch (ArgumentException) { continue; }
                     string t = T(d, "type");
                     if (t == "stream_event") {
-                        Dictionary<string, object> ev = d["event"] as Dictionary<string, object>; object de;
+                        Dictionary<string, object> ev = d["event"] as Dictionary<string, object>; object de; string tipo = ev == null ? "" : T(ev, "type");
+                        if (tipo == "content_block_start" && ev.TryGetValue("content_block", out de) && de is Dictionary<string, object>) { usa = T((Dictionary<string, object>)de, "type") == "tool_use" ? T((Dictionary<string, object>)de, "name") : ""; pide.Length = 0; if (usa == "" && T((Dictionary<string, object>)de, "type") == "thinking" && ia == p && actual == j) Mandar(new { op = "jestado", t = "Pensando" }); }
+                        if (usa != "" && tipo == "content_block_delta" && ev.TryGetValue("delta", out de) && de is Dictionary<string, object>) pide.Append(T((Dictionary<string, object>)de, "partial_json"));
+                        if (usa != "" && tipo == "content_block_stop") { string que = ""; try { Dictionary<string, object> pq = js.Deserialize<Dictionary<string, object>>(pide.ToString()); Uri pu; que = usa == "WebSearch" ? "Buscando: " + Corto(T(pq, "query"), 70) : Uri.TryCreate(T(pq, "url"), UriKind.Absolute, out pu) ? "Leyendo " + pu.Host.Replace("www.", "") : ""; } catch (Exception) { } usa = ""; if (que != "" && ia == p && actual == j) Mandar(new { op = "jestado", t = que }); }
                         if (ev != null && ev.TryGetValue("delta", out de) && de is Dictionary<string, object> && T((Dictionary<string, object>)de, "type") == "text_delta") todo.Append(T((Dictionary<string, object>)de, "text"));
                     } else if (t == "result") { if (T(d, "is_error") == "True") error = T(d, "result"); else final = T(d, "result"); }
                 }
-                if (ia == p && actual == j && DateTime.UtcNow - ultimo > TimeSpan.FromMilliseconds(150)) { ultimo = DateTime.UtcNow; Mandar(new { op = "jtexto", texto = todo.ToString() }); }
+                if (ia == p && actual == j && DateTime.UtcNow - ultimo > TimeSpan.FromMilliseconds(90) && todo.Length > 0) { ultimo = DateTime.UtcNow; Mandar(new { op = "jtexto", texto = todo.ToString() }); }
             }
             if (final == null && error == "" && !tarde && (m == "claude" || todo.ToString().Trim() == "")) error = (await err).Trim();
         } catch (Exception x) { Registrar(x); error = x.Message; }
@@ -349,6 +363,8 @@ partial class Solapita {
             case "jnueva": Cortar(); actual.turnos.Clear(); GuardarSesion(actual); MandarJuego(); return true;
             case "jficha": GuardarFicha(actual, T(m, "texto")); return true;
             case "jia": if (Array.IndexOf(Webs, T(m, "ia")) >= 0 || IAs().ContainsKey(T(m, "ia"))) { elegida = T(m, "ia"); Escribir("ia.txt", Encoding.UTF8.GetBytes(elegida)); } MandarJuego(); return true;
+            case "jmodelo": if (Array.IndexOf(Modelos, T(m, "m")) >= 0) { modelo = T(m, "m"); Escribir("modelo.txt", Encoding.UTF8.GetBytes(modelo)); elegida = "claude"; Escribir("ia.txt", Encoding.UTF8.GetBytes(elegida)); } MandarJuego(); return true;
+            case "jinstala": if (T(m, "ia") == "claude" || T(m, "ia") == "codex") InstalarIA(T(m, "ia")); return true;
             case "jbusca": encontradas = null; MandarJuego(); return true;
             case "jlink": { Uri u; if (Uri.TryCreate(T(m, "url"), UriKind.Absolute, out u) && u.Scheme == "https") Abrir(u.AbsoluteUri); return true; }
         }

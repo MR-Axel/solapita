@@ -59,7 +59,7 @@ En Google Calendar, entrá a la configuración del calendario y copiá la **dire
 
 ![Una guía y una captura fijadas sobre un juego inventado, y el panel con la respuesta](docs/juego.webp)
 
-Se prende en Configuración, General. Usa [Claude Code](https://code.claude.com), Codex o Antigravity si ya los tenés instalados y con la sesión iniciada, también si vinieron con la extensión de VS Code. Arranca con la que usaste más recientemente y la cambiás arriba del chat: cada pregunta gasta de tu plan. Con Claude usa Haiku, y "Buscar a fondo" repite la pregunta con Sonnet. Si no tenés ninguna, abre ChatGPT, Claude, Gemini o Perplexity en el navegador y pega ahí la captura y la pregunta.
+Se prende en Configuración, General. Usa [Claude Code](https://code.claude.com), Codex o Antigravity si ya los tenés instalados y con la sesión iniciada, también si vinieron con la extensión de VS Code. Arranca con la que usaste más recientemente y la cambiás arriba del chat: cada pregunta gasta de tu plan. Con Claude arranca en Haiku y podés pasar a Sonnet u Opus; "Buscar a fondo" repite la pregunta con el modelo que sigue. Si tenés cuenta de ChatGPT o de Claude pero no la herramienta, el menú la instala con winget y abre el inicio de sesión. Si no tenés ninguna, abre ChatGPT, Claude, Gemini o Perplexity en el navegador y pega ahí la captura y la pregunta.
 
 - La IA también lee las páginas y las imágenes que tengas fijadas. Arriba del cuadro ves cuáles, y con un clic sacás la que no quieras.
 - Para copiar algo de una página, marcalo: aparece una franja con "Copiar" y "Al chat". En el chat se pega con clic derecho.
@@ -95,7 +95,7 @@ Los que armás desde una guía ajena son para tu uso. Para compartir uno, escrib
 - **Google Calendar:** lee tus calendarios cada 3 minutos.
 - **Open-Meteo:** recibe la ciudad que elegís, cada 20 minutos. [Datos de Open-Meteo](https://open-meteo.com/), CC BY 4.0.
 - **1.1.1.1, 8.8.8.8 y Cloudflare:** mide la respuesta cada 10 segundos y la velocidad cada 6 horas. Esa medición puede bajar varios cientos de MB en una conexión rápida. Se apaga con "Estado de la red".
-- **GitHub:** una vez por día se fija si hay una versión nueva. No se actualiza sola.
+- **GitHub:** una vez por día se fija si hay una versión nueva. Si hay una, aparece un cartel con "Actualizar": baja el instalador publicado, comprueba que sea el mismo y lo abre. Sin ese clic no cambia nada.
 - **Tu IA:** cuando apretás Enter recibe la pregunta, la captura, la ficha del juego y lo que hay en las ventanas fijadas abiertas. Las de correo y mensajes conocidos arrancan apagadas.
 - **Las páginas fijadas** guardan sus sesiones en una carpeta aparte. "Cerrar sesiones" borra todo.
 - En Windows 11, "Ocultar la hora de Windows" viene prendido: cambia ese ajuste mientras la barra está en el escritorio y lo repone al cerrarla.
