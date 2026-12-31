@@ -8,7 +8,9 @@ Una barra lateral para Windows con agenda, notas, música y un chat con tu IA qu
 
 Abrís el archivo y listo. Windows 10 u 11, sin permisos de administrador.
 
-![Solapita en modo oscuro, la configuración y el modo claro](docs/solapita.webp)
+![El escritorio con la barra, una guía fijada y una captura lista para fijar](docs/solapita.webp)
+
+[Ver el video de 24 segundos](https://axelrosso.com/solapita/)
 
 ## Qué tiene
 
@@ -54,7 +56,7 @@ En Google Calendar, entrá a la configuración del calendario y copiá la **dire
 
 ## Modo juego
 
-![El panel de juego con una captura y la respuesta](docs/juego.webp)
+![Una guía y una captura fijadas sobre un juego inventado, y el panel con la respuesta](docs/juego.webp)
 
 Se prende en Configuración, General. Usa [Claude Code](https://code.claude.com) o Antigravity si ya los tenés instalados y con la sesión iniciada: cada pregunta gasta de tu plan. Con Claude usa Haiku, y "Buscar a fondo" repite la pregunta con Sonnet. Con Perplexity, abre su página y pega la captura.
 
