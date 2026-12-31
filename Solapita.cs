@@ -176,9 +176,12 @@ partial class Solapita : Form {
     public static bool Oscuro() { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")) return k != null && 0.Equals(k.GetValue("AppsUseLightTheme")); }
     void Pantalla(object s, EventArgs e) { if (IsHandleCreated) BeginInvoke((Action)Ubicar); }
     void Tema(object s, UserPreferenceChangedEventArgs e) { if (e.Category == UserPreferenceCategory.General && IsHandleCreated) BeginInvoke((Action)delegate { BackColor = Oscuro() ? Color.FromArgb(27, 33, 38) : Color.FromArgb(238, 242, 245); web.DefaultBackgroundColor = BackColor; Marco(); if (tira != null && tira.Visible) tira.Pintar(); }); }
+    int anchoBarra = 100; // en % del original
+    void LeerAncho() { string f = Path.Combine(datos, "ancho.txt"); int v; if (File.Exists(f) && int.TryParse(File.ReadAllText(f), out v)) anchoBarra = Math.Max(90, Math.Min(150, v)); }
+    void Ensanchar(string t) { int v; if (!int.TryParse(t, out v)) return; anchoBarra = Math.Max(90, Math.Min(150, v)); Escribir("ancho.txt", Encoding.UTF8.GetBytes(anchoBarra.ToString())); if (!chat) Ubicar(); }
     void Ubicar() {
         Rectangle a = Screen.PrimaryScreen.WorkingArea; float e; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f;
-        int n = (int)(332 * e), m = (int)(12 * e), b = (int)((a.Bottom == Screen.PrimaryScreen.Bounds.Bottom ? 60 : 12) * e);
+        int n = (int)(332 * anchoBarra / 100.0 * e), m = (int)(12 * e), b = (int)((a.Bottom == Screen.PrimaryScreen.Bounds.Bottom ? 60 : 12) * e);
         Bounds = new Rectangle(a.Right - n - m + Programa.Corrida, a.Top + m, n, a.Height - m - b);
     }
 
@@ -195,7 +198,7 @@ partial class Solapita : Form {
         c.ProcessFailed += delegate(object s, CoreWebView2ProcessFailedEventArgs e) { Registrar(new Exception("Falló " + e.ProcessFailedKind)); if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) c.Reload(); };
         c.WebMessageReceived += delegate(object s, CoreWebView2WebMessageReceivedEventArgs e) { if (e.Source.StartsWith(Host)) try { Mensaje(js.Deserialize<Dictionary<string, object>>(e.WebMessageAsJson)); } catch (Exception x) { Registrar(x); } };
         c.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Auto;
-        LeerCals(); LeerClaras(); Aclarar();
+        LeerCals(); LeerClaras(); Aclarar(); LeerAncho(); if (anchoBarra != 100) Ubicar();
         string mr = Path.Combine(datos, "red.json");
         try { if (File.Exists(mr)) memoria = js.Deserialize<Memoria>(File.ReadAllText(mr)) ?? new Memoria(); } catch (Exception x) { Registrar(x); }
         // reiniciar el programa no adelanta la próxima medición de velocidad
@@ -227,6 +230,7 @@ partial class Solapita : Form {
             case "fijar": Ajustar(!fijada, false); break;
             case "esconder": Ajustar(false, true); break;
             case "notas": Escribir("notas.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
+            case "ancho": Ensanchar(T(m, "v")); break;
             case "buscar": { string b; if (Buscadores.TryGetValue(T(m, "m"), out b)) Abrir(b + Uri.EscapeDataString(T(m, "q"))); break; }
             case "red": if (T(m, "m") == "medir") Medir(); else Abrir("ms-settings:network-status"); break;
             case "gen": { string i = T(m, "k"); if (general.ContainsKey(i)) { general[i] = !general[i]; Escribir("general.json", Encoding.UTF8.GetBytes(js.Serialize(general))); AvisarGeneral(); HoraWindows(); AtajoJuego(); } break; }
@@ -275,7 +279,7 @@ partial class Solapita : Form {
 
     // hora de Windows y red
     readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "solapa", false }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "reuniones", true }, { "capturas", true }, { "alcopiar", false }, { "anuncios", true }, { "pista", true } };
-    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], arranque = Arranca(), claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
+    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], arranque = Arranca(), ancho = anchoBarra, claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
     // el apagado se anota donde lo anota Windows: así una actualización no lo vuelve a prender
     const string Aprobados = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; string Clave { get { return callada ? "SolapitaPrueba" : "Solapita"; } }
     bool Arranca() {

@@ -100,7 +100,7 @@ Los que armás desde una guía ajena son para tu uso. Para compartir uno, escrib
 - **1.1.1.1, 8.8.8.8 y Cloudflare:** mide la respuesta cada 10 segundos y la velocidad cada 6 horas. Esa medición puede bajar varios cientos de MB en una conexión rápida. Se apaga con "Estado de la red".
 - **GitHub:** una vez por día se fija si hay una versión nueva. Si hay una, aparece un cartel que abre la página de descarga. La app no baja ni ejecuta nada por su cuenta.
 - **Tu IA:** cuando apretás Enter recibe la pregunta, la captura, la ficha del juego y lo que hay en las ventanas fijadas abiertas. Las de correo y mensajes conocidos arrancan apagadas.
-- **Las páginas fijadas** guardan sus sesiones en una carpeta aparte. "Cerrar sesiones" borra todo.
+- **Las páginas fijadas** guardan sus sesiones en una carpeta aparte. "Cerrar todas", en Configuración, las borra.
 - En Windows 11, "Ocultar la hora de Windows" viene prendido: cambia ese ajuste mientras la barra está en el escritorio y lo repone al cerrarla.
 
 ## Compilar
