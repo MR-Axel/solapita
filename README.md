@@ -25,7 +25,7 @@ Abrís el archivo y listo. Windows 10 u 11, sin permisos de administrador.
 - **Imágenes fijadas:** copiás una captura y la dejás siempre encima, del tamaño y la transparencia que quieras. Sirve para tener una guía a la vista mientras jugás. La última captura queda en memoria, no se guarda.
 - **Página fijada:** copiás una dirección y la dejás en una ventanita siempre encima, para usar un árbol de habilidades o seguir un video sin salir del juego. No carga publicidad ni recuadros de otros sitios, y avisa si usa mucha memoria para tu PC. Podés tener varias, y se minimizan a un botón flotante.
 - **Cada juego recuerda lo suyo:** lo que fijaste se cierra con el juego y vuelve cuando lo abrís de nuevo, de a una ventana y después de que cargue.
-- **Mods:** convertís una guía fijada en listas para tildar mientras jugás. Medido con una guía de 100.000 letras: 1,2 MB de RAM, contra unos 360 de la página.
+- **Mods:** convertís una guía fijada en listas para tildar mientras jugás. El mod que uso suma 1,2 MB de RAM; la página de esa guía, unos 360.
 - **Memoria en uso** de la PC.
 - **Estado de la red:** aprende cómo anda tu conexión y avisa cuando se aparta de eso.
 - **Modo juego:** captura y chat con tu IA, sin sacarle el foco al juego.
