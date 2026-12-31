@@ -19,12 +19,12 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("Solapita")]
 [assembly: System.Reflection.AssemblyProduct("Solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.13.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.14.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public const string Quitar = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Solapita";
-    public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static bool AdelanteDePrueba; public static int Compilado = Environment.OSVersion.Version.Build; public static bool Once { get { return Compilado >= 22000; } } public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
+    public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static bool AdelanteDePrueba; public static string IAsDePrueba; public static int Compilado = Environment.OSVersion.Version.Build; public static bool Once { get { return Compilado >= 22000; } } public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
     [STAThread]
     static void Main(string[] a) {
         ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; ServicePointManager.DefaultConnectionLimit = 16;
@@ -32,7 +32,7 @@ static class Programa {
         if (a.Length > 0 && a[0] == "--desinstalar") { Desinstalar(); return; }
         string datos = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Solapita");
         bool prueba = a.Length > 1 && a[0] == "--datos";
-        if (prueba) { datos = a[1]; if (Array.IndexOf(a, "--visible") < 0) Corrida = 6000; int jp = Array.IndexOf(a, "--juego"); if (jp > 0 && jp + 1 < a.Length) int.TryParse(a[jp + 1], out JuegoDePrueba); int ep = Array.IndexOf(a, "--espera"); if (ep > 0 && ep + 1 < a.Length) int.TryParse(a[ep + 1], out EsperaDePrueba); AdelanteDePrueba = Array.IndexOf(a, "--adelante") > 0; if (Array.IndexOf(a, "--w10") > 0) Compilado = 19045; int vp = Array.IndexOf(a, "--version"); if (vp > 0 && vp + 1 < a.Length) VersionDePrueba = a[vp + 1]; }
+        if (prueba) { datos = a[1]; if (Array.IndexOf(a, "--visible") < 0) Corrida = 6000; int jp = Array.IndexOf(a, "--juego"); if (jp > 0 && jp + 1 < a.Length) int.TryParse(a[jp + 1], out JuegoDePrueba); int ep = Array.IndexOf(a, "--espera"); if (ep > 0 && ep + 1 < a.Length) int.TryParse(a[ep + 1], out EsperaDePrueba); AdelanteDePrueba = Array.IndexOf(a, "--adelante") > 0; if (Array.IndexOf(a, "--w10") > 0) Compilado = 19045; int ip = Array.IndexOf(a, "--ias"); if (ip > 0 && ip + 1 < a.Length) IAsDePrueba = a[ip + 1]; int vp = Array.IndexOf(a, "--version"); if (vp > 0 && vp + 1 < a.Length) VersionDePrueba = a[vp + 1]; }
         bool nuevo;
         using (new Mutex(true, prueba ? "SolapitaPrueba" : "SolapitaUnica", out nuevo)) {
             if (!nuevo) return;

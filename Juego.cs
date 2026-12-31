@@ -9,6 +9,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 partial class Solapita {
     class Partida { public string clave = "general", nombre = "Sin juego abierto", ficha = ""; public IntPtr ventana; public int pid, avisos; public List<string[]> turnos = new List<string[]>(); public byte[] captura; public string mini = ""; }
@@ -145,7 +146,7 @@ partial class Solapita {
     }
     void MandarJuego() {
         List<object> t = new List<object>(); foreach (string[] x in actual.turnos) t.Add(new { p = x[0], r = x[1], mini = x[2] });
-        List<string> l = new List<string>(IAs().Keys); l.Add("perplexity");
+        List<string> l = new List<string>(IAs().Keys); l.AddRange(Webs);
         Mandar(new { op = "juego", nombre = actual.nombre, ficha = actual.ficha, mini = actual.mini, turnos = t, hay = actual.pid != 0, ias = l, ia = MotorIA(), ocupada = ia != null });
     }
     void Capturar() {
@@ -178,22 +179,49 @@ partial class Solapita {
 
     // las IA instaladas en esta PC, cada una con su propia cuenta ya iniciada
     Dictionary<string, string> encontradas; DateTime buscadas;
+    // el PATH se lee del registro: así aparece una IA instalada con Solapita ya abierta
+    static List<string> Lugares() {
+        List<string> l = new List<string>((Environment.GetEnvironmentVariable("PATH") ?? "").Split(';')); foreach (EnvironmentVariableTarget t in new[] { EnvironmentVariableTarget.User, EnvironmentVariableTarget.Machine }) try { l.AddRange((Environment.GetEnvironmentVariable("PATH", t) ?? "").Split(';')); } catch (Exception) { }
+        string casa = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), loc = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData); l.AddRange(new[] { casa + @"\.local\bin", casa + @"\.claude\local", casa + @"\.bun\bin", Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) + @"\npm", loc + @"\Programs\OpenAI\Codex\bin", loc + @"\Microsoft\WinGet\Links" }); return l;
+    }
+    static string Reciente(string dir, string patron, string adentro) { string r = null; DateTime m = DateTime.MinValue; try { if (Directory.Exists(dir)) foreach (string d in Directory.GetDirectories(dir, patron)) { string f = Path.Combine(d, adentro); if (File.Exists(f) && File.GetLastWriteTimeUtc(f) > m) { m = File.GetLastWriteTimeUtc(f); r = f; } } } catch (Exception) { } return r; }
     Dictionary<string, string> IAs() {
         if (encontradas != null && DateTime.UtcNow - buscadas < TimeSpan.FromMinutes(5)) return encontradas;
-        Dictionary<string, string> r = new Dictionary<string, string>(); buscadas = DateTime.UtcNow;
-        string casa = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile); List<string> dirs = new List<string>((Environment.GetEnvironmentVariable("PATH") ?? "").Split(';')); dirs.Add(Path.Combine(casa, @".local\bin")); dirs.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "npm"));
-        foreach (string d0 in dirs) {
-            string d = d0.Trim().Trim('"'); if (d == "" || !Path.IsPathRooted(d)) continue;
+        Dictionary<string, string> r = new Dictionary<string, string>(); buscadas = DateTime.UtcNow; string casa = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (Programa.IAsDePrueba != null) { foreach (string f in Directory.GetFiles(Programa.IAsDePrueba, "*.exe")) r[Path.GetFileNameWithoutExtension(f)] = f; encontradas = r; return r; }
+        foreach (string d0 in Lugares()) {
+            string d; try { d = Environment.ExpandEnvironmentVariables(d0.Trim().Trim('"')); if (d == "" || !Path.IsPathRooted(d) || !Directory.Exists(d)) continue; } catch (ArgumentException) { continue; }
             try {
                 foreach (string f in new[] { "claude.exe", @"node_modules\@anthropic-ai\claude-code\bin\claude.exe" }) if (!r.ContainsKey("claude") && File.Exists(Path.Combine(d, f))) r["claude"] = Path.Combine(d, f);
+                if (!r.ContainsKey("codex")) { string c = Path.Combine(d, "codex.exe"); if (File.Exists(c)) r["codex"] = c; else { c = Path.Combine(d, @"node_modules\@openai"); if (Directory.Exists(c)) foreach (string f in Directory.GetFiles(c, "codex.exe", SearchOption.AllDirectories)) { r["codex"] = f; break; } } }
                 foreach (string f in new[] { "antigravity.exe", "agy.exe" }) if (!r.ContainsKey("antigravity") && File.Exists(Path.Combine(d, f)) && (f == "agy.exe" || File.Exists(Path.Combine(d, "agy.cmd")))) r["antigravity"] = Path.Combine(d, f);
-            } catch (ArgumentException) { }
+            } catch (Exception) { }
+        }
+        // las que vienen adentro de la extensión del editor
+        foreach (string ed in new[] { ".vscode", ".cursor", ".windsurf", ".antigravity", ".vscode-insiders" }) {
+            string e = Path.Combine(casa, ed, "extensions"), f; if (!r.ContainsKey("claude") && (f = Reciente(e, "anthropic.claude-code-*", @"resources\native-binary\claude.exe")) != null) r["claude"] = f; if (!r.ContainsKey("codex") && (f = Reciente(e, "openai.chatgpt-*", @"bin\windows-x86_64\codex.exe")) != null) r["codex"] = f;
         }
         encontradas = r; return r;
     }
+    // cuál se usa: la fecha de su último inicio de sesión o charla. Solo fechas, no se lee nada
+    static DateTime Usada(string ia) {
+        string c = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile); DateTime m = DateTime.MinValue; string[] l = ia == "claude" ? new[] { c + @"\.claude\.credentials.json", c + @"\.claude\projects" } : ia == "codex" ? new[] { c + @"\.codex\auth.json", c + @"\.codex\sessions", c + @"\.codex\history.jsonl" } : new[] { c + @"\.gemini", c + @"\.gemini\antigravity" };
+        foreach (string f in l) try { if (File.Exists(f) || Directory.Exists(f)) { DateTime t = Directory.GetLastWriteTimeUtc(f); if (t > m) m = t; } } catch (Exception) { } return m;
+    }
+    static readonly string[] Webs = { "chatgpt-web", "claude-web", "gemini-web", "perplexity" };
+    // sin una IA para usar acá, la que tenga su app instalada; si no hay ninguna, elige la persona
+    static string AppDeEscritorio() {
+        try { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages")) if (k != null) foreach (string n in k.GetSubKeyNames()) { if (n.StartsWith("Claude_")) return "claude-web"; if (n.StartsWith("OpenAI.ChatGPT")) return "chatgpt-web"; if (n.IndexOf("Perplexity", StringComparison.OrdinalIgnoreCase) >= 0) return "perplexity"; } } catch (Exception) { } return "";
+    }
+    string elegida;
     string MotorIA() {
-        Dictionary<string, string> d = IAs(); if (motorIA == "") { string f = Path.Combine(datos, "ia.txt"); if (File.Exists(f)) motorIA = File.ReadAllText(f).Trim(); }
-        if (motorIA != "perplexity" && !d.ContainsKey(motorIA)) motorIA = d.ContainsKey("claude") ? "claude" : d.ContainsKey("antigravity") ? "antigravity" : "perplexity"; return motorIA;
+        Dictionary<string, string> d = IAs(); if (elegida == null) { string f = Path.Combine(datos, "ia.txt"); elegida = File.Exists(f) ? File.ReadAllText(f).Trim() : ""; }
+        if (elegida != "" && (d.ContainsKey(elegida) || Array.IndexOf(Webs, elegida) >= 0)) return motorIA = elegida;
+        string m = ""; DateTime t = DateTime.MinValue; foreach (string i in d.Keys) { DateTime u = Usada(i); if (m == "" || u > t) { m = i; t = u; } } return motorIA = m != "" ? m : Programa.IAsDePrueba != null ? "" : AppDeEscritorio();
+    }
+    static string Falla(string m, string t) {
+        if (Regex.IsMatch(t, @"\b401\b|/login|log ?in|sign(ing)? in|authenticat|refresh token|API key", RegexOptions.IgnoreCase)) return m == "codex" ? "Falta iniciar sesión en Codex. Abrí una terminal y escribí: codex login" : m == "claude" ? "Falta iniciar sesión en Claude Code. Abrí una terminal, escribí claude y seguí los pasos." : "Falta iniciar sesión en " + m + ".";
+        if (Regex.IsMatch(t, @"usage limit|rate limit|quota|\b429\b", RegexOptions.IgnoreCase)) return "Llegaste al límite de uso de tu plan. Probá más tarde o elegí otra IA arriba."; return "No pude responder. " + Corto(t.Trim(), 200);
     }
     static object Foto(byte[] f) { return new { type = "image", source = new { type = "base64", media_type = "image/jpeg", data = Convert.ToBase64String(f) } }; }
     static string Corto(string t, int n) { return t.Length <= n ? t : t.Substring(0, n) + "…"; }
@@ -223,7 +251,7 @@ partial class Solapita {
     async void Preguntar(string pregunta, bool conCaptura, string con, bool hondo = false) {
         bool aqui = JuegoAqui; Soltar(); if (aqui) Devolver(); // enviada la pregunta, el teclado vuelve al juego y el panel queda a la vista
         string m = MotorIA(), exe; if (ia != null || leyendo || pregunta == "" && !conCaptura) return;
-        if (m == "perplexity") { PorPerplexity(pregunta, conCaptura ? actual.captura : null); return; }
+        if (m == "") { Mandar(new { op = "jelegir" }); return; } if (Array.IndexOf(Webs, m) >= 0) { PorWeb(m, pregunta, conCaptura ? actual.captura : null); return; }
         if (!IAs().TryGetValue(m, out exe)) return;
         Partida j = actual; if (hondo && (m != "claude" || j.turnos.Count == 0)) return; int corte = cortes; leyendo = true; List<Lectura> abiertas; try { abiertas = await LeerAbiertas(con); } finally { leyendo = false; }
         if (corte != cortes) { if (actual == j) Mandar(new { op = "jfin", texto = "", ficha = j.ficha }); return; }
@@ -234,6 +262,10 @@ partial class Solapita {
             argumentos = "-p --model " + (hondo ? "sonnet" : "haiku") + " --tools WebSearch,WebFetch --allowedTools WebSearch,WebFetch --strict-mcp-config --setting-sources \"\" --no-session-persistence --system-prompt " + Arg(Sistema) + " --input-format stream-json --output-format stream-json --include-partial-messages --verbose";
             List<object> c = new List<object>(); if (foto != null) { c.Add(new { type = "text", text = "Captura del juego:" }); c.Add(Foto(foto)); } for (int n = 0; n < abiertas.Count; n++) if (abiertas[n].foto != null) { c.Add(new { type = "text", text = "Imagen " + (n + 1) + ", abierta al lado del juego:" }); c.Add(Foto(abiertas[n].foto)); } c.Add(new { type = "text", text = texto });
             entrada = Encoding.UTF8.GetBytes(js.Serialize(new { type = "user", message = new { role = "user", content = c } }) + "\n");
+        } else if (m == "codex") {
+            // sin permiso para ejecutar nada: solo mira las imágenes, busca en la web y contesta
+            StringBuilder im = new StringBuilder(); if (foto != null) { File.WriteAllBytes(f, foto); im.Append(" -i " + Arg(f)); } for (int n = 0; n < abiertas.Count; n++) if (abiertas[n].foto != null) { string g = Path.Combine(carpeta, "abierta" + (n + 1) + ".jpg"); File.WriteAllBytes(g, abiertas[n].foto); im.Append(" -i " + Arg(g)); }
+            argumentos = "exec --skip-git-repo-check --ephemeral --ignore-user-config --ignore-rules -s read-only --color never -c features.shell_tool=false -c model_reasoning_effort=low -c web_search=live" + im + " -"; entrada = Encoding.UTF8.GetBytes(Sistema + (foto != null ? "\n\nLa primera imagen es la captura del juego." : "") + "\n\n" + texto);
         } else {
             List<string> ver = new List<string>(); if (foto != null) { File.WriteAllBytes(f, foto); ver.Add("la captura del juego " + f.Replace('\\', '/')); }
             for (int n = 0; n < abiertas.Count; n++) if (abiertas[n].foto != null) { string g = Path.Combine(carpeta, "abierta" + (n + 1) + ".jpg"); File.WriteAllBytes(g, abiertas[n].foto); ver.Add("la imagen " + (n + 1) + " " + g.Replace('\\', '/')); }
@@ -262,7 +294,7 @@ partial class Solapita {
                 }
                 if (ia == p && actual == j && DateTime.UtcNow - ultimo > TimeSpan.FromMilliseconds(150)) { ultimo = DateTime.UtcNow; Mandar(new { op = "jtexto", texto = todo.ToString() }); }
             }
-            if (final == null && error == "" && m == "claude") { string z = err.IsCompleted ? err.Result : ""; error = tarde ? "" : Corto(z.Trim(), 200); }
+            if (final == null && error == "" && !tarde && (m == "claude" || todo.ToString().Trim() == "")) error = (await err).Trim();
         } catch (Exception x) { Registrar(x); error = x.Message; }
         finally { try { if (File.Exists(f)) File.Delete(f); for (int n = 1; n <= 4; n++) File.Delete(Path.Combine(carpeta, "abierta" + n + ".jpg")); } catch (IOException) { } }
         bool cortada = ia != p; if (!cortada) ia = null; if (p != null) p.Dispose();
@@ -270,7 +302,7 @@ partial class Solapita {
         Match q = Regex.Match(r, @"(?:^|\n)\W*FICHA:\W*(.+)$", RegexOptions.Singleline);
         if (q.Success) { r = r.Substring(0, q.Index).Trim(); if (j.pid != 0) { string nf = q.Groups[1].Value.Trim().Split('\n')[0].Trim(); if (nf.Length > 20) GuardarFicha(j, nf); } }
         if (previa != null && (cortada || r == "")) j.turnos.Add(previa);
-        if (cortada) r = ""; else if (r == "") r = tarde ? "Tardó demasiado y la corté. Probá de nuevo." : "No pude responder." + (error == "" ? "" : " " + error); else { j.turnos.Add(new[] { pregunta, r, mini, grande }); GuardarSesion(j); if (j.turnos.Count > 4) j.turnos[j.turnos.Count - 5][3] = ""; while (j.turnos.Count > 20) j.turnos.RemoveAt(0); }
+        if (cortada) r = ""; else if (r == "") r = tarde ? "Tardó demasiado y la corté. Probá de nuevo." : Falla(m, error); else { j.turnos.Add(new[] { pregunta, r, mini, grande }); GuardarSesion(j); if (j.turnos.Count > 4) j.turnos[j.turnos.Count - 5][3] = ""; while (j.turnos.Count > 20) j.turnos.RemoveAt(0); }
         if (previa != null && j.turnos.Count > 0 && j.turnos[j.turnos.Count - 1] == previa) r = previa[1];
         if (actual == j) Mandar(new { op = "jfin", texto = r, ficha = j.ficha });
     }
@@ -279,19 +311,19 @@ partial class Solapita {
         GuardarPartida(j);
     }
     void GuardarPartida(Partida j) { if (j.pid != 0) try { Escribir(Path.Combine("juegos", j.clave + ".json"), Encoding.UTF8.GetBytes(js.Serialize(new Ficha { nombre = j.nombre, ficha = j.ficha, avisos = j.avisos }))); } catch (IOException x) { Registrar(x); } }
-    // Perplexity no tiene un programa al que preguntarle: se abre su página y se le pega la captura y el texto. El envío lo hace la persona.
-    async void PorPerplexity(string t, byte[] foto) {
-        actual.captura = null; actual.mini = ""; string q = (actual.pid != 0 ? actual.nombre + ": " : "") + (t == "" ? "¿qué es lo importante de esta captura y qué me conviene hacer?" : t);
-        if (foto == null) { CerrarChat(false); Abrir("https://www.perplexity.ai/search?q=" + Uri.EscapeDataString(q)); return; }
+    // las que no tienen un programa al que preguntarle: se abre su página y se le pega la captura y el texto. El envío lo hace la persona.
+    async void PorWeb(string id, string t, byte[] foto) {
+        actual.captura = null; actual.mini = ""; string q = (actual.pid != 0 ? actual.nombre + ": " : "") + (t == "" ? "¿qué es lo importante de esta captura y qué me conviene hacer?" : t), titulo = id == "chatgpt-web" ? "ChatGPT" : id == "claude-web" ? "Claude" : id == "gemini-web" ? "Gemini" : "Perplexity";
+        string dir = id == "chatgpt-web" ? "https://chatgpt.com/" : id == "claude-web" ? "https://claude.ai/new" : id == "gemini-web" ? "https://gemini.google.com/app" : "https://www.perplexity.ai/";
+        if (foto == null && id != "gemini-web") { CerrarChat(false); Abrir(id == "perplexity" ? dir + "search?q=" + Uri.EscapeDataString(q) : dir + "?q=" + Uri.EscapeDataString(q)); return; }
         try {
-            copiaPropia = DateTime.UtcNow.AddSeconds(3); using (MemoryStream m = new MemoryStream(foto)) using (Image i = Image.FromStream(m)) Clipboard.SetImage(i);
-            CerrarChat(false); Abrir("https://www.perplexity.ai/");
-            for (int i = 0; i < 40 && !EsPerplexity(); i++) await Task.Delay(300);
-            await Task.Delay(1800); if (!EsPerplexity()) return; SendKeys.SendWait("^v");
-            await Task.Delay(1500); if (!EsPerplexity()) return; Clipboard.SetText(q); SendKeys.SendWait("^v");
+            copiaPropia = DateTime.UtcNow.AddSeconds(3); if (foto != null) using (MemoryStream m = new MemoryStream(foto)) using (Image i = Image.FromStream(m)) Clipboard.SetImage(i);
+            CerrarChat(false); Abrir(dir); for (int i = 0; i < 40 && !EsWeb(titulo); i++) await Task.Delay(300);
+            await Task.Delay(1800); if (!EsWeb(titulo)) return; if (foto != null) { SendKeys.SendWait("^v"); await Task.Delay(1500); if (!EsWeb(titulo)) return; }
+            Clipboard.SetText(q); SendKeys.SendWait("^v");
         } catch (Exception x) { Registrar(x); }
     }
-    static bool EsPerplexity() { StringBuilder b = new StringBuilder(200); GetWindowText(GetForegroundWindow(), b, 200); return b.ToString().IndexOf("Perplexity", StringComparison.OrdinalIgnoreCase) >= 0; }
+    static bool EsWeb(string titulo) { StringBuilder b = new StringBuilder(200); GetWindowText(GetForegroundWindow(), b, 200); return b.ToString().IndexOf(titulo, StringComparison.OrdinalIgnoreCase) >= 0; }
     bool MensajeJuego(Dictionary<string, object> m) {
         switch (T(m, "op")) {
             case "jpregunta": Preguntar(T(m, "texto").Trim(), T(m, "foto") == "True", T(m, "con")); return true;
@@ -314,7 +346,8 @@ partial class Solapita {
             case "jmover": Arrastrar(); return true;
             case "jnueva": Cortar(); actual.turnos.Clear(); GuardarSesion(actual); MandarJuego(); return true;
             case "jficha": GuardarFicha(actual, T(m, "texto")); return true;
-            case "jia": if (T(m, "ia") == "perplexity" || IAs().ContainsKey(T(m, "ia"))) { motorIA = T(m, "ia"); Escribir("ia.txt", Encoding.UTF8.GetBytes(motorIA)); } MandarJuego(); return true;
+            case "jia": if (Array.IndexOf(Webs, T(m, "ia")) >= 0 || IAs().ContainsKey(T(m, "ia"))) { elegida = T(m, "ia"); Escribir("ia.txt", Encoding.UTF8.GetBytes(elegida)); } MandarJuego(); return true;
+            case "jbusca": encontradas = null; MandarJuego(); return true;
             case "jlink": { Uri u; if (Uri.TryCreate(T(m, "url"), UriKind.Absolute, out u) && u.Scheme == "https") Abrir(u.AbsoluteUri); return true; }
         }
         return false;

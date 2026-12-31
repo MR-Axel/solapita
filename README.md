@@ -59,7 +59,7 @@ En Google Calendar, entrá a la configuración del calendario y copiá la **dire
 
 ![Una guía y una captura fijadas sobre un juego inventado, y el panel con la respuesta](docs/juego.webp)
 
-Se prende en Configuración, General. Usa [Claude Code](https://code.claude.com) o Antigravity si ya los tenés instalados y con la sesión iniciada: cada pregunta gasta de tu plan. Con Claude usa Haiku, y "Buscar a fondo" repite la pregunta con Sonnet. Con Perplexity, abre su página y pega la captura.
+Se prende en Configuración, General. Usa [Claude Code](https://code.claude.com), Codex o Antigravity si ya los tenés instalados y con la sesión iniciada, también si vinieron con la extensión de VS Code. Arranca con la que usaste más recientemente y la cambiás arriba del chat: cada pregunta gasta de tu plan. Con Claude usa Haiku, y "Buscar a fondo" repite la pregunta con Sonnet. Si no tenés ninguna, abre ChatGPT, Claude, Gemini o Perplexity en el navegador y pega ahí la captura y la pregunta.
 
 - La IA también lee las páginas y las imágenes que tengas fijadas. Arriba del cuadro ves cuáles, y con un clic sacás la que no quieras.
 - Para copiar algo de una página, marcalo: aparece una franja con "Copiar" y "Al chat". En el chat se pega con clic derecho.
