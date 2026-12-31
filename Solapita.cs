@@ -19,12 +19,12 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("Solapita")]
 [assembly: System.Reflection.AssemblyProduct("Solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.11.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.12.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public const string Quitar = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Solapita";
-    public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static bool AdelanteDePrueba; public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
+    public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static bool AdelanteDePrueba; public static int Compilado = Environment.OSVersion.Version.Build; public static bool Once { get { return Compilado >= 22000; } } public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
     [STAThread]
     static void Main(string[] a) {
         ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; ServicePointManager.DefaultConnectionLimit = 16;
@@ -32,7 +32,7 @@ static class Programa {
         if (a.Length > 0 && a[0] == "--desinstalar") { Desinstalar(); return; }
         string datos = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Solapita");
         bool prueba = a.Length > 1 && a[0] == "--datos";
-        if (prueba) { datos = a[1]; if (Array.IndexOf(a, "--visible") < 0) Corrida = 6000; int jp = Array.IndexOf(a, "--juego"); if (jp > 0 && jp + 1 < a.Length) int.TryParse(a[jp + 1], out JuegoDePrueba); int ep = Array.IndexOf(a, "--espera"); if (ep > 0 && ep + 1 < a.Length) int.TryParse(a[ep + 1], out EsperaDePrueba); AdelanteDePrueba = Array.IndexOf(a, "--adelante") > 0; int vp = Array.IndexOf(a, "--version"); if (vp > 0 && vp + 1 < a.Length) VersionDePrueba = a[vp + 1]; }
+        if (prueba) { datos = a[1]; if (Array.IndexOf(a, "--visible") < 0) Corrida = 6000; int jp = Array.IndexOf(a, "--juego"); if (jp > 0 && jp + 1 < a.Length) int.TryParse(a[jp + 1], out JuegoDePrueba); int ep = Array.IndexOf(a, "--espera"); if (ep > 0 && ep + 1 < a.Length) int.TryParse(a[ep + 1], out EsperaDePrueba); AdelanteDePrueba = Array.IndexOf(a, "--adelante") > 0; if (Array.IndexOf(a, "--w10") > 0) Compilado = 19045; int vp = Array.IndexOf(a, "--version"); if (vp > 0 && vp + 1 < a.Length) VersionDePrueba = a[vp + 1]; }
         bool nuevo;
         using (new Mutex(true, prueba ? "SolapitaPrueba" : "SolapitaUnica", out nuevo)) {
             if (!nuevo) return;
@@ -264,7 +264,7 @@ partial class Solapita : Form {
 
     // hora de Windows y red
     readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "solapa", false }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "reuniones", true }, { "capturas", true }, { "anuncios", true } };
-    void AvisarGeneral() { Mandar(new { op = "gen", hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], capturas = general["capturas"], anuncios = general["anuncios"], arranque = Arranca(), claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
+    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], capturas = general["capturas"], anuncios = general["anuncios"], arranque = Arranca(), claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
     // el apagado se anota donde lo anota Windows: así una actualización no lo vuelve a prender
     const string Aprobados = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; string Clave { get { return callada ? "SolapitaPrueba" : "Solapita"; } }
     bool Arranca() {
@@ -277,7 +277,7 @@ partial class Solapita : Form {
         using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Aprobados)) k.SetValue(Clave, v, RegistryValueKind.Binary);
     }
     bool cerrando;
-    void HoraWindows() { if (!callada) PonerHora(cerrando || escondida || !general["hora"]); }
+    void HoraWindows() { if (!callada && Programa.Once) PonerHora(cerrando || escondida || !general["hora"]); }
     public static void PonerHora(bool ver) {
         using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced")) {
             if ((ver ? 1 : 0).Equals(k.GetValue("ShowSystrayDateTimeValueName", 1))) return;

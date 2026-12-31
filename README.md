@@ -4,6 +4,10 @@ Una barra lateral para Windows con agenda, notas, música y un chat con tu IA qu
 
 *A Windows sidebar with calendar, notes, music and a chat with your AI about the game you have open. The interface is in Spanish.*
 
+### [Descargar para Windows](https://github.com/MR-Axel/solapita/releases/latest/download/InstalarSolapita.exe)
+
+Abrís el archivo y listo. Windows 10 u 11, sin permisos de administrador.
+
 ![Solapita en modo oscuro, la configuración y el modo claro](docs/solapita.webp)
 
 ## Qué tiene
@@ -25,9 +29,11 @@ Una barra lateral para Windows con agenda, notas, música y un chat con tu IA qu
 
 ## Instalar
 
-Necesitás Windows 11 (64 bits). WebView2 ya viene con el sistema.
+Necesitás Windows 10 (versión 2004 o más nueva) o Windows 11, de 64 bits. Usa WebView2, que casi siempre ya está; si falta, el instalador lo baja de Microsoft.
 
-1. Bajá `InstalarSolapita.exe` de [Releases](../../releases).
+La uso en Windows 11. En Windows 10 todavía no la probé en una PC real: si algo falla, abrí un issue.
+
+1. Bajá [`InstalarSolapita.exe`](https://github.com/MR-Axel/solapita/releases/latest/download/InstalarSolapita.exe).
 2. Abrilo. El instalador no está firmado, así que Windows puede mostrar una advertencia: "Más información" y "Ejecutar de todas formas".
 
 Se instala solo para tu usuario, sin permisos de administrador, y arranca con Windows. Eso se apaga en Configuración, General. Se desinstala desde Configuración, Aplicaciones.
@@ -67,7 +73,7 @@ Se prende en Configuración, General. Usa [Claude Code](https://code.claude.com)
 - **GitHub:** una vez por día se fija si hay una versión nueva. No se actualiza sola.
 - **Tu IA:** cuando apretás Enter recibe la pregunta, la captura, la ficha del juego y lo que hay en las ventanas fijadas abiertas. Las de correo y mensajes conocidos arrancan apagadas.
 - **Las páginas fijadas** guardan sus sesiones en una carpeta aparte. "Cerrar sesiones" borra todo.
-- "Ocultar la hora de Windows" viene prendido: cambia ese ajuste mientras la barra está en el escritorio y lo repone al cerrarla.
+- En Windows 11, "Ocultar la hora de Windows" viene prendido: cambia ese ajuste mientras la barra está en el escritorio y lo repone al cerrarla.
 
 ## Compilar
 

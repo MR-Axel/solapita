@@ -57,7 +57,7 @@ partial class Solapita {
     }
     // el botón de widgets de Windows 11: el sistema no deja cambiarlo desde un programa, así que solo se mira y se abre su pantalla
     void BotonClima() {
-        proximoBoton = DateTime.UtcNow.AddSeconds(3); int v = 1;
+        if (!Programa.Once) { proximoBoton = DateTime.MaxValue; return; } proximoBoton = DateTime.UtcNow.AddSeconds(3); int v = 1;
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced")) if (k != null) v = 0.Equals(k.GetValue("TaskbarDa", 1)) ? 0 : 1;
         if (v != botonClima) { botonClima = v; Mandar(new { op = "widgets", oculto = v == 0 }); }
     }

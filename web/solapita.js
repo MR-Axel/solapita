@@ -179,7 +179,7 @@ function avance(){const p=$('mp');p.hidden=!(MU.dura>0);if(p.hidden||$('mu').hid
 setInterval(()=>{if(MU.suena)avance()},1000);
 [['m1','ant'],['m2','pausa'],['m3','sig']].forEach(([i,k])=>$(i).onclick=()=>manda({op:'musica',m:k}));
 const rango=(i,k)=>{const r=$('t'+i),n=()=>$('n'+i).textContent=r.value+' %';r.oninput=()=>{n();manda({op:'jclara',k:k,v:+r.value})};r.onchange=()=>manda({op:'jclara',k:k,v:+r.value,fin:true});return v=>{r.value=v;n()}},r1=rango(1,'barra'),r2=rango(2,'panel');
-function general(m){$('arw').checked=m.arranque;r1(m.claraBarra);r2(m.claraPanel);MO=m.musica;musica();$('gj').hidden=!m.juego;const ia=(m.ias||[]).map(x=>NI[x]);$('gi').textContent=ia.length?'Con '+ia.join(' o ')+'. Gasta de tu plan.':'No encontré Claude Code ni Antigravity. Podés usar Perplexity en el navegador.';$('red').style.visibility=m.red?'':'hidden';
+function general(m){$('arw').checked=m.arranque;for(const c of [$('kw'),document.querySelector('[data-k=hora]')])c.closest('label').style.display=m.once?'':'none';r1(m.claraBarra);r2(m.claraPanel);MO=m.musica;musica();$('gj').hidden=!m.juego;const ia=(m.ias||[]).map(x=>NI[x]);$('gi').textContent=ia.length?'Con '+ia.join(' o ')+'. Gasta de tu plan.':'No encontré Claude Code ni Antigravity. Podés usar Perplexity en el navegador.';$('red').style.visibility=m.red?'':'hidden';
  document.querySelectorAll('#p3 .pal[data-k]').forEach(c=>c.checked=!!m[c.dataset.k]);VC=m.clima;VR=m.reuniones;if(!m.capturas)$('cp').hidden=true;$('ram').hidden=!m.ram;$('kc').hidden=!VC;clima()}
 document.querySelectorAll('#p3 .pal[data-k]').forEach(c=>c.onchange=()=>manda({op:'gen',k:c.dataset.k}));
 // modo juego
