@@ -58,6 +58,7 @@ partial class Solapita {
     // la app no baja ni ejecuta nada: abre la descarga en el navegador
     void Actualizar() { Abrir("https://github.com/MR-Axel/solapita/releases/latest"); }
     async void BuscarVersion() {
+        if (Tienda.Es) { proximaVersion = DateTime.MaxValue; return; }
         proximaVersion = DateTime.UtcNow.AddHours(1);
         try {
             using (HttpRequestMessage q = new HttpRequestMessage(HttpMethod.Get, Programa.VersionDePrueba != "" ? Programa.VersionDePrueba : "https://api.github.com/repos/MR-Axel/solapita/releases/latest")) {

@@ -226,6 +226,7 @@ partial class Solapita {
     // instala la herramienta oficial con el gestor de Windows, a la vista, y después abre su inicio de sesión
     async void InstalarIA(string id) {
         string web = id == "claude" ? "https://code.claude.com/docs/en/setup" : "https://developers.openai.com/codex/cli";
+        if (Tienda.Es) { Abrir(web); Mandar(new { op = "javiso", texto = "Instalala desde su página, entrá con tu cuenta y después elegila arriba." }); encontradas = null; return; }
         try {
             using (Process p = Process.Start(new ProcessStartInfo("winget.exe", "install --id " + (id == "claude" ? "Anthropic.ClaudeCode" : "OpenAI.Codex") + " -e") { UseShellExecute = true })) { Mandar(new { op = "javiso", texto = "Instalando. Seguí los pasos en la ventana que se abrió." }); while (!p.HasExited) await Task.Delay(700); }
             encontradas = null; string exe; if (!IAs().TryGetValue(id, out exe)) { Abrir(web); return; }

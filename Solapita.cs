@@ -27,7 +27,7 @@ using Microsoft.Win32;
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public const string Quitar = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Solapita";
-    public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static bool AdelanteDePrueba; public static string IAsDePrueba; public static Point? MouseDePrueba; public static IntPtr? FrenteDePrueba; public static int Compilado = Environment.OSVersion.Version.Build; public static bool Once { get { return Compilado >= 22000; } } public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
+    public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static bool AdelanteDePrueba; public static string IAsDePrueba; public static Point? MouseDePrueba; public static IntPtr? FrenteDePrueba; public static int Compilado = Environment.OSVersion.Version.Build; public static bool Once { get { return Compilado >= 22000 && !Tienda.Es; } } public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
     [STAThread]
     static void Main(string[] a) { if (Previo.Listo()) Empezar(a); }
     // aparte, para que el mensaje de Previo salga aunque falten las DLL
@@ -37,6 +37,7 @@ static class Programa {
         Application.EnableVisualStyles();
         if (a.Length > 0 && a[0] == "--desinstalar") { Desinstalar(); return; }
         string datos = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Solapita");
+        if (Tienda.Es) datos = Tienda.Datos(datos);
         bool prueba = a.Length > 1 && a[0] == "--datos";
         if (prueba) { datos = a[1]; if (Array.IndexOf(a, "--visible") < 0) Corrida = 6000; int jp = Array.IndexOf(a, "--juego"); if (jp > 0 && jp + 1 < a.Length) int.TryParse(a[jp + 1], out JuegoDePrueba); int ep = Array.IndexOf(a, "--espera"); if (ep > 0 && ep + 1 < a.Length) int.TryParse(a[ep + 1], out EsperaDePrueba); AdelanteDePrueba = Array.IndexOf(a, "--adelante") > 0; if (Array.IndexOf(a, "--w10") > 0) Compilado = 19045; int ip = Array.IndexOf(a, "--ias"); if (ip > 0 && ip + 1 < a.Length) IAsDePrueba = a[ip + 1]; int vp = Array.IndexOf(a, "--version"); if (vp > 0 && vp + 1 < a.Length) VersionDePrueba = a[vp + 1]; }
         bool nuevo;
@@ -153,7 +154,7 @@ partial class Solapita : Form {
         ToolStripMenuItem w = new ToolStripMenuItem("Iniciar con Windows") { CheckOnClick = true };
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Programa.Correr)) w.Checked = k != null && k.GetValue("Solapita") != null;
         w.CheckedChanged += delegate { using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Programa.Correr)) if (w.Checked) k.SetValue("Solapita", "\"" + Application.ExecutablePath + "\""); else k.DeleteValue("Solapita", false); };
-        m.Items.Add(v); m.Items.Add(w); m.Items.Add("Salir", null, delegate { Close(); });
+        m.Items.Add(v); if (!Tienda.Es) m.Items.Add(w); m.Items.Add("Salir", null, delegate { Close(); });
         bandeja.ContextMenuStrip = m;
         bandeja.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Traer(true); };
         reloj.Tick += delegate { Pulso(); };
@@ -219,7 +220,7 @@ partial class Solapita : Form {
         if ((general["juego"] || T(m, "op") == "jclara") && MensajeJuego(m)) return;
         switch (T(m, "op")) {
             case "listo":
-                lista = true; sonaba = ""; string n = Path.Combine(datos, "notas.json");
+                lista = true; sonaba = ""; if (Tienda.Es) LeerTienda(); string n = Path.Combine(datos, "notas.json");
                 Mandar(new { op = "notas", texto = File.Exists(n) ? File.ReadAllText(n) : "[]" });
                 string r = Path.Combine(datos, "reloj.json"); Mandar(new { op = "reloj", texto = File.Exists(r) ? File.ReadAllText(r) : "{}" });
                 AvisarGeneral(); AvisarMods(); AvisarFijas(); AvisarVersion(""); LeerCiudad(); proximoClima = DateTime.MinValue; botonClima = -1; LeerAccesos(); string z = Path.Combine(datos, "buscador.json"); if (File.Exists(z)) Mandar(new { op = "pref", texto = File.ReadAllText(z) }); AvisarCals(); AvisarAjustes(); proxima = DateTime.Now; break;
@@ -278,10 +279,16 @@ partial class Solapita : Form {
     // el apagado se anota donde lo anota Windows: así una actualización no lo vuelve a prender
     const string Aprobados = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; string Clave { get { return callada ? "SolapitaPrueba" : "Solapita"; } }
     bool Arranca() {
+        if (Tienda.Es) return Tienda.Prendido;
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Programa.Correr)) if (k == null || k.GetValue(Clave) == null) return false;
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Aprobados)) { byte[] v = k == null ? null : k.GetValue(Clave) as byte[]; return v == null || v.Length == 0 || (v[0] & 1) == 0; }
     }
+    async void LeerTienda() { try { await Tienda.Leer(); AvisarGeneral(); } catch (Exception x) { Registrar(x); } }
+    async void ArrancarTienda(bool si) {
+        try { if (!await Tienda.Arrancar(si)) Abrir("ms-settings:startupapps"); } catch (Exception x) { Registrar(x); } AvisarGeneral();
+    }
     void Arrancar(bool si) {
+        if (Tienda.Es) { ArrancarTienda(si); return; }
         using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Programa.Correr)) k.SetValue(Clave, "\"" + Application.ExecutablePath + "\"");
         byte[] v = new byte[12]; v[0] = (byte)(si ? 2 : 3); if (!si) BitConverter.GetBytes(DateTime.UtcNow.ToFileTimeUtc()).CopyTo(v, 4);
         using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Aprobados)) k.SetValue(Clave, v, RegistryValueKind.Binary);
