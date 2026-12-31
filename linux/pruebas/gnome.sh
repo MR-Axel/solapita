@@ -17,7 +17,25 @@ export WAYLAND_DISPLAY=wayland-prueba
 export DISPLAY=$(sed -n 's/.*public X11 display \(:[0-9]*\).*/\1/p' salida/gnome.txt salida/mutter.txt 2>/dev/null | tail -1)
 for f in "$XDG_RUNTIME_DIR"/.mutter-Xwaylandauth.*; do [ -f "$f" ] && export XAUTHORITY=$f; done
 echo "sesión: $1 $WAYLAND_DISPLAY X=$DISPLAY"
+# GNOME arranca mostrando las actividades, que tapan todo
+[ "$1" = gnome-shell ] && gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Eval 'Main.overview.hide()'
+sleep 2
 timeout 90 python3 -u pruebas/recorrido.py
 R=$?
+if [ "$1" = gnome-shell ]; then
+  # y ahora como la abre cualquiera: sin datos de prueba, con atajos y arranque automático
+  export HOME=$(mktemp -d); unset XDG_DATA_HOME XDG_CONFIG_HOME
+  foto() { gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot --method org.gnome.Shell.Screenshot.Screenshot false false "$PWD/salida/$1.png" >/dev/null; }
+  mal() { echo "MAL   $1"; R=1; }
+  solapita > salida/normal.txt 2>&1 & 
+  sleep 9; foto 7-normal
+  gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings | tee salida/atajos.txt | grep -qi solapita && echo "bien  dejó los atajos" || mal "atajos"
+  ls "$HOME/.config/autostart/" 2>/dev/null | grep -qi solapita && echo "bien  arranca al iniciar sesión" || mal "arranque"
+  timeout 8 solapita --frente && sleep 2 && foto 8-al-frente && echo "bien  --frente responde" || mal "--frente"
+  timeout 8 solapita --salir; sleep 2
+  pgrep -f solapita/principal.py >/dev/null && mal "--salir" || echo "bien  --salir la cierra"
+  timeout 8 solapita --limpiar; gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings | grep -qi solapita && mal "--limpiar" || echo "bien  --limpiar saca los atajos"
+  cat "$HOME/.local/share/solapita/errores.txt" 2>/dev/null | tee salida/normal-errores.txt | grep -q Traceback && mal "errores en uso normal"
+fi
 kill $S 2>/dev/null
 exit $R
