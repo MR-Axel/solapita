@@ -4,6 +4,7 @@ gi se importa en _cargar(): las reglas de arriba se pueden probar sin GTK.
 """
 import base64
 import json
+import os
 import re
 import shutil
 import time
@@ -1046,7 +1047,7 @@ def iniciar(n):
         ofrece['pendiente'] = True
         GLib.timeout_add(250, lambda: (n._proteger(copiaron, portapapeles), False)[1])
 
-    if not n.prueba:
+    if not n.prueba or os.environ.get('SOLAPITA_PRUEBA_COPIADO'):
         p = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
         p.connect('owner-change', cambio)
 

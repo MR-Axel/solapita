@@ -24,6 +24,7 @@ for t in ("El de la **izquierda**.\\n\\n", "- Suma vida a los esbirros.\\n", "- 
 print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": "El de la **izquierda**.\\n\\n- Suma vida a los esbirros.\\n- El otro da daño propio."}), flush=True)
 ''' % str(D / 'pedido.json'))
 (BIN / 'claude').chmod(0o755)
+os.environ['SOLAPITA_PRUEBA_COPIADO'] = '1'
 os.environ['PATH'] = '%s:%s' % (BIN, os.environ['PATH'])
 datos = D / 'datos'
 datos.mkdir()
@@ -117,7 +118,7 @@ def main():
             ve(bool(j) and j[-1].get('hay'), 'detecta el juego: %s' % ({k: j[-1].get(k) for k in ('nombre', 'hay', 'ia')} if j else 'nada'))
             ve(v.panel, 'abre el panel')
             foto('4-panel')
-            n.recibir({'op': 'jpregunta', 'texto': '¿Cuál de los dos anillos me conviene?', 'foto': 'False', 'con': ''})
+            js("document.querySelector('#ji').value='¿Cuál de los dos anillos me conviene?';pregunta()")
 
         def contesta():
             f = ops('jfin')
