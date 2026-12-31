@@ -42,7 +42,7 @@ partial class Solapita {
             string f = Path.Combine(CarpetaJuegos, k + ".json"); try { if (File.Exists(f)) { Ficha g = js.Deserialize<Ficha>(File.ReadAllText(f)); j.ficha = g.ficha ?? ""; } } catch (Exception x) { Registrar(x); }
             partidas[k] = j;
         }
-        bool primera = j.pid == 0; j.ventana = h; j.pid = (int)pid; if (primera) { LeerSesion(j); PonerMesa(j.clave); } return j;
+        bool primera = j.pid == 0; j.ventana = h; j.pid = (int)pid; if (primera) { LeerSesion(j); AdoptarFijas(j); PonerMesa(j.clave); } return j;
     }
     // la charla sobrevive a un reinicio de Solapita mientras el juego siga abierto; sin capturas
     class Sesion { public int pid; public long inicio; public List<string[]> turnos = new List<string[]>(); }

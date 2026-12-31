@@ -31,8 +31,10 @@ partial class Solapita {
     void LevantarMesa(string clave) {
         GuardarMesa(clave); pendientes.Remove(clave); cerrandoMesa = true; try { foreach (IFija x in new List<IFija>(Fijas.Todas)) if (x.Juego == clave) x.Cerrar(); } finally { cerrandoMesa = false; mesaSucia = DateTime.MaxValue; }
     }
+    // lo fijado con el juego ya abierto, pero antes de detectarlo, también es de ese juego
+    void AdoptarFijas(Partida j) { long i = Inicio(j.pid); if (!general["juego"] || i == 0) return; foreach (IFija x in Fijas.Todas) if (x.Juego == "" && x.Nacio.Ticks > i) x.Asociar(j.clave); }
     async void PonerMesa(string clave) {
-        string d = Mesa(clave), f = Path.Combine(d, "mesa.json"); if (!File.Exists(f)) return; foreach (IFija x in Fijas.Todas) if (x.Juego == clave) return;
+        string d = Mesa(clave), f = Path.Combine(d, "mesa.json"); if (!File.Exists(f)) return;
         List<Puesto> l; try { l = js.Deserialize<List<Puesto>>(File.ReadAllText(f, Encoding.UTF8)); } catch (Exception x) { Registrar(x); return; } if (l == null) return;
         // primero carga el juego; después vuelven de a una. Si Solapita se reinicia con el juego ya abierto, no espera
         pendientes[clave] = l; Partida j; int pid = partidas.TryGetValue(clave, out j) ? j.pid : 0; long inicio = Inicio(pid); double falta = Programa.EsperaDePrueba >= 0 ? Programa.EsperaDePrueba : Espera;

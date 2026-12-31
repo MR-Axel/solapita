@@ -229,7 +229,7 @@ partial class Solapita : Form {
             case "cierrasesiones": CerrarSesiones(); break;
             case "fijaabre": ConFija(T(m, "id"), false); break;
             case "fijacierra": ConFija(T(m, "id"), true); break;
-            case "fijaimg": Fijar(); break;
+            case "fijaimg": Fijar(); break; case "pegadir": if (callada) Direccion(T(m, "t")); break; // solo en pruebas, sin tocar el portapapeles
             case "sincaptura": ultima = null; direccion = ""; break;
             case "avisa": Avisar(m); break;
             case "verversion": Abrir("https://github.com/MR-Axel/solapita/releases/latest"); break;
