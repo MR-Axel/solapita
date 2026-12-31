@@ -20,11 +20,17 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y ./linux/salida/solapita_*_all.deb
-          sudo apt-get install -y xvfb openbox imagemagick x11-utils xdotool dbus-x11
+          sudo apt-get install -y xvfb openbox picom imagemagick x11-utils xdotool dbus-x11
       - name: Pruebas
         run: cd linux && dbus-run-session -- xvfb-run -a python3 -m unittest discover -s pruebas -v
       - name: Abrirla y capturarla
         run: dbus-run-session -- xvfb-run -a -s "-screen 0 1600x900x24" bash linux/pruebas/pantalla.sh
+      - name: Usarla
+        if: always()
+        run: |
+          mkdir -p linux/salida
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1600x900x24" bash -c 'openbox & picom --backend xrender 2>/dev/null & sleep 1; timeout 90 python3 linux/pruebas/recorrido.py' 2>&1 | tee linux/salida/recorrido.txt
+          exit ${PIPESTATUS[0]}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
