@@ -11,8 +11,8 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 partial class Solapita {
-    class Partida { public string clave = "general", nombre = "Sin juego abierto", ficha = ""; public IntPtr ventana; public int pid; public List<string[]> turnos = new List<string[]>(); public byte[] captura; public string mini = ""; }
-    class Ficha { public string nombre = ""; public string ficha = ""; }
+    class Partida { public string clave = "general", nombre = "Sin juego abierto", ficha = ""; public IntPtr ventana; public int pid, avisos; public List<string[]> turnos = new List<string[]>(); public byte[] captura; public string mini = ""; }
+    class Ficha { public string nombre = ""; public string ficha = ""; public int avisos; }
     readonly Dictionary<string, Partida> partidas = new Dictionary<string, Partida>(); Partida actual = new Partida();
     bool chat, atajoJ; Process ia; DateTime proximoJuego; string motorIA = "";
     static readonly HashSet<string> NoJuegos = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "chrome", "msedge", "brave", "firefox", "opera", "explorer", "vlc", "mpc-hc64", "powerpnt", "spotify", "netflix", "teams", "ms-teams", "zoom", "obs64", "code", "wallpaper32", "wallpaper64", "applicationframehost", "lockapp", "mstsc", "photos", "solapita" };
@@ -39,10 +39,10 @@ partial class Solapita {
         string k = Regex.Replace(exe.ToLowerInvariant(), "[^a-z0-9_-]", ""); if (k == "") k = "juego";
         Partida j; if (!partidas.TryGetValue(k, out j)) {
             StringBuilder b = new StringBuilder(120); GetWindowText(h, b, 120); j = new Partida { clave = k, nombre = b.Length > 0 ? b.ToString().Trim() : exe };
-            string f = Path.Combine(CarpetaJuegos, k + ".json"); try { if (File.Exists(f)) { Ficha g = js.Deserialize<Ficha>(File.ReadAllText(f)); j.ficha = g.ficha ?? ""; } } catch (Exception x) { Registrar(x); }
+            string f = Path.Combine(CarpetaJuegos, k + ".json"); try { if (File.Exists(f)) { Ficha g = js.Deserialize<Ficha>(File.ReadAllText(f)); j.ficha = g.ficha ?? ""; j.avisos = g.avisos; } } catch (Exception x) { Registrar(x); }
             partidas[k] = j;
         }
-        bool primera = j.pid == 0; j.ventana = h; j.pid = (int)pid; if (primera) { LeerSesion(j); AdoptarFijas(j); PonerMesa(j.clave); } return j;
+        bool primera = j.pid == 0; j.ventana = h; j.pid = (int)pid; if (primera) { LeerSesion(j); AdoptarFijas(j); PonerMesa(j.clave); Presentar(j); } return j;
     }
     // la charla sobrevive a un reinicio de Solapita mientras el juego siga abierto; sin capturas
     class Sesion { public int pid; public long inicio; public List<string[]> turnos = new List<string[]>(); }
@@ -217,7 +217,7 @@ partial class Solapita {
     }
     static string Abiertas(List<Lectura> l) {
         if (l.Count == 0) return ""; StringBuilder b = new StringBuilder("Abierto al lado del juego:\n"); int n = 0;
-        foreach (Lectura r in l) { b.AppendLine("[" + ++n + "] " + (r.url == "" ? "Imagen fijada" : "Página: " + Corto(r.nombre, 120) + " (" + r.url + ")") + (r.foto != null ? ", va como imagen " + n : "")); if (r.texto != "") b.AppendLine("<<<\n" + Corto(r.texto, 8500) + "\n>>>"); }
+        foreach (Lectura r in l) { b.AppendLine("[" + ++n + "] " + (r.que != "" ? r.que : r.url == "" ? "Imagen fijada" : "Página: " + Corto(r.nombre, 120) + " (" + r.url + ")") + (r.foto != null ? ", va como imagen " + n : "")); if (r.texto != "") b.AppendLine("<<<\n" + Corto(r.texto, 8500) + "\n>>>"); }
         return b.ToString() + "\n";
     }
     async void Preguntar(string pregunta, bool conCaptura, string con, bool hondo = false) {
@@ -278,7 +278,7 @@ partial class Solapita {
         j.ficha = Corto(Regex.Replace(t, @"\s+", " ").Trim(), 700); if (j.pid == 0) return;
         GuardarPartida(j);
     }
-    void GuardarPartida(Partida j) { if (j.pid != 0) try { Escribir(Path.Combine("juegos", j.clave + ".json"), Encoding.UTF8.GetBytes(js.Serialize(new Ficha { nombre = j.nombre, ficha = j.ficha }))); } catch (IOException x) { Registrar(x); } }
+    void GuardarPartida(Partida j) { if (j.pid != 0) try { Escribir(Path.Combine("juegos", j.clave + ".json"), Encoding.UTF8.GetBytes(js.Serialize(new Ficha { nombre = j.nombre, ficha = j.ficha, avisos = j.avisos }))); } catch (IOException x) { Registrar(x); } }
     // Perplexity no tiene un programa al que preguntarle: se abre su página y se le pega la captura y el texto. El envío lo hace la persona.
     async void PorPerplexity(string t, byte[] foto) {
         actual.captura = null; actual.mini = ""; string q = (actual.pid != 0 ? actual.nombre + ": " : "") + (t == "" ? "¿qué es lo importante de esta captura y qué me conviene hacer?" : t);
@@ -310,7 +310,7 @@ partial class Solapita {
             case "jescribir": if (chat && teclado == null) Esperar(); return true;
             case "jclara": { int v = Tope((int)double.Parse(T(m, "v"), System.Globalization.CultureInfo.InvariantCulture)); if (T(m, "k") == "panel") claraPanel = v; else claraBarra = v; Aclarar(v); if (T(m, "fin") == "True") { Aclarar(); Escribir("transparencia.txt", Encoding.UTF8.GetBytes(claraBarra + "," + claraPanel)); } return true; }
             case "jpegar": if (chat) Pegar(Papel.Leer()); return true;
-            case "jprueba": if (callada) { if (T(m, "k") == "marca") Pagina.Todas[0].Marcar(); else if (T(m, "k") == "papel") Papel.Prueba = T(m, "t"); else if (T(m, "k") == "suelta") Soltar(); else Llega(T(m, "k"), T(m, "t")); } return true; // solo en pruebas
+            case "jprueba": if (callada) { if (T(m, "k") == "marca") Pagina.Todas[0].Marcar(); else if (T(m, "k") == "mod") Pagina.AMod(Pagina.Todas[0]); else if (T(m, "k") == "papel") Papel.Prueba = T(m, "t"); else if (T(m, "k") == "suelta") Soltar(); else Llega(T(m, "k"), T(m, "t")); } return true; // solo en pruebas
             case "jmover": Arrastrar(); return true;
             case "jnueva": Cortar(); actual.turnos.Clear(); GuardarSesion(actual); MandarJuego(); return true;
             case "jficha": GuardarFicha(actual, T(m, "texto")); return true;

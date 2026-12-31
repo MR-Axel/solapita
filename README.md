@@ -25,6 +25,7 @@ Abrís el archivo y listo. Windows 10 u 11, sin permisos de administrador.
 - **Imágenes fijadas:** copiás una captura y la dejás siempre encima, del tamaño y la transparencia que quieras. Sirve para tener una guía a la vista mientras jugás. La última captura queda en memoria, no se guarda.
 - **Página fijada:** copiás una dirección y la dejás en una ventanita siempre encima, para usar un árbol de habilidades o seguir un video sin salir del juego. No carga publicidad ni recuadros de otros sitios, y avisa si usa mucha memoria para tu PC. Podés tener varias, y se minimizan a un botón flotante.
 - **Cada juego recuerda lo suyo:** lo que fijaste se cierra con el juego y vuelve cuando lo abrís de nuevo, de a una ventana y después de que cargue.
+- **Mods:** convertís una guía fijada en listas para tildar mientras jugás. Medido con una guía de 100.000 letras: 1,2 MB de RAM, contra unos 360 de la página.
 - **Memoria en uso** de la PC.
 - **Estado de la red:** aprende cómo anda tu conexión y avisa cuando se aparta de eso.
 - **Modo juego:** captura y chat con tu IA, sin sacarle el foco al juego.
@@ -65,6 +66,28 @@ Se prende en Configuración, General. Usa [Claude Code](https://code.claude.com)
 - Cada juego tiene su ficha, de hasta 700 caracteres. La charla se borra al cerrar el juego.
 - Si la captura sale negra, poné el juego en ventana sin bordes.
 - Mientras escribís en el panel, Solapita recibe las teclas con un gancho de teclado de Windows, para que no lleguen al juego. Funciona solo con el cuadro activo y el juego adelante, y no guarda nada. No lee ni modifica el juego, pero no puedo asegurar cómo lo toma cada sistema antitrampas.
+
+## Mods
+
+Fijá una guía y tocá **Mod** arriba de la página. Tu Claude la lee una vez, arma las listas y abajo quedan el autor y el sitio. Después no gasta nada, y ya podés cerrar la página. Lo que tildás se guarda, y la IA del chat también lo lee.
+
+Un mod es un archivo `.json` con datos, sin programas adentro. Se carga desde Configuración, General, Mods:
+
+```json
+{
+  "version": 1,
+  "juego": "Nombre del juego",
+  "nombre": "Mi build",
+  "autor": "Quien escribió la guía",
+  "fuente": "https://ejemplo.com/guia",
+  "secciones": [
+    { "titulo": "Equipo", "tildes": true, "items": [{ "t": "Casco con vida", "d": "Después, resistencias" }] },
+    { "titulo": "Cómo se juega", "tildes": false, "items": [{ "t": "Quedate atrás de los esbirros" }] }
+  ]
+}
+```
+
+Los que armás desde una guía ajena son para tu uso. Para compartir uno, escribilo vos o pedile permiso a quien la hizo.
 
 ## Qué guarda y con quién habla
 

@@ -45,6 +45,7 @@ partial class Solapita {
             try {
                 PrepararFijas(); Fijas.Juego = clave;
                 if (p.tipo == "imagen") { string r = Path.Combine(d, Path.GetFileName(p.archivo)); if (File.Exists(r)) { Bitmap b; using (MemoryStream m = new MemoryStream(File.ReadAllBytes(r))) using (Image i = Image.FromStream(m)) b = new Bitmap(i); new Fijada(b, p).Mostrar(p); } }
+                else if (p.tipo == "mod") { PrepararMods(); if (File.Exists(Path.Combine(CarpetaMods, Path.GetFileName(p.archivo)))) new VentanaMod(p.archivo).Mostrar(p); }
                 else if (Pagina.Sirve(p.url) && !Pagina.Todas.Exists(q => q.Destino == p.url)) { PrepararPaginas(); Pagina q = new Pagina(p.url, Path.Combine(datos, "pagina"), p); q.Mostrar(p); if (PantallaCompleta()) q.ConJuego(true); carga = !p.min; }
             } catch (Exception x) { Registrar(x); }
             l.RemoveAt(0); if (l.Count > 0) await Task.Delay(carga ? Entre * 1000 : 200);
@@ -52,7 +53,7 @@ partial class Solapita {
         pendientes.Remove(clave); AvisarFijas();
     }
     void PrepararPaginas() {
-        if (Pagina.AlChat == null) { Pagina.AlChat = Pegar; Pagina.Copiado = delegate { copiaPropia = DateTime.UtcNow.AddSeconds(2); }; }
+        if (Pagina.AlChat == null) { Pagina.AMod = HacerMod; Pagina.AlChat = Pegar; Pagina.Copiado = delegate { copiaPropia = DateTime.UtcNow.AddSeconds(2); }; }
         if (Pagina.Guardar == null) { string f = Path.Combine(datos, "pagina.txt"); try { if (File.Exists(f)) Pagina.Recuerdo = File.ReadAllText(f); } catch (IOException x) { Registrar(x); } Pagina.Error = Registrar; Pagina.Guardar = t => { Pagina.Recuerdo = t; try { Escribir("pagina.txt", Encoding.UTF8.GetBytes(t)); } catch (IOException x) { Registrar(x); } }; }
         if (Pagina.Descargan == null) { Pagina.Descargan = new HashSet<string>(StringComparer.OrdinalIgnoreCase); string f = Path.Combine(datos, "descargas.txt"); try { if (File.Exists(f)) foreach (string s in File.ReadAllLines(f)) if (s != "") Pagina.Descargan.Add(s); } catch (IOException x) { Registrar(x); } Pagina.GuardarDescargan = delegate { try { Escribir("descargas.txt", Encoding.UTF8.GetBytes(string.Join("\n", Pagina.Descargan))); } catch (IOException x) { Registrar(x); } }; }
         Pagina.SinAnuncios = general["anuncios"];

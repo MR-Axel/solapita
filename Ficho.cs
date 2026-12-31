@@ -9,7 +9,7 @@ using System.Windows.Forms;
 // lo que está fijado, para listarlo en la barra
 interface IFija { int Id { get; } string Nombre { get; } string Tipo { get; } bool Minimizada { get; } bool Reservada { get; } Task<Lectura> Leer(); Image Mini { get; } string Juego { get; } DateTime Nacio { get; } void Asociar(string j); Puesto Estado(); void Abrir(); void Centrar(); void Cerrar(); }
 // lo que la IA puede mirar de una ventana fijada: texto, imagen o las dos
-class Lectura { public string nombre = "", url = "", texto = ""; public byte[] foto; }
+class Lectura { public string nombre = "", url = "", texto = "", que = ""; public byte[] foto; }
 static class Fijas {
     public const double Piso = .6, Normal = .92;
     public static double Nivel(int v) { return Math.Max(Piso * 100, Math.Min(100, v)) / 100.0; }
