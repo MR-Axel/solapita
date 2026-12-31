@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 // lo que está fijado, para listarlo en la barra
-interface IFija { int Id { get; } string Nombre { get; } string Tipo { get; } bool Minimizada { get; } bool Reservada { get; } Task<Lectura> Leer(); Image Mini { get; } string Juego { get; } DateTime Nacio { get; } void Asociar(string j); Puesto Estado(); void Abrir(); void Centrar(); void Cerrar(); void Esconder(); }
+interface IFija { int Id { get; } string Nombre { get; } string Tipo { get; } bool Minimizada { get; } bool Reservada { get; } Task<Lectura> Leer(); Image Mini { get; } string Juego { get; } DateTime Nacio { get; } void Asociar(string j); Puesto Estado(); void Abrir(); void Centrar(); void Cerrar(); void Esconder(); Form Cara { get; } void Llevar(Func<Rectangle, Point> f); }
 // lo que la IA puede mirar de una ventana fijada: texto, imagen o las dos
 class Lectura { public string nombre = "", url = "", texto = "", que = ""; public byte[] foto; }
 static class Fijas {
@@ -25,9 +25,20 @@ static class Fijas {
     public static readonly System.Collections.Generic.List<IFija> Todas = new System.Collections.Generic.List<IFija>(); static int ultimo; public static Action Cambio, Movio; public static string Juego = "";
     // cada ventana fijada tiene un número del 1 al 9, el más bajo libre, y lo conserva hasta que se cierra
     static readonly System.Collections.Generic.Dictionary<int, int> numeros = new System.Collections.Generic.Dictionary<int, int>(); public static Action Numerado; public static string Combo = "Ctrl+Alt+"; public static readonly System.Collections.Generic.HashSet<int> Andan = new System.Collections.Generic.HashSet<int>();
+    // lo de un juego se oculta cuando el juego no está a la vista; lo que la persona pide o fija en ese momento queda suelto hasta que el juego vuelva
+    public static readonly System.Collections.Generic.HashSet<int> Ocultas = new System.Collections.Generic.HashSet<int>(), Sueltas = new System.Collections.Generic.HashSet<int>(); public static bool DeMesa;
+    public static bool Soltar(IFija f) { if (!Ocultas.Remove(f.Id)) return false; Sueltas.Add(f.Id); f.Cara.Show(); return true; }
+    // adónde va algo que estaba dentro de la ventana del juego: mover es lo mismo que se movió, y con otro tamaño queda en la misma proporción
+    public static Func<Rectangle, Point> Paso(Rectangle a, Rectangle b) {
+        return delegate(Rectangle r) {
+            if (!a.Contains(r.X + r.Width / 2, r.Y + r.Height / 2)) return r.Location; if (a.Size == b.Size) return new Point(r.X + b.X - a.X, r.Y + b.Y - a.Y);
+            return new Point(Eje(r.X - a.X, a.Width - r.Width, b.Width - r.Width) + b.X, Eje(r.Y - a.Y, a.Height - r.Height, b.Height - r.Height) + b.Y);
+        };
+    }
+    static int Eje(int d, int antes, int ahora) { return antes <= 0 || ahora <= 0 ? 0 : (int)Math.Round((double)d / antes * ahora); }
     public static void Numerar() {
-        foreach (int k in new System.Collections.Generic.List<int>(numeros.Keys)) if (!Todas.Exists(f => f.Id == k)) numeros.Remove(k);
-        foreach (IFija f in Todas) if (!numeros.ContainsKey(f.Id)) { int n = 1; while (numeros.ContainsValue(n)) n++; numeros[f.Id] = n; } if (Numerado != null) Numerado();
+        foreach (int k in new System.Collections.Generic.List<int>(numeros.Keys)) if (!Todas.Exists(f => f.Id == k)) { numeros.Remove(k); Ocultas.Remove(k); Sueltas.Remove(k); }
+        foreach (IFija f in Todas) if (!numeros.ContainsKey(f.Id)) { int n = 1; while (numeros.ContainsValue(n)) n++; numeros[f.Id] = n; if (!DeMesa) Sueltas.Add(f.Id); } if (Numerado != null) Numerado();
     }
     public static IFija Con(int n) { return Todas.Find(f => numeros.ContainsKey(f.Id) && numeros[f.Id] == n); }
     // 0 si no tiene atajo: apagado en Configuración, más de nueve ventanas, o lo usa otro programa

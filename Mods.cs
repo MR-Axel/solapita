@@ -56,6 +56,8 @@ class VentanaMod : Form, IFija {
     static string Clave(ModSeccion s, ModItem i) { return s.titulo + " | " + i.t; }
     int MinAncho { get { return (int)(230 * e); } } int MinAlto { get { return (int)(160 * e); } } int Cab { get { return (int)(38 * e); } }
     public void Abrir() { if (ficho != null) Volver(); Fijas.ALaVista(this); Encima(); } public void Cerrar() { Close(); } public void Centrar() { Fijas.AlCentro(this); }
+    public Form Cara { get { return ficho != null ? (Form)ficho : this; } }
+    public void Llevar(Func<Rectangle, Point> f) { Location = f(Bounds); int n = (int)(46 * e); if (ficho != null) ficho.Location = f(ficho.Bounds); else if (sitio != null) sitio = f(new Rectangle(sitio.Value, new Size(n, n))); Fijas.Tocar(); }
     Point? sitio; public void Esconder() { Achicar(Fijas.EnLaEsquina(this, e)); }
     void Achicar(Point donde) { if (ficho != null) return; donde = Fijas.Sitio(sitio, donde, e); modo = 0; Capture = false; ficho = new Ficho(id, mod.nombre, donde, delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); }); ficho.Poner(new Bitmap(mini)); ficho.Show(); Hide(); Fijas.Avisar(); }
     void Volver() { if (ficho == null) return; sitio = ficho.Location; ficho.Close(); ficho.Dispose(); ficho = null; dentro = false; Show(); Encima(); Fijas.Avisar(); }

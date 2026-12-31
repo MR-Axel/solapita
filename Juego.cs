@@ -12,7 +12,7 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 partial class Solapita {
-    class Partida { public string clave = "general", nombre = Idi.T("Sin juego abierto"), ficha = ""; public IntPtr ventana; public int pid, avisos; public List<string[]> turnos = new List<string[]>(); public byte[] captura; public string mini = ""; }
+    class Partida { public string clave = "general", nombre = Idi.T("Sin juego abierto"), ficha = ""; public IntPtr ventana; public int pid, avisos; public List<string[]> turnos = new List<string[]>(); public byte[] captura; public string mini = ""; public Rectangle marco; public int tapada; }
     class Ficha { public string nombre = ""; public string ficha = ""; public int avisos; }
     readonly Dictionary<string, Partida> partidas = new Dictionary<string, Partida>(); Partida actual = new Partida();
     bool chat, atajoJ; Process ia; DateTime proximoJuego; string motorIA = "";
@@ -37,7 +37,7 @@ partial class Solapita {
         }
         foreach (Ficho f in Ficho.Vivos.ToArray()) f.Refrescar(); if (cambio) foreach (IFija f in Fijas.Todas) ((Form)f).Invalidate(true);
     }
-    void AlternarFija(int n) { IFija f = Fijas.Con(n); if (f == null) return; if (f.Minimizada) f.Abrir(); else f.Esconder(); }
+    void AlternarFija(int n) { IFija f = Fijas.Con(n); if (f == null) return; if (Fijas.Soltar(f) && !f.Minimizada) return; if (f.Minimizada) f.Abrir(); else f.Esconder(); }
     // en el teclado de España, AltGr+2 es la arroba y Windows lo lee como Ctrl+Alt+2: ahí se usa Ctrl+Shift
     static bool AltGrOcupa() {
         IntPtr[] l = new IntPtr[16]; int c = GetKeyboardLayoutList(l.Length, l); byte[] t = new byte[256]; t[0x11] = t[0x12] = 0x80; StringBuilder b = new StringBuilder(8);
@@ -58,7 +58,7 @@ partial class Solapita {
     static uint AppDe(IntPtr h, uint marco) { uint r = marco; PorHija f = delegate(IntPtr c, IntPtr l) { uint p; GetWindowThreadProcessId(c, out p); if (p == 0 || p == marco) return true; r = p; return false; }; EnumChildWindows(h, f, IntPtr.Zero); GC.KeepAlive(f); return r; }
     // qué juego hay, de la tienda que sea: la ventana activa a pantalla completa que no sea un navegador ni un reproductor
     Partida JuegoActivo() {
-        IntPtr h = GetForegroundWindow(); if (Programa.Corrida != 0 ? Programa.JuegoDePrueba == 0 || !Vive(Programa.JuegoDePrueba) : !PantallaCompleta()) return null; // una prueba fuera de pantalla no mira juegos reales
+        IntPtr h = Programa.FrenteDePrueba ?? GetForegroundWindow(); if (Programa.Corrida != 0 ? Programa.JuegoDePrueba == 0 || !Vive(Programa.JuegoDePrueba) : !PantallaCompleta() && !EnVentana(h)) return null; // una prueba fuera de pantalla no mira juegos reales
         uint pid; GetWindowThreadProcessId(h, out pid); if (Programa.Corrida != 0) pid = (uint)Programa.JuegoDePrueba; string exe;
         try { using (Process p = Process.GetProcessById((int)pid)) exe = p.ProcessName; } catch (Exception) { return null; }
         if (exe.Equals("applicationframehost", StringComparison.OrdinalIgnoreCase)) try { pid = AppDe(h, pid); using (Process p = Process.GetProcessById((int)pid)) exe = p.ProcessName; } catch (Exception) { return null; }
@@ -69,7 +69,7 @@ partial class Solapita {
             string f = Path.Combine(CarpetaJuegos, k + ".json"); try { if (File.Exists(f)) { Ficha g = js.Deserialize<Ficha>(File.ReadAllText(f)); j.ficha = g.ficha ?? ""; j.avisos = g.avisos; } } catch (Exception x) { Registrar(x); }
             partidas[k] = j;
         }
-        bool primera = j.pid == 0; j.ventana = h; j.pid = (int)pid; if (primera) { LeerSesion(j); AdoptarFijas(j); PonerMesa(j.clave); Presentar(j); } return j;
+        bool primera = j.pid == 0; if (Programa.Corrida == 0 || !IsWindow(j.ventana)) j.ventana = h; j.pid = (int)pid; if (j.marco.Width == 0) { Rect r; if (GetWindowRect(h, out r)) j.marco = Rectangle.FromLTRB(r.l, r.t, r.r, r.b); } if (primera) { LeerSesion(j); AdoptarFijas(j); PonerMesa(j.clave); Presentar(j); } return j;
     }
     // la charla sobrevive a un reinicio de Solapita mientras el juego siga abierto; sin capturas
     class Sesion { public int pid; public long inicio; public List<string[]> turnos = new List<string[]>(); }

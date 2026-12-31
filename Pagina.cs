@@ -52,6 +52,8 @@ class Pagina : Form, IFija {
     }
     Ficho ficho; public static bool SinAnuncios = true; Image icono;
     public void Minimizar() { Achicar(Fijas.EnElMouse(e)); } public void Esconder() { Achicar(Fijas.EnLaEsquina(this, e)); }
+    public Form Cara { get { return ficho != null ? (Form)ficho : this; } }
+    public void Llevar(Func<Rectangle, Point> f) { Location = f(Bounds); int n = (int)(46 * e); if (ficho != null) ficho.Location = f(ficho.Bounds); else if (sitio != null) sitio = f(new Rectangle(sitio.Value, new Size(n, n))); Fijas.Tocar(); }
     public static bool EncimaDePrueba; public static int AltoDePrueba = 200; Point? sitio;
     void Achicar(Point donde) {
         if (ficho != null) return; donde = Fijas.Sitio(sitio, donde, e); tira.Visible = esquina.Visible = punto.Visible = false; modo = 0;

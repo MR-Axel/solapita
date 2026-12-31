@@ -48,6 +48,8 @@ class Fijada : Form, IFija {
     Ficho ficho;
     void Minimizar() { Achicar(Fijas.EnElMouse(e)); } public void Esconder() { Achicar(Fijas.EnLaEsquina(this, e)); }
     Point? sitio;
+    public Form Cara { get { return ficho != null ? (Form)ficho : this; } }
+    public void Llevar(Func<Rectangle, Point> f) { Location = f(Bounds); int n = (int)(46 * e); if (ficho != null) ficho.Location = f(ficho.Bounds); else if (sitio != null) sitio = f(new Rectangle(sitio.Value, new Size(n, n))); Fijas.Tocar(); }
     void Achicar(Point donde) { if (ficho != null) return; donde = Fijas.Sitio(sitio, donde, e); modo = 0; Capture = false; ficho = new Ficho(id, Idi.T("Imagen"), donde, delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); }); ficho.Poner(new Bitmap(mini)); ficho.Show(); Hide(); Fijas.Avisar(); }
     void Volver() { if (ficho == null) return; sitio = ficho.Location; ficho.Close(); ficho.Dispose(); ficho = null; dentro = false; Show(); Encima(); Fijas.Avisar(); }
     Rectangle Esquina { get { int n = (int)(24 * e); return new Rectangle(Width - n, Height - n, n, n); } }
@@ -114,7 +116,7 @@ partial class Solapita {
     }
     void Copiado() { if (!porCopia) copiaDesde = DateTime.UtcNow; MostrarCopia(); }
     void FijarPagina() {
-        if (direccion == "") return; foreach (Pagina p in Pagina.Todas) if (p.Destino == direccion) { p.Abrir(); return; } PrepararFijas(); PrepararPaginas();
+        if (direccion == "") return; foreach (Pagina p in Pagina.Todas) if (p.Destino == direccion) { Fijas.Soltar(p); p.Abrir(); return; } PrepararFijas(); PrepararPaginas();
         new Pagina(direccion, Path.Combine(datos, "pagina")).Show(); if (PantallaCompleta()) Pagina.Todas[Pagina.Todas.Count - 1].ConJuego(true);
     }
     void Recibir(Image m) {
@@ -131,7 +133,7 @@ partial class Solapita {
         List<object> l = new List<object>(); foreach (IFija f in Fijas.Todas) { string i = ""; try { if (f.Mini != null) using (Bitmap b = new Bitmap(f.Mini, new Size(48, 48))) using (MemoryStream s = new MemoryStream()) { b.Save(s, System.Drawing.Imaging.ImageFormat.Png); i = "data:image/png;base64," + Convert.ToBase64String(s.ToArray()); } } catch (Exception x) { Registrar(x); } l.Add(new { id = f.Id, nombre = f.Nombre, tipo = f.Tipo, min = f.Minimizada, reservada = f.Reservada, atajo = Fijas.Atajo(f.Id), icono = i }); }
         Mandar(new { op = "fijas", lista = l });
     }
-    void ConFija(string id, bool cierra) { int n; if (!int.TryParse(id, out n)) return; IFija f = Fijas.Todas.Find(x => x.Id == n); if (f == null) return; if (cierra) f.Cerrar(); else { bool m = f.Minimizada; f.Abrir(); if (!m) f.Centrar(); } }
+    void ConFija(string id, bool cierra) { int n; if (!int.TryParse(id, out n)) return; IFija f = Fijas.Todas.Find(x => x.Id == n); if (f == null) return; if (cierra) f.Cerrar(); else { bool m = f.Minimizada; if (Fijas.Soltar(f) && !m) return; f.Abrir(); if (!m) f.Centrar(); } }
     // un juego que vuelve adelante no las tapa
     void RepasarFijas() { if (VentanaMod.Todas.Count == 0 && Fijada.Todas.Count == 0 && Pagina.Todas.Count == 0 && Recorte.Abierto == null || DateTime.UtcNow < repasoFijas) return; repasoFijas = DateTime.UtcNow.AddMilliseconds(500); bool j = PantallaCompleta(); foreach (Pagina p in Pagina.Todas) p.ConJuego(j); if (j && Recorte.Abierto != null) { Recorte.Abierto.Encima(); return; } if (j) { foreach (Fijada f in Fijada.Todas) f.Encima(); foreach (VentanaMod v in VentanaMod.Todas) v.Encima(); Cartel.Subir(); } }
     [DllImport("user32.dll")] static extern bool AddClipboardFormatListener(IntPtr h);
