@@ -110,8 +110,9 @@ partial class Solapita {
     void Direccion(string t) {
         t = t.Trim(); if (t.Length > 2000 || t.IndexOfAny(new[] { ' ', '\n', '\r', '\t' }) >= 0 || !Pagina.Sirve(t)) return; Uri u = new Uri(t);
         if (u.AbsolutePath.StartsWith("/calendar/ical/") || Video.IsMatch(u.Host)) return; // las direcciones secretas y las reuniones no
-        direccion = u.AbsoluteUri; ultima = null; Mandar(new { op = "pagina", sitio = u.Host.StartsWith("www.") ? u.Host.Substring(4) : u.Host });
+        direccion = u.AbsoluteUri; ultima = null; Mandar(new { op = "pagina", sitio = u.Host.StartsWith("www.") ? u.Host.Substring(4) : u.Host }); Copiado();
     }
+    void Copiado() { if (!porCopia) copiaDesde = DateTime.UtcNow; MostrarCopia(); }
     void FijarPagina() {
         if (direccion == "") return; foreach (Pagina p in Pagina.Todas) if (p.Destino == direccion) { p.Abrir(); return; } PrepararFijas(); PrepararPaginas();
         new Pagina(direccion, Path.Combine(datos, "pagina")).Show(); if (PantallaCompleta()) Pagina.Todas[Pagina.Todas.Count - 1].ConJuego(true);
@@ -119,7 +120,7 @@ partial class Solapita {
     void Recibir(Image m) {
         using (Bitmap b = new Bitmap(m.Width, m.Height, System.Drawing.Imaging.PixelFormat.Format24bppRgb)) {
             using (Graphics g = Graphics.FromImage(b)) { g.Clear(Color.Black); g.DrawImage(m, 0, 0, m.Width, m.Height); } using (MemoryStream s = new MemoryStream()) { b.Save(s, System.Drawing.Imaging.ImageFormat.Png); ultima = s.ToArray(); direccion = ""; }
-            Mandar(new { op = "captura", mini = "data:image/jpeg;base64," + Convert.ToBase64String(Achicar(b, 200, 82)), ancho = b.Width, alto = b.Height });
+            Mandar(new { op = "captura", mini = "data:image/jpeg;base64," + Convert.ToBase64String(Achicar(b, 200, 82)), ancho = b.Width, alto = b.Height }); Copiado();
         }
     }
     void Fijar() {

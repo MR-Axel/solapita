@@ -22,12 +22,12 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyCompany("Axel Rosso")]
 [assembly: System.Reflection.AssemblyCopyright("2026 Axel Rosso, licencia MIT")]
 [assembly: System.Reflection.AssemblyDescription("Barra lateral para Windows. Código: github.com/MR-Axel/solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.22.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.23.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public const string Quitar = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Solapita";
-    public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static bool AdelanteDePrueba; public static string IAsDePrueba; public static Point? MouseDePrueba; public static int Compilado = Environment.OSVersion.Version.Build; public static bool Once { get { return Compilado >= 22000; } } public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
+    public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static bool AdelanteDePrueba; public static string IAsDePrueba; public static Point? MouseDePrueba; public static IntPtr? FrenteDePrueba; public static int Compilado = Environment.OSVersion.Version.Build; public static bool Once { get { return Compilado >= 22000; } } public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
     [STAThread]
     static void Main(string[] a) { if (Previo.Listo()) Empezar(a); }
     // aparte, para que el mensaje de Previo salga aunque falten las DLL
@@ -273,8 +273,8 @@ partial class Solapita : Form {
     void Registrar(Exception x) { try { File.AppendAllText(Path.Combine(datos, "errores.txt"), DateTime.Now.ToString("s") + " " + x.GetType().Name + ": " + x.Message + "\r\n"); } catch { } }
 
     // hora de Windows y red
-    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "solapa", false }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "reuniones", true }, { "capturas", true }, { "anuncios", true }, { "pista", true } };
-    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], capturas = general["capturas"], anuncios = general["anuncios"], pista = general["pista"], arranque = Arranca(), claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
+    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "solapa", false }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "reuniones", true }, { "capturas", true }, { "alcopiar", false }, { "anuncios", true }, { "pista", true } };
+    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], arranque = Arranca(), claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
     // el apagado se anota donde lo anota Windows: así una actualización no lo vuelve a prender
     const string Aprobados = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; string Clave { get { return callada ? "SolapitaPrueba" : "Solapita"; } }
     bool Arranca() {
@@ -576,6 +576,8 @@ partial class Solapita : Form {
         if (lista && Visible && !quieta && general["musica"] && !mirando && DateTime.UtcNow >= proximaMusica) Musica();
         if (fijada) { bool q = !PantallaCompleta() || chat || sostenida; if (arriba != q) Nivel(q); return; }
         Point p = Programa.MouseDePrueba ?? Cursor.Position; Rectangle s = Screen.PrimaryScreen.Bounds;
+        if (DateTime.UtcNow >= volvioAlEscritorio) { volvioAlEscritorio = DateTime.MaxValue; Acomodar(); }
+        if (porCopia) { bool toque = Tocaron(); if (PantallaCompleta() || toque && DateTime.UtcNow > copiaDesde.AddMilliseconds(300) && !Bounds.Contains(p)) { porCopia = false; Acomodar(); } return; }
         if (!arriba || !Visible) {
             // solo la última columna de esta pantalla: con otro monitor a la derecha, estar allá no es tocar el borde
             bool b = p.X == s.Right - 1 && p.Y > s.Top + s.Height / 4 && p.Y < s.Bottom - s.Height / 4 && MouseButtons == MouseButtons.None;
@@ -597,7 +599,7 @@ partial class Solapita : Form {
     }
     void AvisarAjustes() { Mandar(new { op = "ajustes", fijada = fijada, escondida = escondida }); }
     void Acomodar() {
-        IntPtr f = GetForegroundWindow();
+        IntPtr f = Programa.FrenteDePrueba ?? GetForegroundWindow();
         if (chat) { if (teclado != null && f != actual.ventana) Soltar(); if (!Visible) Visible = true; Nivel(true); return; } // el panel del juego queda hasta que se cierra
         if (escondida && f != Handle) { arriba = false; Visible = false; return; }
         if (!Visible) Visible = true;
@@ -613,8 +615,16 @@ partial class Solapita : Form {
         try { string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Media\Windows Notify Calendar.wav"); if (File.Exists(f)) { System.Media.SoundPlayer q = new System.Media.SoundPlayer(f); q.Play(); } } catch { }
         bandeja.ShowBalloonTip(10000, "Terminó el temporizador", "Son las " + DateTime.Now.ToString("HH:mm") + ".", ToolTipIcon.None);
     }
+    // al copiar algo, si la persona lo eligió: aparece sin tomar el teclado y se va al tocar afuera o cambiar de ventana
+    bool porCopia; DateTime copiaDesde;
+    static bool Tocaron() { return ((GetAsyncKeyState(1) | GetAsyncKeyState(2)) & 0x8001) != 0; }
+    void MostrarCopia() {
+        if (!general["alcopiar"] || fijada || chat || dialogo || actual.pid != 0 && !IsIconic(actual.ventana) || PantallaCompleta() || Tapada()) return;
+        Tocaron(); porCopia = true; copiaDesde = DateTime.UtcNow; porBorde = false; if (!Visible) Visible = true; Nivel(true);
+    }
     bool sostenida;
     void Traer(bool foco) {
+        porCopia = false;
         IntPtr f = GetForegroundWindow();
         // sobre un juego se muestra sin sacarle el teclado, y se va con el mismo atajo
         if (foco && PantallaCompleta()) {
@@ -630,11 +640,17 @@ partial class Solapita : Form {
     void AlCambiar(IntPtr h, uint ev, IntPtr w, int o, int c, uint t, uint ms) {
         if (!Mia(w)) ultimaAdelante = w;
         if (!Visible || bajando || dialogo) return;
-        if (w == Handle) { Nivel(true); if (chat && JuegoAqui) Devolver(); return; }
+        if (w == Handle) { porCopia = false; Nivel(true); if (chat && JuegoAqui) Devolver(); return; }
         if (chat) { porBorde = false; Acomodar(); return; }
         string k = Clase(w); if (k == "Shell_TrayWnd" || k == "XamlExplorerHostIslandWindow") return;
-        porBorde = false; sostenida = false; Acomodar();
+        // el recortador no cuenta como cambio de ventana, y al cerrarse Windows pasa un instante por el escritorio: sin esto la barra saltaba adelante y volvía atrás
+        if (EsRecortador(w)) { recortando = true; return; }
+        bool salio = recortando; recortando = false;
+        if (porCopia) { if (salio) copiaDesde = DateTime.UtcNow; if (DateTime.UtcNow < copiaDesde.AddMilliseconds(1500)) return; porCopia = false; }
+        else if (EsEscritorio(w) && !arriba && (salio || DateTime.UtcNow < copiaDesde.AddMilliseconds(1500))) { volvioAlEscritorio = DateTime.UtcNow.AddMilliseconds(500); return; }
+        volvioAlEscritorio = DateTime.MaxValue; porBorde = false; sostenida = false; Acomodar();
     }
+    bool recortando; DateTime volvioAlEscritorio = DateTime.MaxValue;
     void Nivel(bool sube) {
         arriba = sube; const uint q = 0x13;
         if (sube) SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, q);
@@ -644,6 +660,8 @@ partial class Solapita : Form {
     static bool EsEscritorio(IntPtr h) { string k = Clase(h); return k == "Progman" || k == "WorkerW"; }
     // los recortadores de pantalla y los paneles de Windows ocupan todo, pero no son un juego ni un video
     static readonly HashSet<string> DePaso = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SnippingTool", "ScreenClippingHost", "ScreenSketch", "ShareX", "Lightshot", "Greenshot", "Flameshot", "StartMenuExperienceHost", "SearchHost", "ShellExperienceHost", "TextInputHost" };
+    static readonly HashSet<string> Recortadores = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SnippingTool", "ScreenClippingHost", "ScreenSketch", "ShareX", "Lightshot", "Greenshot", "Flameshot" };
+    static bool EsRecortador(IntPtr h) { uint p; GetWindowThreadProcessId(h, out p); try { using (Process q = Process.GetProcessById((int)p)) return Recortadores.Contains(q.ProcessName); } catch (Exception) { return false; } }
     IntPtr miradaDePaso; bool esDePaso;
     bool EsDePaso(IntPtr h) {
         if (h == miradaDePaso) return esDePaso; miradaDePaso = h; esDePaso = false; uint p; GetWindowThreadProcessId(h, out p);
@@ -660,7 +678,7 @@ partial class Solapita : Form {
     [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
     bool PantallaCompleta() {
         if (Programa.AdelanteDePrueba) return Vive(Programa.JuegoDePrueba);
-        IntPtr h = GetForegroundWindow(); if (h == Handle || EsEscritorio(h) || IsZoomed(h) || EsDePaso(h)) return false;
+        IntPtr h = Programa.FrenteDePrueba ?? GetForegroundWindow(); if (h == Handle || EsEscritorio(h) || IsZoomed(h) || EsDePaso(h)) return false;
         Rect r; Rectangle s = Screen.PrimaryScreen.Bounds; return GetWindowRect(h, out r) && r.l <= s.Left && r.t <= s.Top && r.r >= s.Right && r.b >= s.Bottom;
     }
     protected override void WndProc(ref Message m) {
