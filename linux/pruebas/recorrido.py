@@ -100,7 +100,7 @@ def main():
 
         def equipo():
             m = ops('usos')
-            ve(bool(m) and len(m[-1]['lista']) >= 2 and all(x['n'] for x in m[-1]['lista']), 'los programas que más usan: %s' % (m[-1:],))
+            ve(bool(m) and len(m[-1]['mem']) >= 2 and len(m[-1]['cpu']) >= 2 and all(x['n'] for x in m[-1]['mem'] + m[-1]['cpu']), 'los programas que más usan: %s' % (m[-1:],))
             foto('1-equipo')
             js("document.querySelector('#cf').click()")
 

@@ -79,8 +79,8 @@ def duenio(pid, todos):
     return '' if n in DEL_SISTEMA or n.startswith('systemd') else n
 
 
-def sumar(antes, ahora, tics, total_mb, cuantos, nombre):
-    """Los que más usan. `tics` es cuánto pudo trabajar el procesador entero entre las dos listas."""
+def sumar(antes, ahora, tics, cuantos, nombre):
+    """Dos listas: los que más memoria usan y los que más procesador. `tics` es cuánto pudo trabajar el procesador entero entre las dos listas."""
     suma = {}
     for pid, p in ahora.items():
         u = suma.setdefault(duenio(pid, ahora), [0, 0])
@@ -88,8 +88,10 @@ def sumar(antes, ahora, tics, total_mb, cuantos, nombre):
         v = antes.get(pid)
         if v and v[1] == p[1] and tics > 0:
             u[1] += 100 * max(0, p[2] - v[2]) / tics
-    l = sorted(suma.items(), key=lambda x: -(x[1][0] / total_mb + x[1][1] / 100))[:cuantos]
-    return [{'n': nombre(k), 'mb': mb, 'cpu': min(100, c)} for k, (mb, c) in sorted(l, key=lambda x: -x[1][0])]
+
+    def primeros(orden):
+        return [{'n': nombre(k), 'mb': mb, 'cpu': min(100, c)} for k, (mb, c) in sorted(suma.items(), key=orden)[:cuantos]]
+    return primeros(lambda x: -x[1][0]), primeros(lambda x: (-x[1][1], -x[1][0]))
 
 
 def iniciar(n):
@@ -131,8 +133,7 @@ def iniciar(n):
             usos['lista'], usos['todo'] = lista(), tiempos(_leer('/proc/stat'))[1]
             time.sleep(.6)
         l, todo = lista(), tiempos(_leer('/proc/stat'))[1]
-        total = (mensaje(_leer('/proc/meminfo')) or {}).get('total') or 1
-        r = sumar(usos['lista'], l, todo - usos['todo'], total * 1024, 4, lambda e: nombres.get(e, e) if e else T('Sistema'))
+        r = sumar(usos['lista'], l, todo - usos['todo'], 3, lambda e: nombres.get(e, e) if e else T('Sistema'))
         usos.update(lista=l, todo=todo, cuando=time.monotonic())
         return r
 
@@ -145,7 +146,7 @@ def iniciar(n):
     def pedir(m):  # solo con el desplegable abierto
         if not usos['mirando']:
             usos['mirando'] = True
-            n.hilo(mirar_seguro, luego=lambda r: n.mandar({'op': 'usos', 'lista': r}))
+            n.hilo(mirar_seguro, luego=lambda r: n.mandar({'op': 'usos', 'mem': r[0], 'cpu': r[1]}))
 
     n.ops['usos'] = pedir
     n.al('listo', listo)

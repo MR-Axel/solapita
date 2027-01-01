@@ -144,8 +144,11 @@ class Memoria(unittest.TestCase):
         ahora = {1: (0, 1, 0, 50 * mb, ''), 10: (1, 5, 300, 4000 * mb, 'juego'), 20: (1, 6, 0, 100 * mb, 'Solapita'),
                  21: (20, 7, 0, 5 * mb, 'bwrap'), 22: (21, 8, 0, 200 * mb, 'WebKitWebProcess'),
                  30: (1, 9, 0, 10 * mb, 'chico'), 31: (1, 9, 0, 70 * mb, 'gnome-shell')}
-        r = memoria.sumar(antes, ahora, 1000, 16000, 3, lambda e: e or 'Sistema')
-        self.assertEqual([(x['n'], round(x['mb']), x['cpu']) for x in r], [('juego', 4000, 20), ('Solapita', 305, 0), ('Sistema', 120, 0)])
+        ahora[30] = (1, 9, 400, 10 * mb, 'chico')
+        antes[30] = (1, 9, 100, 0, 'chico')
+        m, c = memoria.sumar(antes, ahora, 1000, 2, lambda e: e or 'Sistema')
+        self.assertEqual([(x['n'], round(x['mb'])) for x in m], [('juego', 4000), ('Solapita', 305)])
+        self.assertEqual([(x['n'], x['cpu']) for x in c], [('chico', 30), ('juego', 20)])
 
 
 class Calendarios(unittest.TestCase):

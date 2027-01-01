@@ -48,7 +48,8 @@ static class Equipo {
         return DeWindows.Contains(p.exe) ? "Windows" : p.exe;
     }
     public class Uso { public string n; public double mb; public double cpu; }
-    public static List<Uso> Sumar(List<Proceso> antes, List<Proceso> ahora, long paso, int nucleos, double totalMb, int cuantos, Func<string, uint, string> nombre) {
+    // dos listas: los que más memoria usan y los que más procesador
+    public static List<Uso>[] Sumar(List<Proceso> antes, List<Proceso> ahora, long paso, int nucleos, int cuantos, Func<string, uint, string> nombre) {
         Dictionary<uint, Proceso> viejos = new Dictionary<uint, Proceso>(), todos = new Dictionary<uint, Proceso>(); foreach (Proceso p in antes) viejos[p.pid] = p; foreach (Proceso p in ahora) todos[p.pid] = p;
         Dictionary<string, Uso> suma = new Dictionary<string, Uso>(StringComparer.OrdinalIgnoreCase); Dictionary<string, uint> uno = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
         foreach (Proceso p in ahora) {
@@ -56,16 +57,17 @@ static class Equipo {
             if (string.Equals(p.exe, d, StringComparison.OrdinalIgnoreCase) && !uno.ContainsKey(d)) uno[d] = p.pid;
             Proceso v; u.mb += p.mem / 1048576.0; if (paso > 0 && viejos.TryGetValue(p.pid, out v) && v.creado == p.creado) u.cpu += 100.0 * Math.Max(0, p.cpu - v.cpu) / paso / nucleos;
         }
-        List<Uso> l = new List<Uso>(suma.Values); l.Sort((a, b) => (b.mb / totalMb + b.cpu / 100).CompareTo(a.mb / totalMb + a.cpu / 100)); if (l.Count > cuantos) l.RemoveRange(cuantos, l.Count - cuantos); l.Sort((a, b) => b.mb.CompareTo(a.mb));
-        foreach (Uso u in l) { uint pid; u.cpu = Math.Min(100, u.cpu); if (u.n != "Windows") u.n = nombre(u.n, uno.TryGetValue(u.n, out pid) ? pid : 0); }
-        return l;
+        List<Uso> m = new List<Uso>(suma.Values), c = new List<Uso>(m); m.Sort((a, b) => b.mb.CompareTo(a.mb)); c.Sort((a, b) => b.cpu != a.cpu ? b.cpu.CompareTo(a.cpu) : b.mb.CompareTo(a.mb));
+        foreach (List<Uso> l in new[] { m, c }) if (l.Count > cuantos) l.RemoveRange(cuantos, l.Count - cuantos);
+        foreach (Uso u in Juntas(m, c)) { uint pid; u.cpu = Math.Min(100, u.cpu); if (u.n != "Windows") u.n = nombre(u.n, uno.TryGetValue(u.n, out pid) ? pid : 0); }
+        return new[] { m, c };
     }
+    static HashSet<Uso> Juntas(List<Uso> a, List<Uso> b) { HashSet<Uso> h = new HashSet<Uso>(a); h.UnionWith(b); return h; }
     static List<Proceso> previa; static long tic;
-    public static List<Uso> Usos(int cuantos, Func<string, uint, string> nombre) {
-        double usada, total; int uso; Memoria(out usada, out total, out uso);
+    public static List<Uso>[] Usos(int cuantos, Func<string, uint, string> nombre) {
         if (previa == null || Stopwatch.GetTimestamp() - tic > 10 * Stopwatch.Frequency) { previa = Lista(); tic = Stopwatch.GetTimestamp(); Thread.Sleep(600); }
         List<Proceso> l = Lista(); long t = Stopwatch.GetTimestamp(), paso = (long)((t - tic) * 1e7 / Stopwatch.Frequency);
-        List<Uso> r = Sumar(previa, l, paso, Environment.ProcessorCount, Math.Max(1, total * 1024), cuantos, nombre); previa = l; tic = t; return r;
+        List<Uso>[] r = Sumar(previa, l, paso, Environment.ProcessorCount, cuantos, nombre); previa = l; tic = t; return r;
     }
 }
 
@@ -78,11 +80,12 @@ partial class Solapita {
     // solo se pide con el desplegable abierto
     async void Usos() {
         if (mirandoUsos) return; mirandoUsos = true;
-        try { List<Equipo.Uso> l = await Task.Run(() => Equipo.Usos(4, NombreDe)); Mandar(new { op = "usos", lista = l }); }
+        try { List<Equipo.Uso>[] l = await Task.Run(() => Equipo.Usos(3, NombreDe)); Mandar(new { op = "usos", mem = l[0], cpu = l[1] }); }
         catch (Exception x) { Registrar(x); } finally { mirandoUsos = false; }
     }
     string NombreDe(string exe, uint pid) {
-        string n; if (nombresDe.TryGetValue(exe, out n)) return n; n = "";
+        string n; if (nombresDe.TryGetValue(exe, out n)) return n; n = ""; string e = exe.ToLowerInvariant();
+        if (e == "msmpeng.exe" || e == "nissrv.exe" || e == "mpdefendercoreservice.exe") return nombresDe[exe] = Idi.T("Antivirus de Windows"); if (e == "node.exe") return nombresDe[exe] = "Node.js";
         try { string r = pid == 0 ? "" : Ruta(pid); if (r != "") n = (FileVersionInfo.GetVersionInfo(r).FileDescription ?? "").Trim(); } catch (System.IO.IOException) { } catch (ArgumentException) { }
         if (n.EndsWith(".Root")) n = n.Substring(0, n.Length - 5);
         if (n == "" || n.Length > 40) n = exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? exe.Substring(0, exe.Length - 4) : exe; return nombresDe[exe] = n;

@@ -102,7 +102,7 @@
 "{0} de {1} GB":["{0} of {1} GB", "{0} de {1} GB"],
 "Memoria":["Memory", "Memória"],
 "Procesador":["Processor", "Processador"],
-"Lo que más usa":["Using the most", "O que mais usa"],
+"Antivirus de Windows":["Windows antivirus", "Antivírus do Windows"],
 "Abrir el Administrador de tareas":["Open Task Manager", "Abrir o Gerenciador de tarefas"],
 "Memoria: {0} %. Procesador: {1}. Tocá para ver qué los ocupa":["Memory: {0} %. Processor: {1}. Click to see what's using them", "Memória: {0} %. Processador: {1}. Clique para ver o que está usando"],
 "Memoria y procesador en uso":["Memory and processor in use", "Memória e processador em uso"],
