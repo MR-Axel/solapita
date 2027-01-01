@@ -125,8 +125,10 @@ class Inferior : Form {
         StringBuilder b = new StringBuilder(60); GetClassName(h, b, 60); string k = b.ToString(); return k != "Progman" && k != "WorkerW" && k != "Shell_TrayWnd";
     }
     string[] Quien(IntPtr h) {
-        uint p; GetWindowThreadProcessId(h, out p); string exe = ""; IntPtr q = OpenProcess(0x1000, false, p); if (q != IntPtr.Zero) { StringBuilder b = new StringBuilder(1024); int n = 1024; if (QueryFullProcessImageName(q, 0, b, ref n)) exe = b.ToString(); CloseHandle(q); }
-        string id = Id(h), nom = ""; if (exe != "") try { nom = FileVersionInfo.GetVersionInfo(exe).FileDescription ?? ""; } catch (IOException) { } if (nom == "" || id.IndexOf('!') > 0) nom = Titulo(h); return new[] { exe, id, nom };
+        uint p; GetWindowThreadProcessId(h, out p); string exe = "", tienda = ""; IntPtr q = OpenProcess(0x1000, false, p); if (q != IntPtr.Zero) { StringBuilder b = new StringBuilder(1024); int n = 1024; if (QueryFullProcessImageName(q, 0, b, ref n)) exe = b.ToString(); uint k = 300; StringBuilder c = new StringBuilder(300); if (GetApplicationUserModelId(q, ref k, c) == 0) tienda = c.ToString(); CloseHandle(q); }
+        string id = Id(h), nom = ""; if (id == "") id = tienda; // algunas de la Store, como WhatsApp, solo lo dicen en su proceso
+        if (id.IndexOf('!') > 0) try { Fijo x = DeTienda(id); if (x != null) return new[] { exe, id, x.n }; } catch (Exception x) { Registra(x); }
+        if (exe != "") try { nom = FileVersionInfo.GetVersionInfo(exe).FileDescription ?? ""; } catch (IOException) { } if (nom == "" || id.IndexOf('!') > 0) nom = Titulo(h); return new[] { exe, id, nom };
     }
     static string Titulo(IntPtr h) { StringBuilder b = new StringBuilder(300); GetWindowText(h, b, 300); return b.ToString(); }
     [StructLayout(LayoutKind.Sequential, Pack = 4)] struct Clave { public Guid g; public int n; }
@@ -247,9 +249,10 @@ class Inferior : Form {
     // abierta: una ficha detrás del ícono, y otra asomando si tiene varias ventanas. La del frente, con el color de Solapita
     void Ficha(Graphics g, RectangleF z, float r, int ventanas, bool frente, bool sobre, bool os) {
         if (ventanas == 0) { if (sobre) using (GraphicsPath q = Redondo(z, r)) using (SolidBrush c = new SolidBrush(os ? Color.FromArgb(46, 56, 63) : Color.FromArgb(217, 226, 231))) g.FillPath(c, q); return; }
-        Color viva = os ? Color.FromArgb(102, 194, 187) : Color.FromArgb(15, 116, 109), fondo = frente ? (os ? Color.FromArgb(sobre ? 48 : 38, sobre ? 86 : 73, sobre ? 86 : 74) : Color.FromArgb(sobre ? 186 : 201, sobre ? 222 : 230, sobre ? 218 : 226)) : os ? Color.FromArgb(sobre ? 62 : 49, sobre ? 74 : 59, sobre ? 82 : 66) : Color.FromArgb(sobre ? 246 : 255, sobre ? 249 : 255, sobre ? 250 : 255), filo = frente ? Color.FromArgb(os ? 170 : 190, viva) : os ? Color.FromArgb(26, 255, 255, 255) : Color.FromArgb(34, 20, 30, 40);
-        if (ventanas > 1) { RectangleF a = new RectangleF(z.X + 5 * e, z.Y + 3 * e, z.Width - 4 * e, z.Height - 6 * e); z.Width -= 2 * e; using (GraphicsPath q = Redondo(a, r)) { using (SolidBrush c = new SolidBrush(os ? Color.FromArgb(frente ? 52 : 70, frente ? 104 : 83, frente ? 103 : 92) : Color.FromArgb(frente ? 150 : 205, frente ? 200 : 214, frente ? 195 : 220))) g.FillPath(c, q); } }
-        using (GraphicsPath q = Redondo(z, r)) { using (SolidBrush c = new SolidBrush(fondo)) g.FillPath(c, q); using (Pen l = new Pen(filo, frente ? 1.3f * e : 1)) g.DrawPath(l, q); }
+        // las demás abiertas van apenas marcadas, así la del frente se ve de un vistazo
+        Color fondo = frente ? (os ? Color.FromArgb(sobre ? 66 : 54, sobre ? 142 : 126, sobre ? 137 : 121) : Color.FromArgb(sobre ? 104 : 122, sobre ? 190 : 201, sobre ? 183 : 195)) : os ? Color.FromArgb(sobre ? 56 : 41, sobre ? 67 : 50, sobre ? 75 : 56) : Color.FromArgb(sobre ? 246 : 226, sobre ? 249 : 232, sobre ? 250 : 236), filo = os ? Color.FromArgb(150, 224, 217) : Color.FromArgb(15, 116, 109);
+        if (ventanas > 1) { RectangleF a = new RectangleF(z.X + 5 * e, z.Y + 3 * e, z.Width - 4 * e, z.Height - 6 * e); z.Width -= 2 * e; using (GraphicsPath q = Redondo(a, r)) using (SolidBrush c = new SolidBrush(os ? Color.FromArgb(frente ? 37 : 60, frente ? 86 : 72, frente ? 83 : 80) : Color.FromArgb(frente ? 84 : 200, frente ? 160 : 210, frente ? 153 : 216))) g.FillPath(c, q); }
+        using (GraphicsPath q = Redondo(z, r)) { using (SolidBrush c = new SolidBrush(fondo)) g.FillPath(c, q); if (frente) using (Pen l = new Pen(filo, 1.6f * e)) g.DrawPath(l, q); }
     }
     void Imagen(Graphics g, Grupo p, float cx, float cy, float t, bool os) {
         RectangleF d = new RectangleF((float)Math.Round(cx - t / 2), (float)Math.Round(cy - t / 2), t, t); Color viva = os ? Color.FromArgb(102, 194, 187) : Color.FromArgb(15, 116, 109);
@@ -412,6 +415,7 @@ class Inferior : Form {
     [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
     [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint a, bool h, uint p);
     [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern int GetApplicationUserModelId(IntPtr p, ref uint n, StringBuilder b);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr p, int f, StringBuilder b, ref int n);
 }
 
