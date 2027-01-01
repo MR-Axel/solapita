@@ -574,7 +574,7 @@ partial class Solapita : Form {
         PulsoInferior(); PulsoLuz(); if (dialogo) return; RevisarLugar();
         if (tira != null) Tirador();
         if (general["juego"]) { MirarJuegos(); if (teclado != null && DateTime.UtcNow - ultimaTecla > TimeSpan.FromSeconds(60)) Soltar(); if (!chat && a >= proximoVistazo) { proximoVistazo = a.AddSeconds(2); Partida j = JuegoActivo(); if (j != null) actual = j; } }
-        if (general["juego"] || botonIA != null) BotonIA(); if (general["juego"] || teclasMacro.Count > 0) PulsoMacros();
+        if (general["juego"] || botonIA != null) BotonIA(); if (general["juego"] || teclasMacro.Count > 0) PulsoMacros(); if (avisosIA.Count > 0) PulsoAvisos();
         // mientras se juega no se consulta nada: ni red, ni calendario, ni música
         bool quieta = Jugando; int ritmo = quieta && !chat ? 500 : 150;
         if (chat) Encima();

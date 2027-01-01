@@ -135,6 +135,8 @@ partial class Solapita {
     }
     bool JuegoAdelante { get { return actual.pid != 0 && GetForegroundWindow() == actual.ventana; } }
     void AbrirJuego() {
+        // con el chat ya abierto, el atajo adjunta la pantalla de ahora, aunque todavía esté contestando
+        if (chat && (JuegoAqui || JuegoAdelante)) { Capturar(); Mandar(new { op = "jfotonueva", mini = actual.mini }); Nivel(true); Esperar(); return; }
         IntPtr f = GetForegroundWindow(); if (chat && f == Handle && JuegoAqui) Devolver(); // el atajo nunca cierra el panel
         Partida j = JuegoActivo(); if (j != null) { bool otra = j != actual; if (otra) Cortar(); actual = j; if (ia == null) Capturar(); }
         AbrirChat(j);
@@ -172,7 +174,7 @@ partial class Solapita {
         Ubicar(); Aclarar(); Acomodar();
     }
     void MandarJuego() {
-        List<object> t = new List<object>(); foreach (string[] x in actual.turnos) t.Add(new { p = x[0], r = x[1], mini = x[2], fotos = FotosDe(x) });
+        List<object> t = new List<object>(); foreach (string[] x in actual.turnos) t.Add(new { p = x[0], r = x[1], mini = x[2], fotos = FotosDe(x), acciones = AccionesDe(x) });
         List<string> l = new List<string>(IAs().Keys); l.AddRange(Webs);
         Mandar(new { op = "juego", nombre = actual.nombre, ficha = actual.ficha, mini = actual.mini, turnos = t, hay = actual.pid != 0, ias = l, ia = MotorIA(), modelo = ModeloClaude(), ocupada = ia != null });
     }
@@ -326,7 +328,7 @@ partial class Solapita {
         foreach (Lectura r in l) { b.AppendLine("[" + ++n + "] " + (r.que != "" ? r.que : r.url == "" ? "Imagen fijada" : "Página: " + Corto(r.nombre, 120) + " (" + r.url + ")") + (r.foto != null ? ", va como imagen " + n : "")); if (r.texto != "") b.AppendLine("<<<\n" + Corto(r.texto, 8500) + "\n>>>"); }
         return b.ToString() + "\n";
     }
-    async void Preguntar(string pregunta, bool conCaptura, string con, bool hondo = false, string titulo = null) {
+    async void Preguntar(string pregunta, bool conCaptura, string con, bool hondo = false, string titulo = null, bool sola = false) {
         bool aqui = JuegoAqui; Soltar(); if (aqui) Devolver(); // enviada la pregunta, el teclado vuelve al juego y el panel queda a la vista
         string m = MotorIA(), exe; if (ia != null || leyendo || pregunta == "" && !conCaptura) return;
         if (m == "") { Mandar(new { op = "jelegir" }); return; } if (Array.IndexOf(Webs, m) >= 0) { PorWeb(m, pregunta, conCaptura ? actual.captura : null); return; }
@@ -337,17 +339,17 @@ partial class Solapita {
         if (hondo) { previa = j.turnos[j.turnos.Count - 1]; j.turnos.RemoveAt(j.turnos.Count - 1); pregunta = previa[0]; mini = previa[2]; LeerMacros(); Macro guardada = macros.Find(x => x.nombre == previa[0]); if (guardada != null) { titulo = guardada.nombre; pregunta = guardada.pregunta; } } pregunta = Corto(pregunta, 2000); string texto = Abiertas(abiertas) + Contexto(j, pregunta == "" ? "Mirá la captura y decime qué es lo importante acá y qué me conviene hacer." : pregunta), carpeta = Path.Combine(CarpetaJuegos, "temporal"); Directory.CreateDirectory(carpeta);
         byte[] foto = conCaptura ? j.captura : null; if (hondo) { int co = previa[3].IndexOf(','); foto = co > 0 ? Convert.FromBase64String(previa[3].Substring(co + 1)) : null; texto += "\n\nYa respondiste esto y no alcanzó:\n" + Corto(previa[1], 900) + "\n\nBuscá más a fondo, abrí las páginas que hagan falta y corregí lo que esté mal."; } string grande = foto == null ? "" : "data:image/jpeg;base64," + Convert.ToBase64String(foto); j.captura = null; j.mini = ""; string f = Path.Combine(carpeta, "captura.jpg"); string argumentos; byte[] entrada = new byte[0];
         if (m == "claude") {
-            argumentos = "-p --model " + (hondo ? ModeloClaude() == "haiku" ? "sonnet" : "opus" : ModeloClaude()) + " --tools WebSearch,WebFetch --allowedTools WebSearch,WebFetch --strict-mcp-config --setting-sources \"\" --no-session-persistence --system-prompt " + Arg(Idi.Orden(Sistema)) + " --input-format stream-json --output-format stream-json --include-partial-messages --verbose";
+            argumentos = "-p --model " + (hondo ? ModeloClaude() == "haiku" ? "sonnet" : "opus" : ModeloClaude()) + " --tools WebSearch,WebFetch --allowedTools WebSearch,WebFetch --strict-mcp-config --setting-sources \"\" --no-session-persistence --system-prompt " + Arg(Idi.Orden(Ordenes)) + " --input-format stream-json --output-format stream-json --include-partial-messages --verbose";
             List<object> c = new List<object>(); if (foto != null) { c.Add(new { type = "text", text = "Captura del juego:" }); c.Add(Foto(foto)); } for (int n = 0; n < abiertas.Count; n++) if (abiertas[n].foto != null) { c.Add(new { type = "text", text = Idi.T("Imagen ") + (n + 1) + ", abierta al lado del juego:" }); c.Add(Foto(abiertas[n].foto)); } c.Add(new { type = "text", text = texto });
             entrada = Encoding.UTF8.GetBytes(js.Serialize(new { type = "user", message = new { role = "user", content = c } }) + "\n");
         } else if (m == "codex") {
             // sin permiso para ejecutar nada: solo mira las imágenes, busca en la web y contesta
             StringBuilder im = new StringBuilder(); if (foto != null) { File.WriteAllBytes(f, foto); im.Append(" -i " + Arg(f)); } for (int n = 0; n < abiertas.Count; n++) if (abiertas[n].foto != null) { string g = Path.Combine(carpeta, "abierta" + (n + 1) + ".jpg"); File.WriteAllBytes(g, abiertas[n].foto); im.Append(" -i " + Arg(g)); }
-            argumentos = "exec --skip-git-repo-check --ephemeral --ignore-user-config --ignore-rules -s read-only --color never -c features.shell_tool=false -c features.unified_exec=false -c model_reasoning_effort=low -c web_search=live" + im + " -"; entrada = Encoding.UTF8.GetBytes(Idi.Orden(Sistema) + (foto != null ? "\n\nLa primera imagen es la captura del juego." : "") + "\n\n" + texto);
+            argumentos = "exec --skip-git-repo-check --ephemeral --ignore-user-config --ignore-rules -s read-only --color never -c features.shell_tool=false -c features.unified_exec=false -c model_reasoning_effort=low -c web_search=live" + im + " -"; entrada = Encoding.UTF8.GetBytes(Idi.Orden(Ordenes) + (foto != null ? "\n\nLa primera imagen es la captura del juego." : "") + "\n\n" + texto);
         } else {
             List<string> ver = new List<string>(); if (foto != null) { File.WriteAllBytes(f, foto); ver.Add("la captura del juego " + f.Replace('\\', '/')); }
             for (int n = 0; n < abiertas.Count; n++) if (abiertas[n].foto != null) { string g = Path.Combine(carpeta, "abierta" + (n + 1) + ".jpg"); File.WriteAllBytes(g, abiertas[n].foto); ver.Add("la imagen " + (n + 1) + " " + g.Replace('\\', '/')); }
-            argumentos = "-p " + Arg(Idi.Orden(Sistema) + "\n\nNo ejecutes comandos ni modifiques archivos: usá solo la búsqueda web" + (ver.Count > 0 ? " y abrí con view_file " + string.Join(", ", ver) : "") + ".\n\n" + texto) + " --effort low --sandbox --add-dir " + Arg(carpeta);
+            argumentos = "-p " + Arg(Idi.Orden(Ordenes) + "\n\nNo ejecutes comandos ni modifiques archivos: usá solo la búsqueda web" + (ver.Count > 0 ? " y abrí con view_file " + string.Join(", ", ver) : "") + ".\n\n" + texto) + " --effort low --sandbox --add-dir " + Arg(carpeta);
         }
         StringBuilder todo = new StringBuilder(), pide = new StringBuilder(); string usa = "", final = null, error = ""; DateTime ultimo = DateTime.MinValue;
         ProcessStartInfo i = new ProcessStartInfo(exe, argumentos) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8, WorkingDirectory = carpeta };
@@ -382,11 +384,11 @@ partial class Solapita {
         string r = (final ?? (error == "" ? todo.ToString() : "")).Trim();
         Match q = Regex.Match(r, @"(?:^|\n)\W*FICHA:\W*(.+)$", RegexOptions.Singleline);
         if (q.Success) { r = r.Substring(0, q.Index).Trim(); if (j.pid != 0) { string nf = q.Groups[1].Value.Trim().Split('\n')[0].Trim(); if (nf.Length > 20) GuardarFicha(j, nf); } }
-        string[] nuevo = null; string entra = r == "" && !cortada && !tarde && (m == "claude" || m == "codex") && SinSesion(error) ? m : ""; List<string[]> pedidas = Fotos.Separar(ref r); if (r == "" && pedidas.Count > 0) r = Idi.T("Acá está:");
+        string[] nuevo = null; string entra = r == "" && !cortada && !tarde && (m == "claude" || m == "codex") && SinSesion(error) ? m : ""; List<Accion> hace = SepararAcciones(ref r); if (r == "" && hace.Count > 0) r = Idi.T("Listo:"); List<string[]> pedidas = Fotos.Separar(ref r); if (r == "" && pedidas.Count > 0) r = Idi.T("Acá está:");
         if (previa != null && (cortada || r == "")) j.turnos.Add(previa);
-        if (cortada) r = ""; else if (r == "") r = tarde ? Idi.T("Tardó demasiado y la corté. Probá de nuevo.") : Falla(m, error); else { string[] turno = new[] { titulo ?? pregunta, r, mini, grande }; j.turnos.Add(turno); if (pedidas.Count > 0) nuevo = turno; GuardarSesion(j); if (j.turnos.Count > 4) j.turnos[j.turnos.Count - 5][3] = ""; while (j.turnos.Count > 20) j.turnos.RemoveAt(0); }
+        if (cortada) r = ""; else if (r == "") r = tarde ? Idi.T("Tardó demasiado y la corté. Probá de nuevo.") : Falla(m, error); else { string[] turno = new[] { titulo ?? pregunta, r, mini, grande }; j.turnos.Add(turno); if (hace.Count > 0) accionesDe[turno] = hace; if (pedidas.Count > 0) nuevo = turno; GuardarSesion(j); if (j.turnos.Count > 4) j.turnos[j.turnos.Count - 5][3] = ""; while (j.turnos.Count > 20) j.turnos.RemoveAt(0); }
         if (previa != null && j.turnos.Count > 0 && j.turnos[j.turnos.Count - 1] == previa) r = previa[1];
-        if (actual == j) Mandar(new { op = "jfin", texto = r, ficha = j.ficha, entra = entra }); if (nuevo != null) TraerFotos(j, nuevo, pedidas);
+        if (actual == j) Mandar(new { op = "jfin", texto = r, ficha = j.ficha, entra = entra, acciones = j.turnos.Count > 0 && hace.Count > 0 && !cortada ? AccionesDe(j.turnos[j.turnos.Count - 1]) : null }); if (sola && !cortada) foreach (Accion h in hace) Hacer(h, true); if (nuevo != null) TraerFotos(j, nuevo, pedidas);
     }
     void GuardarFicha(Partida j, string t) {
         j.ficha = Corto(Regex.Replace(t, @"\s+", " ").Trim(), 700); if (j.pid == 0) return;
@@ -412,6 +414,7 @@ partial class Solapita {
             case "jpregunta": Preguntar(T(m, "texto").Trim(), T(m, "foto") == "True", T(m, "con")); return true;
             case "jabrir": AbrirJuego(); return true;
             case "macro": TocoMacro(m); return true;
+            case "jaccion": { int n; Accion a; if (int.TryParse(T(m, "id"), out n) && acciones.TryGetValue(n, out a)) Hacer(a, false); return true; }
             case "jcerrar": CerrarChat(true); return true;
             case "jhondo": Preguntar("", true, T(m, "con"), true); return true;
             case "jcortar": Cortar(); return true;

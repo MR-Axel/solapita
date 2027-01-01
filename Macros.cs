@@ -10,31 +10,44 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-class Macro { public string id = "", nombre = "", pregunta = "", juego = ""; public double[] zona = new double[0]; public bool lista; public int minutos, tecla; }
+class Macro { public string id = "", nombre = "", pregunta = "", juego = ""; public double[] zona = new double[0]; public int minutos, tecla; public string salida = "chat"; /* chat, lista o accion */ public bool lista { get { return salida == "lista"; } } }
 
 partial class Solapita {
     List<Macro> macros; readonly HashSet<int> teclasMacro = new HashSet<int>(); const int DesdeMacros = 200; Process listando; string ArchivoMacros { get { return Path.Combine(datos, "macros.json"); } }
     static List<Macro> DeFabrica() {
         return new List<Macro> {
-            new Macro { id = "comparar", nombre = Idi.T("Comparar objetos"), tecla = 1, pregunta = Idi.T("Compará los objetos que se ven y decime cuál le conviene a mi personaje.") + "\n" + Comparacion },
-            new Macro { id = "ahora", nombre = Idi.T("¿Qué hago ahora?"), tecla = 2, pregunta = Idi.T("Mirá la pantalla y decime qué me conviene hacer ahora, en tres pasos cortos como mucho.") },
-            new Macro { id = "objetivos", nombre = Idi.T("Lista de objetivos"), tecla = 3, lista = true, pregunta = Idi.T("Armá la lista de lo próximo que tengo que hacer para avanzar, en orden, según lo que se ve y mi ficha.") },
-            new Macro { id = "items", nombre = Idi.T("Revisar mis ítems"), tecla = 4, juego = "dota2", pregunta = Idi.T("Mirá mi héroe, mis ítems y los de los enemigos que se vean. Decime si voy bien, qué cambiarías y por qué, en pocas líneas.") },
-            new Macro { id = "compras", nombre = Idi.T("Plan de compras"), tecla = 5, juego = "dota2", lista = true, pregunta = Idi.T("Armá el orden de compra de ítems para mi héroe en esta partida, según mi equipo y los enemigos, con el motivo de cada uno. Primera sección: lo próximo. Segunda: más adelante. Tercera: si pasa tal cosa, tal ítem.") }
+            new Macro { id = "comparar", nombre = Idi.T("Comparar objetos"), tecla = 1, juego = "", salida = "chat", pregunta = Idi.T("Compará los objetos que se ven y decime cuál le conviene a mi personaje.") + "\n" + Comparacion },
+            new Macro { id = "ahora", nombre = Idi.T("¿Qué hago ahora?"), tecla = 2, juego = "", salida = "chat", pregunta = Idi.T("Mirá la pantalla y decime qué me conviene hacer ahora, en tres pasos cortos como mucho.") },
+            new Macro { id = "objetivos", nombre = Idi.T("Lista de objetivos"), tecla = 3, juego = "", salida = "lista", pregunta = Idi.T("Armá la lista de lo próximo que tengo que hacer para avanzar, en orden, según lo que se ve y mi ficha.") },
+            new Macro { id = "build", nombre = Idi.T("Ficha de mi build"), tecla = 5, juego = "pathofexile", salida = "accion", pregunta = Idi.T("Mirá mi personaje y dejame fijada una lista para consultar, sin tildes: qué atributos busco en cada parte del equipo, cuáles no me sirven y qué me falta mejorar primero.") },
+            new Macro { id = "buscar", nombre = Idi.T("Búsqueda para la tienda"), tecla = 6, juego = "pathofexile", salida = "accion", pregunta = Idi.T("Según mi build, armá un texto para el cuadro de búsqueda del juego que resalte los objetos que me sirven, en el idioma del juego que se ve, y dejámelo copiado. Explicá en una línea qué resalta.") },
+            new Macro { id = "items", nombre = Idi.T("Revisar mis ítems"), tecla = 5, juego = "dota", salida = "chat", pregunta = Idi.T("Mirá mi héroe, mis ítems y los de los enemigos que se vean. Decime si voy bien, qué cambiarías y por qué, en pocas líneas.") },
+            new Macro { id = "compras", nombre = Idi.T("Plan de compras"), tecla = 6, juego = "dota", salida = "lista", pregunta = Idi.T("Armá el orden de compra de ítems para mi héroe en esta partida, según mi equipo y los enemigos, con el motivo de cada uno. Primera sección: lo próximo. Segunda: más adelante. Tercera: si pasa tal cosa, tal ítem.") },
+            new Macro { id = "mano", nombre = Idi.T("¿Qué mano juego?"), tecla = 5, juego = "balatro", salida = "chat", pregunta = Idi.T("Mirá mis cartas, mis comodines y los puntos que faltan. Decime qué cartas jugar o descartar, y cuántos puntos da aproximadamente.") },
+            new Macro { id = "tienda", nombre = Idi.T("¿Qué compro?"), tecla = 6, juego = "balatro", salida = "chat", pregunta = Idi.T("Mirá la tienda, mi plata y mis comodines. Decime qué comprar, qué vender y si conviene guardar para el interés.") },
+            new Macro { id = "elegir", nombre = Idi.T("¿Cuál elijo?"), tecla = 5, juego = "deadcells,9kings,skul,isaac,peglin,slay,hades,vampire,keepers", salida = "chat", pregunta = Idi.T("Mirá las opciones que me ofrecen y lo que ya tengo. Decime cuál elegir para esta partida y por qué, en dos frases.") },
+            new Macro { id = "jugada", nombre = Idi.T("Mejor jugada"), tecla = 5, juego = "terraforming,everdell,dune,wingspan,scythe,root,sagrada,munchkin,calico", salida = "chat", pregunta = Idi.T("Mirá el tablero, mis cartas y mis recursos. Decime las dos mejores jugadas de este turno, en orden, con el motivo.") },
+            new Macro { id = "puntos", nombre = Idi.T("Plan de la partida"), tecla = 6, juego = "terraforming,everdell,dune,wingspan,scythe,root,sagrada,munchkin,calico", salida = "lista", pregunta = Idi.T("Según el tablero y mis cartas, armá el plan para sumar más puntos: qué hacer en los próximos turnos y qué no perder de vista de los rivales.") },
+            new Macro { id = "economia", nombre = Idi.T("Revisar mi economía"), tecla = 5, juego = "northgard,frostpunk,billions,tropico,civilization,anno", salida = "chat", pregunta = Idi.T("Mirá mis recursos, mi gente y mis edificios. Decime qué me está frenando y qué construir o cambiar primero.") },
+            new Macro { id = "proximos", nombre = Idi.T("Plan de los próximos minutos"), tecla = 6, juego = "northgard,frostpunk,billions,tropico,civilization,anno", salida = "lista", pregunta = Idi.T("Armá la lista de lo que tengo que construir, investigar y preparar en los próximos minutos, en orden.") },
+            new Macro { id = "buceo", nombre = Idi.T("Qué pescar y mejorar"), tecla = 5, juego = "dave", salida = "lista", pregunta = Idi.T("Según lo que se ve, armá la lista de lo que me conviene pescar, juntar y mejorar en el próximo buceo.") }
         };
     }
     const string Comparacion = "Formato: primera línea, el nombre del que conviene en negrita y el motivo en una frase. Después una tabla de dos columnas, Atributo y Cambio, con una fila por cada atributo distinto: qué gano o pierdo si paso del que tengo puesto al otro. Empezá cada cambio con + si gano o con - si pierdo, y los valores de antes y después entre paréntesis si se ven los dos. Primero lo que más pesa para mi build. Si no se ve cuál tengo puesto, aclaralo en una línea.";
-    void LeerMacros() { if (macros != null) return; try { if (File.Exists(ArchivoMacros)) macros = js.Deserialize<List<Macro>>(File.ReadAllText(ArchivoMacros)); } catch (Exception x) { Registrar(x); } if (macros == null) macros = DeFabrica(); macros.RemoveAll(m => m == null || string.IsNullOrEmpty(m.id) || !Regex.IsMatch(m.id, "^[a-z0-9]{1,40}$")); foreach (Macro m in macros) { m.zona = Zona(m.zona); m.juego = m.juego ?? ""; m.pregunta = m.pregunta ?? ""; m.nombre = m.nombre ?? ""; } }
+    void LeerMacros() { if (macros != null) return; try { if (File.Exists(ArchivoMacros)) macros = js.Deserialize<List<Macro>>(File.ReadAllText(ArchivoMacros)); } catch (Exception x) { Registrar(x); } if (macros == null) macros = DeFabrica(); macros.RemoveAll(m => m == null || string.IsNullOrEmpty(m.id) || !Regex.IsMatch(m.id, "^[a-z0-9]{1,40}$")); foreach (Macro m in macros) { m.zona = Zona(m.zona); m.juego = m.juego ?? ""; m.pregunta = m.pregunta ?? ""; m.nombre = m.nombre ?? ""; if (m.salida != "lista" && m.salida != "accion") m.salida = "chat"; if (Array.IndexOf(Teclas, m.tecla) < 0) m.tecla = 0; } }
     static double[] Zona(double[] z) { return z != null && z.Length == 4 && z[0] >= 0 && z[1] >= 0 && z[2] > .01 && z[3] > .01 && z[0] + z[2] <= 1.001 && z[1] + z[3] <= 1.001 ? z : new double[0]; }
     void GuardarMacros() { Escribir("macros.json", Encoding.UTF8.GetBytes(js.Serialize(macros))); AvisarMacros(); miradaMacros = DateTime.MinValue; }
-    bool Vale(Macro m) { return m.juego == "" || actual.pid != 0 && actual.clave.StartsWith(m.juego, StringComparison.OrdinalIgnoreCase); }
-    void AvisarMacros() { LeerMacros(); Mandar(new { op = "macros", combo = "Ctrl+Alt+F", clave = actual.pid != 0 ? actual.clave : "", juego = actual.pid != 0 ? actual.nombre : "", lista = macros.ConvertAll(m => (object)new { id = m.id, nombre = m.nombre, pregunta = m.pregunta, juego = m.juego, zona = m.zona.Length == 4, lista = m.lista, minutos = m.minutos, tecla = m.tecla, vale = Vale(m) }) }); }
+    // juego puede tener varios nombres separados por coma: se buscan en el programa y en el título de la ventana
+    bool Vale(Macro m) { if (m.juego == "") return true; if (actual.pid == 0) return false; string n = Regex.Replace(Lanzador.Llana(actual.nombre), "[^a-z0-9]", ""); foreach (string j in m.juego.Split(',')) if (j != "" && (actual.clave.StartsWith(j) || n.Contains(j))) return true; return false; }
+    // sin F4: si se escapa el Ctrl, Alt+F4 cierra el juego
+    static readonly int[] Teclas = { 1, 2, 3, 5, 6, 7, 8, 9 };
+    void AvisarMacros() { LeerMacros(); Mandar(new { op = "macros", combo = "Ctrl+Alt+F", clave = actual.pid != 0 ? actual.clave : "", juego = actual.pid != 0 ? actual.nombre : "", lista = macros.ConvertAll(m => (object)new { id = m.id, nombre = m.nombre, pregunta = m.pregunta, juego = m.juego, zona = m.zona.Length == 4, salida = m.salida, lista = m.lista, minutos = m.minutos, tecla = m.tecla, vale = Vale(m) }) }); }
 
     // las teclas se piden solo con un juego abierto, y solo las que se usan en ese juego
     DateTime miradaMacros; string macrosPara = "";
     void PulsoMacros() {
         if (DateTime.UtcNow < miradaMacros) return; miradaMacros = DateTime.UtcNow.AddSeconds(1); LeerMacros(); bool va = general["juego"] && actual.pid != 0; string para = va ? actual.clave : ""; if (para != macrosPara) { macrosPara = para; AvisarMacros(); }
-        for (int n = 1; n <= 8; n++) { bool hay = va && macros.Exists(m => m.tecla == n && Vale(m)); if (hay == teclasMacro.Contains(n)) continue; if (!hay) { teclasMacro.Remove(n); UnregisterHotKey(Handle, DesdeMacros + n); } else { teclasMacro.Add(n); if (!RegisterHotKey(Handle, DesdeMacros + n, callada ? 0x4007u : 0x4003u, (uint)(0x6F + n))) Registrar(new Exception("Ctrl+Alt+F" + n + " ya lo usa otro programa")); } }
+        foreach (int n in Teclas) { bool hay = va && macros.Exists(m => m.tecla == n && Vale(m)); if (hay == teclasMacro.Contains(n)) continue; if (!hay) { teclasMacro.Remove(n); UnregisterHotKey(Handle, DesdeMacros + n); } else { teclasMacro.Add(n); if (!RegisterHotKey(Handle, DesdeMacros + n, callada ? 0x4007u : 0x4003u, (uint)(0x6F + n))) Registrar(new Exception("Ctrl+Alt+F" + n + " ya lo usa otro programa")); } }
         // listas que se actualizan solas: solo con el juego adelante, y de a una
         if (va && listando == null && JuegoAdelante) foreach (VentanaMod v in VentanaMod.Todas) { Macro m = macros.Find(x => x.id == v.Vivo); if (m != null && v.Minutos != m.minutos) { v.Minutos = m.minutos; v.Invalidate(); } if (m == null || m.minutos <= 0 || v.Minimizada || v.Ocupado || DateTime.UtcNow - v.Ultima < TimeSpan.FromMinutes(m.minutos)) continue; PedirLista(m, false); break; }
     }
@@ -42,7 +55,7 @@ partial class Solapita {
     void Correr(Macro m) {
         if (!general["juego"]) return; Partida j = JuegoActivo(); if (j != null && j != actual) { Cortar(); actual = j; }
         if (m.lista) { PedirLista(m, false); return; } if (ia != null || leyendo) { if (!chat) AbrirChat(j); return; }
-        Capturar(m.zona); if (!chat) AbrirChat(j); else MandarJuego(); string motor = MotorIA(); if (motor != "" && Array.IndexOf(Webs, motor) < 0) Mandar(new { op = "jmacro", t = m.nombre, mini = actual.mini }); Preguntar(m.pregunta, actual.captura != null, "", false, m.nombre);
+        Capturar(m.zona); if (!chat) AbrirChat(j); else MandarJuego(); string motor = MotorIA(); if (motor != "" && Array.IndexOf(Webs, motor) < 0) Mandar(new { op = "jmacro", t = m.nombre, mini = actual.mini }); Preguntar(m.pregunta + (m.salida == "accion" ? "\nDejá hecho lo pedido con la línea ACCION que corresponda." : ""), actual.captura != null, "", false, m.nombre, m.salida == "accion");
     }
     void TocoMacro(Dictionary<string, object> d) {
         LeerMacros(); string id = T(d, "id"), que = T(d, "que"); Macro m = macros.Find(x => x.id == id); if (que == "pide") { AvisarMacros(); return; }
@@ -52,7 +65,7 @@ partial class Solapita {
         else if (que == "borra" && m != null) { macros.Remove(m); GuardarMacros(); }
         else if (que == "guarda") {
             string n = T(d, "nombre").Trim(), p = T(d, "pregunta").Trim(); if (n == "" || p == "") return; if (m == null) { if (macros.Count >= 40) return; m = new Macro { id = Guid.NewGuid().ToString("N") }; macros.Add(m); }
-            m.nombre = Corto(n, 40); m.pregunta = Corto(p, 1800); m.lista = T(d, "lista") == "True"; m.juego = Regex.Replace(T(d, "juego").ToLowerInvariant(), "[^a-z0-9_-]", ""); int t; m.tecla = int.TryParse(T(d, "tecla"), out t) && t >= 0 && t <= 8 ? t : 0; GuardarMacros();
+            m.nombre = Corto(n, 40); m.pregunta = Corto(p, 1800); m.salida = T(d, "salida") == "lista" || T(d, "salida") == "accion" ? T(d, "salida") : "chat"; m.juego = Regex.Replace(T(d, "juego").ToLowerInvariant(), "[^a-z0-9_,-]", ""); int t; m.tecla = int.TryParse(T(d, "tecla"), out t) && Array.IndexOf(Teclas, t) >= 0 ? t : 0; GuardarMacros();
         }
     }
     // la zona se guarda en proporción de la pantalla: sirve igual con otra resolución
