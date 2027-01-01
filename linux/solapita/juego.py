@@ -385,6 +385,7 @@ class Modo:
         self.ia, self.leyendo, self.cortes = None, False, 0
         self.elegida = self.modelo = None
         self.ultima_adelante, self.segundos, self.mirando, self.movido = None, 0, False, False
+        self.boton, self.sitio_boton = None, None
         self.claras = [5, 10]
         try:
             p = n.leer_texto('transparencia.txt').split(',')
@@ -481,6 +482,9 @@ class Modo:
             return
         a = self.mirar_ventana()
         self.segundos += 1
+        self.boton_ia()
+        if self.chat and self.gtk() and self.gtk().get_window():
+            self.gtk().get_window().raise_()  # el chat, siempre delante de lo fijado
         if self.segundos % 3 or self.mirando:
             return
         self.cerrados()
@@ -587,15 +591,63 @@ class Modo:
 
         self.n.hilo(self.buscar, a, luego=visto)
 
+    def propias(self):
+        try:
+            from gi.repository import Gtk
+        except (ImportError, ValueError):
+            return []
+        return [(w, w.get_opacity()) for w in Gtk.Window.list_toplevels() if w.get_visible() and (w.get_title() or '').startswith('Solapita')]
+
+    def boton_ia(self):
+        """El chat también se abre y se esconde con un botón, para no soltar el mouse en el juego."""
+        va = self.general('juego') and self.general('botonia') and bool(self.actual.pid)
+        if not va:
+            if self.boton:
+                self.boton.win.hide()
+            return
+        if not self.boton:
+            from . import fijadas
+            try:
+                x, y = (int(v) for v in self.n.leer_texto('botonia.txt').split(','))
+            except ValueError:
+                ax, ay, aa, ah = fijadas.area_de_trabajo()
+                x, y = ax + aa - 60, ay + ah // 3
+            self.boton = fijadas.Ficho(0, 'IA', None, x, y, self.toca_boton, self.sacar_boton)
+            self.boton.win.set_accept_focus(False)
+            self.boton.caja.set_tooltip_text(T('Chat con tu IA (Ctrl+Alt+J)\nClic con la rueda para sacar este botón'))
+            self.sitio_boton = (x, y)
+        if not self.boton.win.get_visible():
+            self.boton.win.show()
+            self.boton.win.move(*self.sitio_boton)
+        elif self.boton.posicion() != self.sitio_boton and not self.boton.desde:
+            self.sitio_boton = self.boton.posicion()
+            self.n.escribir_texto('botonia.txt', '%d,%d' % self.sitio_boton)
+        if self.boton.abierto != self.chat:
+            self.boton.marcar(self.chat)
+            self.boton.caja.set_tooltip_text(T('Chat con tu IA (Ctrl+Alt+J)\nClic con la rueda para sacar este botón'))
+
+    def toca_boton(self):
+        if self.chat:
+            self.cerrar_chat(True)
+        else:
+            self.atajo()
+
+    def sacar_boton(self):
+        self.n.ops['gen']({'k': 'botonia'})
+        self.boton_ia()
+
     def capturar(self, luego):
         from . import captura
         j = self.actual
-        oculto = self.gtk() if self.chat and self.gtk() and self.gtk().get_visible() else None
-        if oculto:
-            oculto.set_opacity(0)
+        # nada de Solapita sale en lo que se le manda a la IA: ni el chat, ni los botones, ni lo fijado
+        ocultas = self.propias()
+        for w, _claro in ocultas:
+            w.set_opacity(0)
 
         def lista(pb, motivo):
-            if oculto:
+            for w, claro in ocultas:
+                w.set_opacity(claro)
+            if self.chat:
                 self.aclarar()
             j.captura, j.mini = None, ''
             if pb is not None and captura.negra(pb):
@@ -610,7 +662,7 @@ class Modo:
                 self.n.mandar({'op': 'javiso', 'texto': motivo})
 
         ventana = j.ventana
-        self.despues(120 if oculto else 0, lambda: captura.capturar(self.n, lista, ventana))
+        self.despues(120 if ocultas else 0, lambda: captura.capturar(self.n, lista, ventana))
 
     def otra_captura(self):
         aviso = {'op': 'javiso', 'texto': T('Volvé al juego y tocá Ctrl+Alt+J para sacar otra captura.')}
@@ -913,6 +965,7 @@ class Modo:
         if not self.general('juego'):
             self.cortar()
             self.cerrar_chat(False)
+        self.boton_ia()
 
 
 def iniciar(n):

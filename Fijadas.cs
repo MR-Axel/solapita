@@ -85,7 +85,7 @@ class Fijada : Form, IFija {
     protected override void OnMouseDoubleClick(MouseEventArgs m) { if (Barra.Contains(m.Location) || Esquina.Contains(m.Location)) return; modo = 0; zoom = 1; Ubicar(0, 0); }
     protected override void OnMouseLeave(EventArgs a) { if (modo == 0) { dentro = false; Invalidate(); } }
     protected override void OnMouseWheel(MouseEventArgs m) { Acercar(zoom * (m.Delta > 0 ? 1.2 : 1 / 1.2) < 1.05 ? 1 : zoom * (m.Delta > 0 ? 1.2 : 1 / 1.2), m.Location); }
-    public void Encima() { if (ficho != null) { ficho.Encima(); return; } SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x213); if (queda != null) queda.Encima(); }
+    public void Encima() { if (ficho != null) { ficho.Encima(); return; } SetWindowPos(Handle, Fijas.Techo, 0, 0, 0, 0, 0x213); if (queda != null) queda.Encima(); }
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x08000088; return c; } }
     protected override void OnHandleCreated(EventArgs a) { base.OnHandleCreated(a); int r = 2; DwmSetWindowAttribute(Handle, 33, ref r, 4); }

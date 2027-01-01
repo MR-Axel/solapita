@@ -45,7 +45,7 @@ partial class Solapita {
     void Recortar() {
         if (Recorte.Abierto != null) { Recorte.Abierto.Close(); return; }
         try {
-            Rectangle s = Screen.PrimaryScreen.Bounds; Bitmap b = new Bitmap(s.Width, s.Height, System.Drawing.Imaging.PixelFormat.Format24bppRgb); using (Graphics g = Graphics.FromImage(b)) g.CopyFromScreen(s.Location, Point.Empty, s.Size);
+            Rectangle s = Screen.PrimaryScreen.Bounds; Bitmap b = new Bitmap(s.Width, s.Height, System.Drawing.Imaging.PixelFormat.Format24bppRgb); using (chat || actual.pid != 0 ? new Afuera() : null) using (Graphics g = Graphics.FromImage(b)) g.CopyFromScreen(s.Location, Point.Empty, s.Size);
             Recorte r = new Recorte(b, general["juego"], (que, c) => BeginInvoke((Action)delegate { Recortado(que, c); })); r.Show(); r.Encima();
         } catch (Exception x) { Registrar(x); }
     }

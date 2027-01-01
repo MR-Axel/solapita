@@ -38,6 +38,8 @@ static class Fijas {
         };
     }
     static int Eje(int d, int antes, int ahora) { return antes <= 0 || ahora <= 0 ? 0 : (int)Math.Round((double)d / antes * ahora); }
+    // lo fijado va encima del juego, pero detrás del chat si está abierto
+    public static Func<IntPtr> Chat; public static IntPtr Techo { get { IntPtr h = Chat == null ? IntPtr.Zero : Chat(); return h == IntPtr.Zero ? new IntPtr(-1) : h; } }
     public static void Numerar() {
         foreach (int k in new System.Collections.Generic.List<int>(numeros.Keys)) if (!Todas.Exists(f => f.Id == k)) { numeros.Remove(k); Ocultas.Remove(k); Sueltas.Remove(k); }
         foreach (IFija f in Todas) if (!numeros.ContainsKey(f.Id)) { int n = 1; while (numeros.ContainsValue(n)) n++; numeros[f.Id] = n; if (!DeMesa) Sueltas.Add(f.Id); } if (Numerado != null) Numerado();
@@ -68,9 +70,10 @@ class Ficho : Form {
         id = numero; nombre = como; Vivos.Add(this); abrir = alAbrir; cerrar = alCerrar; letra = nombre == "" ? "?" : nombre.Substring(0, 1).ToUpperInvariant(); using (Graphics g = CreateGraphics()) e = g.DpiX / 96f; int n = (int)(46 * e);
         Text = "Solapita, minimizada"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; DoubleBuffered = true; BackColor = Color.FromArgb(36, 44, 50); Bounds = new Rectangle(lugar, new Size(n, n)); Opacity = .9; Cursor = Cursors.Hand; Refrescar();
     }
-    public void Refrescar() { string t = Fijas.Atajo(id); pista.SetToolTip(this, nombre + (t == "" ? "" : "\n" + t) + Idi.T(abierto ? "\nClic para minimizar, con la rueda se cierra" : "\nClic para abrir, con la rueda se cierra")); Invalidate(); }
+    public void Refrescar() { string t = Fijas.Atajo(id); pista.SetToolTip(this, Dice != null ? Dice : nombre + (t == "" ? "" : "\n" + t) + Idi.T(abierto ? "\nClic para minimizar, con la rueda se cierra" : "\nClic para abrir, con la rueda se cierra")); Invalidate(); }
     // con la ventana a la vista queda como un botón apretado, y otro clic la minimiza
     public bool Abierto { get { return abierto; } set { if (abierto == value) return; abierto = value; Opacity = value ? .99 : .9; if (value) { pulso = 0; late.Stop(); } Refrescar(); } }
+    public string Dice; // otro texto de ayuda, para el botón del chat
     // destello al aparecer, para que no se pierda de vista
     int pulso = 14; readonly System.Windows.Forms.Timer late = new System.Windows.Forms.Timer { Interval = 70 };
     protected override void OnShown(EventArgs a) { base.OnShown(a); Encima(); late.Tick += delegate { if (--pulso <= 0) late.Stop(); Invalidate(); }; late.Start(); }
@@ -88,7 +91,7 @@ class Ficho : Form {
     protected override void OnMouseUp(MouseEventArgs m) { if (antes == null) return; antes = null; Capture = false; if (!movio) { abrir(); return; } Location = Dentro(Location, Size); Fijas.Tocar(); }
     protected override void OnMouseLeave(EventArgs a) { dentro = false; Invalidate(); }
     public static Point Dentro(Point p, Size t) { Rectangle s = SystemInformation.VirtualScreen; s.X += Programa.Corrida; return new Point(Math.Max(s.Left, Math.Min(p.X, s.Right - t.Width)), Math.Max(s.Top, Math.Min(p.Y, s.Bottom - t.Height))); }
-    public void Encima() { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x213); }
+    public void Encima() { SetWindowPos(Handle, Fijas.Techo, 0, 0, 0, 0, 0x213); }
     protected override void Dispose(bool d) { if (d) { Vivos.Remove(this); if (imagen != null) imagen.Dispose(); pista.Dispose(); late.Dispose(); } base.Dispose(d); }
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x08000088; return c; } }

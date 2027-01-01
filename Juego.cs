@@ -176,18 +176,45 @@ partial class Solapita {
         List<string> l = new List<string>(IAs().Keys); l.AddRange(Webs);
         Mandar(new { op = "juego", nombre = actual.nombre, ficha = actual.ficha, mini = actual.mini, turnos = t, hay = actual.pid != 0, ias = l, ia = MotorIA(), modelo = ModeloClaude(), ocupada = ia != null });
     }
+    // nada de Solapita sale en lo que se le manda a la IA: ni el chat, ni los botones, ni lo fijado. Solo mientras dura la captura, así quien transmite o graba las sigue viendo
+    class Afuera : IDisposable {
+        readonly List<Form> invisibles = new List<Form>(), escondidas = new List<Form>();
+        public Afuera() {
+            List<Form> l = new List<Form>(); foreach (Form f in Application.OpenForms) l.Add(f); foreach (Form f in l) if (f.IsHandleCreated && f.Visible) { if (SetWindowDisplayAffinity(f.Handle, 0x11)) invisibles.Add(f); else if (!(f is Solapita)) { ShowWindow(f.Handle, 0); escondidas.Add(f); } }
+            if (invisibles.Count + escondidas.Count > 0) System.Threading.Thread.Sleep(70);
+        }
+        public void Dispose() { foreach (Form f in invisibles) if (!f.IsDisposed) SetWindowDisplayAffinity(f.Handle, 0); foreach (Form f in escondidas) if (!f.IsDisposed) ShowWindow(f.Handle, 8); }
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int n);
+    }
+    // el chat también se abre y se esconde con un botón, para no soltar el mouse en el juego
+    Ficho botonIA; DateTime miradaBoton; string ArchivoBoton { get { return Path.Combine(datos, "botonia.txt"); } }
+    void BotonIA() {
+        if (DateTime.UtcNow < miradaBoton) return; miradaBoton = DateTime.UtcNow.AddMilliseconds(400); Fijas.Chat = () => chat && Visible ? Handle : IntPtr.Zero;
+        bool va = general["juego"] && general["botonia"] && actual.pid != 0 && (JuegoAdelante || chat || Programa.Corrida != 0 || Mia(GetForegroundWindow()) && botonIA != null);
+        if (!va) { if (botonIA != null && botonIA.Visible) botonIA.Hide(); return; }
+        if (botonIA == null) {
+            Rectangle s = Screen.PrimaryScreen.Bounds; float e = Escala(); int n = (int)(46 * e); Point p = new Point(s.Right - n - (int)(14 * e) + Programa.Corrida, s.Top + s.Height / 3); try { if (File.Exists(ArchivoBoton)) { string[] v = File.ReadAllText(ArchivoBoton).Split(','); p = Ficho.Dentro(new Point(int.Parse(v[0]) + Programa.Corrida, int.Parse(v[1])), new Size(n, n)); } } catch (Exception x) { Registrar(x); }
+            botonIA = new Ficho(0, "IA", p, delegate { BeginInvoke((Action)delegate { if (chat) CerrarChat(true); else AbrirJuego(); miradaBoton = DateTime.MinValue; }); }, delegate { BeginInvoke((Action)delegate { general["botonia"] = false; GuardarGeneral(); AvisarGeneral(); miradaBoton = DateTime.MinValue; }); }) { Dice = Idi.T("Chat con tu IA (Ctrl+Alt+J)\nClic con la rueda para sacar este botón") };
+            botonIA.Poner(Globo()); botonIA.Show(); guardado = botonIA.Location;
+        } else if (!botonIA.Visible) botonIA.Show();
+        botonIA.Abierto = chat; botonIA.Encima(); if (guardado != botonIA.Location && MouseButtons == MouseButtons.None) { guardado = botonIA.Location; Escribir("botonia.txt", Encoding.UTF8.GetBytes(guardado.X - Programa.Corrida + "," + guardado.Y)); }
+    }
+    Point guardado;
+    static Bitmap Globo() {
+        Bitmap b = new Bitmap(96, 96); using (Graphics g = Graphics.FromImage(b)) using (Pen p = new Pen(Color.FromArgb(150, 224, 217), 7.5f) { LineJoin = System.Drawing.Drawing2D.LineJoin.Round }) using (SolidBrush q = new SolidBrush(Color.FromArgb(150, 224, 217))) {
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; using (System.Drawing.Drawing2D.GraphicsPath t = new System.Drawing.Drawing2D.GraphicsPath()) { t.AddArc(10, 14, 30, 30, 180, 90); t.AddArc(56, 14, 30, 30, 270, 90); t.AddArc(56, 42, 30, 30, 0, 90); t.AddLine(46, 72, 28, 88); t.AddLine(28, 88, 28, 72); t.AddArc(10, 42, 30, 30, 90, 90); t.CloseFigure(); g.DrawPath(p, t); } for (int i = 0; i < 3; i++) g.FillEllipse(q, 26 + i * 17, 38, 10, 10);
+        } return b;
+    }
     void Capturar() {
         try {
-            Rectangle s = Screen.PrimaryScreen.Bounds; bool tapada = Visible && arriba;
-            if (tapada) { SetWindowDisplayAffinity(Handle, 0x11); System.Threading.Thread.Sleep(70); }
-            try {
+            Rectangle s = Screen.PrimaryScreen.Bounds; using (new Afuera()) {
                 using (Bitmap b = new Bitmap(s.Width, s.Height)) {
                     using (Graphics g = Graphics.FromImage(b)) g.CopyFromScreen(s.Location, Point.Empty, s.Size);
                     int luz = 0; for (int i = 1; i < 12; i++) for (int k = 1; k < 12; k++) { Color c = b.GetPixel(s.Width * i / 12, s.Height * k / 12); luz = Math.Max(luz, c.R + c.G + c.B); }
                     if (luz < 12) { actual.captura = null; actual.mini = ""; Mandar(new { op = "javiso", texto = Idi.T("La captura salió negra. Poné el juego en \"ventana sin bordes\".") }); return; }
                     actual.captura = Achicar(b, 1568, 82); actual.mini = "data:image/jpeg;base64," + Convert.ToBase64String(Achicar(b, 300, 75));
                 }
-            } finally { if (tapada) SetWindowDisplayAffinity(Handle, 0); }
+            }
         } catch (Exception x) { Registrar(x); actual.captura = null; actual.mini = ""; }
     }
     public static byte[] Achicar(Bitmap b, int ancho, long calidad) {

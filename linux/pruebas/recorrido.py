@@ -229,6 +229,10 @@ def main():
                 a = json.loads(p.read_text())['argv']
                 ve('WebSearch,WebFetch' in a and '--strict-mcp-config' in a, 'la IA arranca sin herramientas de más')
             foto('5-chat')
+            b = n.compartido['atajo_juego'].__self__.boton
+            ve(b and b.win.get_visible() and b.abierto, 'el botón del chat está, apretado')
+            b.abrir()
+            ve(not v.panel, 'y el mismo botón lo cierra')
             n.recibir({'op': 'jcerrar'})
             juego.kill()
 
