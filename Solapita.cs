@@ -168,7 +168,7 @@ partial class Solapita : Form {
         string mr = Path.Combine(datos, "red.json");
         try { if (File.Exists(mr)) memoria = js.Deserialize<Memoria>(File.ReadAllText(mr)) ?? new Memoria(); } catch (Exception x) { Registrar(x); }
         // reiniciar el programa no adelanta la próxima medición de velocidad
-        proximaMedida = memoria.ultima > 0 ? new DateTime(memoria.ultima, DateTimeKind.Utc).AddHours(6) : memoria.baja.Count > 0 ? DateTime.UtcNow.AddHours(6) : DateTime.UtcNow;
+        proximaMedida = memoria.ultima > 0 ? new DateTime(memoria.ultima, DateTimeKind.Utc).AddHours(Floja ? 1 : 6) : memoria.baja.Count > 0 ? DateTime.UtcNow.AddHours(6) : DateTime.UtcNow;
         string y = Path.Combine(datos, "general.json");
         try { if (File.Exists(y)) { Dictionary<string, bool> ya = js.Deserialize<Dictionary<string, bool>>(File.ReadAllText(y)); foreach (KeyValuePair<string, bool> v in ya) if (general.ContainsKey(v.Key)) general[v.Key] = v.Value; if (!ya.ContainsKey("cpu")) general["cpu"] = general["ram"]; if (!ya.ContainsKey("corte")) general["corte"] = general["red"]; } } catch (Exception x) { Registrar(x); }
         string g = Path.Combine(datos, "reloj.json");
@@ -329,7 +329,7 @@ partial class Solapita : Form {
         if (Programa.RedDePrueba != "") try { string z = File.ReadAllText(Programa.RedDePrueba).Trim(); if (z != "") e2 = z; } catch (IOException) { }
         MirarCorte(e2, a, s);
         nivelInf = e2 == "bien" ? "" : e2 == "cable" || e2 == "internet" || e2 == "dns" ? "mal" : "medio"; redInf = e2 == "cable" ? Idi.T("Sin conexión a la red") : e2 == "internet" ? Idi.T("Sin internet") : (wifi && redWifi != "" ? redWifi : Idi.T(wifi ? "Wifi" : "Cable")) + (Actual(muestras) > 0 ? " · " + Actual(muestras) + " ms" : "");
-        if (Visible) Mandar(new { op = "red", estado = e2, baja = vb, sube = vu, ms = Actual(muestras), @base = memoria.ms.Count < 6 ? 0 : bl, ruido = Ruido(muestras), ruidoBase = br, perdida = Perdida(muestras), vd = ult, vu = memoria.sube.Count > 0 ? memoria.sube[memoria.sube.Count - 1] : 0, vb = memoria.baja.Count < 2 ? 0 : nb, vbs = memoria.sube.Count < 2 ? 0 : Normal(memoria.sube), wifi = wifi, nombre = redWifi, enlace = enlace, probando = probando, cuando = memoria.cuando });
+        if (Visible) Mandar(new { op = "red", estado = e2, baja = vb, sube = vu, ms = Actual(muestras), @base = memoria.ms.Count < 6 ? 0 : bl, ruido = Ruido(muestras), ruidoBase = br, perdida = Perdida(muestras), vd = ult, vu = memoria.sube.Count > 0 ? memoria.sube[memoria.sube.Count - 1] : 0, vb = memoria.baja.Count < 2 ? 0 : nb, vbs = memoria.sube.Count < 2 ? 0 : Normal(memoria.sube), wifi = wifi, nombre = redWifi, enlace = enlace, probando = probando, fallo = noMidio, cuando = memoria.cuando });
     }
     // lo que la barra aprendió de esta conexión
     public class Memoria { public List<int> ms = new List<int>(); public List<int> ruido = new List<int>(); public List<double> baja = new List<double>(); public List<double> sube = new List<double>(); public double enlace; public string cuando = ""; public long ultima; }
@@ -362,11 +362,13 @@ partial class Solapita : Form {
         try {
             double b = await Task.Run(() => Caudal(false)); double s = b > 0 ? await Task.Run(() => Caudal(true)) : 0;
             if (b > 0) { memoria.baja.Add(Math.Round(b, 1)); if (s > 0) memoria.sube.Add(Math.Round(s, 1)); while (memoria.baja.Count > 40) memoria.baja.RemoveAt(0); while (memoria.sube.Count > 40) memoria.sube.RemoveAt(0); memoria.cuando = DateTime.Now.ToString("d/M ") + Idi.Hora(DateTime.Now); memoria.ultima = DateTime.UtcNow.Ticks; GuardarRed(); }
-            // si salió baja, se repite en 10 minutos para confirmar
-            bool floja = memoria.baja.Count >= 3 && b < Normal(memoria.baja) * .5 || s > 0 && memoria.sube.Count >= 3 && s < Normal(memoria.sube) * .5; proximaMedida = DateTime.UtcNow.AddMinutes(b <= 0 ? 60 : floja && ++repite < 2 ? 10 : 360); if (!floja) repite = 0;
-        } catch (Exception x) { Registrar(x); proximaMedida = DateTime.UtcNow.AddHours(1); } finally { probando = false; }
+            // si salió baja se confirma a los 10 minutos, y después cada vez más espaciado: así se nota cuando se arregla
+            noMidio = b <= 0; if (b > 0 && !Floja) repite = 0; proximaMedida = DateTime.UtcNow.AddMinutes(b <= 0 ? 60 : !Floja ? 360 : repite < Repasos.Length ? Repasos[repite++] : 360);
+        } catch (Exception x) { Registrar(x); noMidio = true; proximaMedida = DateTime.UtcNow.AddHours(1); } finally { probando = false; }
     }
-    int repite;
+    int repite; bool noMidio; static readonly int[] Repasos = { 10, 60, 180 };
+    static bool Baja(List<double> l) { return l.Count >= 3 && l[l.Count - 1] < Normal(l) * .5; }
+    bool Floja { get { return Baja(memoria.baja) || Baja(memoria.sube); } }
     // megas por segundo, contra el medidor público de Cloudflare: 4 conexiones, 4 segundos, el primero no cuenta
     async Task<double> Caudal(bool subir) {
         long total = 0; Stopwatch w = Stopwatch.StartNew(); long desde = -1; double t0 = 0; byte[] datosS = new byte[250000]; int mal = 0;

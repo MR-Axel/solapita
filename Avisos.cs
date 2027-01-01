@@ -68,7 +68,8 @@ partial class Solapita {
         bool cable = estado == "cable", mal = cable || estado == "internet";
         if (paso > 20 && huboRed) { corteGracia = a.AddSeconds(30); if (!corteAvisado) corteDesde = DateTime.MinValue; }
         if (!mal) {
-            huboRed = true; DateTime d = corteDesde; corteDesde = DateTime.MinValue; if (!corteAvisado) return; corteAvisado = false; CerrarCorte(); if (!general["corte"]) return;
+            huboRed = true; DateTime d = corteDesde; if (d != DateTime.MinValue && Floja) { proximaMedida = a.AddMinutes(2); repite = 0; } // volvió la conexión, quizás reiniciaron el módem: se mide de nuevo
+            corteDesde = DateTime.MinValue; if (!corteAvisado) return; corteAvisado = false; CerrarCorte(); if (!general["corte"]) return;
             int min = (int)Math.Round((a - d).TotalMinutes); Cartel.Completa = PantallaCompleta;
             corte = new Cartel(Idi.T("Volvió internet"), min < 1 ? Idi.T("Fue menos de un minuto") : min == 1 ? Idi.T("Estuviste 1 minuto sin conexión") : Idi.T("Estuviste {0} minutos sin conexión", min), "", 8, null); corte.Show(); return;
         }

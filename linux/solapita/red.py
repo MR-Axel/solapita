@@ -231,6 +231,9 @@ def recordada(g):
     return m
 
 
+REPASOS = 600, 3600, 10800
+
+
 class Red:
     def __init__(self, n):
         self.n, self.estado = n, Estado(n)
@@ -247,7 +250,8 @@ class Red:
         self.corte_desde = self.corte_gracia = 0.0
         # reiniciar el programa no adelanta la próxima medición de velocidad
         u = self.memoria['ultima']
-        self.proxima_medida = u + 21600 if u > 0 else self.inicio + 21600 if self.memoria['baja'] else self.inicio
+        self.no_midio = False
+        self.proxima_medida = u + (3600 if self.floja() else 21600) if u > 0 else self.inicio + 21600 if self.memoria['baja'] else self.inicio
 
     def pulso(self, *a):
         e = self.estado
@@ -294,6 +298,8 @@ class Red:
         if not cable and estado != 'internet':
             self.hubo_red, desde, avisado = True, self.corte_desde, self.corte_avisado
             self.corte_desde, self.corte_avisado = 0.0, False
+            if desde and self.floja():  # volvió la conexión, quizás reiniciaron el módem: se mide de nuevo
+                self.proxima_medida, self.repite = ahora + 120, 0
             if avisado:
                 m = round((ahora - desde) / 60)
                 self.avisar_corte(T('Volvió internet'), T('Fue menos de un minuto') if m < 1 else
@@ -315,6 +321,9 @@ class Red:
         if f and self.estado.activo('corte'):
             f(titulo, detalle, boton, accion, clave='corte')
 
+    def floja(self):
+        return any(len(v) >= 3 and v[-1] < normal(v) * .5 for v in (self.memoria['baja'], self.memoria['sube']))
+
     def con_nombre(self, s):
         self.nombre = s
 
@@ -332,7 +341,7 @@ class Red:
                 'ruido': ruido(muestras), 'ruidoBase': br, 'perdida': perdida(muestras), 'vd': ult,
                 'vu': m['sube'][-1] if m['sube'] else 0, 'vb': 0 if len(m['baja']) < 2 else nb,
                 'vbs': 0 if len(m['sube']) < 2 else normal(m['sube']), 'wifi': wifi, 'nombre': self.nombre if wifi else '',
-                'enlace': self.enlace, 'probando': self.probando, 'cuando': m['cuando']}
+                'enlace': self.enlace, 'probando': self.probando, 'fallo': self.no_midio, 'cuando': m['cuando']}
 
     def probar_en_hilo(self, con_dns):
         try:
@@ -395,18 +404,17 @@ class Red:
             d = datetime.datetime.now()
             m['cuando'], m['ultima'] = '%d/%d %s' % (d.day, d.month, hora(d)), ahora
             self.n.escribir('red.json', m)
-        # si salió baja, se repite en 10 minutos para confirmar
-        floja = (len(m['baja']) >= 3 and b < normal(m['baja']) * .5) or (s > 0 and len(m['sube']) >= 3 and s < normal(m['sube']) * .5)
+        # si salió baja se confirma a los 10 minutos, y después cada vez más espaciado: así se nota cuando se arregla
+        self.no_midio = b <= 0
         espera = 3600
         if b > 0:
             espera = 21600
-            if floja:
+            if not self.floja():
+                self.repite = 0
+            elif self.repite < len(REPASOS):
+                espera = REPASOS[self.repite]
                 self.repite += 1
-                if self.repite < 2:
-                    espera = 600
         self.proxima_medida = ahora + espera
-        if not floja:
-            self.repite = 0
 
     def op_red(self, m):
         if texto(m, 'm') == 'medir':

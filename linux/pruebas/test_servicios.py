@@ -89,7 +89,7 @@ class Red(unittest.TestCase):
             r.anotar(20)
         self.assertEqual(n.datos['red.json']['ms'], [20])
         m = r.mensaje(1000, 10, True)
-        self.assertEqual(set(m), {'op', 'estado', 'baja', 'sube', 'ms', 'base', 'ruido', 'ruidoBase', 'perdida', 'vd', 'vu',
+        self.assertEqual(set(m), {'op', 'estado', 'fallo', 'baja', 'sube', 'ms', 'base', 'ruido', 'ruidoBase', 'perdida', 'vd', 'vu',
                                   'vb', 'vbs', 'wifi', 'nombre', 'enlace', 'probando', 'cuando'})
         self.assertEqual((m['estado'], m['ms'], m['base']), ('bien', 20, 0))
         self.assertEqual(r.mensaje(0, 0, False)['estado'], 'cable')
@@ -111,7 +111,14 @@ class Red(unittest.TestCase):
             r.medido((10, 5))
             self.assertEqual(r.proxima_medida, 1600)
             r.medido((10, 5))
+            self.assertEqual(r.proxima_medida, 1000 + 3600)
+            r.corte_desde, r.hubo_red = 990, True
+            r.mirar_corte('bien', 1000, 2)
+            self.assertEqual(r.proxima_medida, 1120)  # volvió la conexión: mide pronto
+            r.medido((100, 50))
             self.assertEqual(r.proxima_medida, 1000 + 21600)
+            r.medido((0, 0))
+            self.assertTrue(r.mensaje(0, 0, True)['fallo'])
             r = red.Red(Falso({'red.json': {'baja': [100, 100, 100], 'sube': [50, 50, 50]}}))
             r.medido((100, 10))
             self.assertEqual(r.proxima_medida, 1600)
