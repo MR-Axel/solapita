@@ -262,6 +262,8 @@ def main():
         def solapita_abierta():
             ve(v.tira.abierta == 1, 'la solapita se abre: %s' % v.tira.abierta)
             foto('5-solapita')
+
+        def traer():
             v.ajustar(False, False)
 
         def fin():
@@ -277,7 +279,7 @@ def main():
         for f, espera in ((barra, 3500), (config, 3500), (equipo, 1500), (general, 1500), (copiar, 2000), (fijar, 2000), (pagina, 5000), (mod, 2500), (fijas, 1500), (numeros, 1500),
                           (esconde, 2500), (en_ventana, 2000), (movida, 1800), (minimizado, 5000), (vuelve, 4000), (ingles, 1500), (espaniol, 3500), (otra_vez, 3500),
                           (chat, 5000), (contesta, 4000), (sola, 1200), (sola_borde, 1200), (sola_vuelve, 1500), (a_mano, 1000), (solapita, 800),
-                          (solapita_abierta, 1000), (fin, 1000)):
+                          (solapita_abierta, 1500), (traer, 2000), (fin, 1000)):
             def paso(f=f):
                 try:
                     f()
