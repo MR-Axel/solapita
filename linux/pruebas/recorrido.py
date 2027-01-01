@@ -25,6 +25,7 @@ print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "re
 ''' % str(D / 'pedido.json'))
 (BIN / 'claude').chmod(0o755)
 os.environ['SOLAPITA_PRUEBA_COPIADO'] = '1'
+os.environ['SOLAPITA_FLUIDA'] = '1'
 os.environ['PATH'] = '%s:%s' % (BIN, os.environ['PATH'])
 datos = D / 'datos'
 datos.mkdir()
@@ -227,7 +228,44 @@ def main():
             n.recibir({'op': 'jcerrar'})
             juego.kill()
 
+        velos = []
+
+        def sola():
+            velar = v._velar
+            v._velar = lambda x: (velos.append(x), velar(x))[1]
+            n.recibir({'op': 'gen', 'k': 'auto'})
+            v._ocultar()
+
+        def sola_borde():
+            ve(v.oculta and not v.gtk.get_visible(), 'sola: se esconde')
+            ve(not v.tira.get_visible() and v.franja.get_visible(), 'sola: sin solapita, queda el borde')
+            _x, _y, _a, al = v._medidas()
+            ve(v.franja.get_size()[1] == al - 98, 'sola: vale todo el borde: %s' % (v.franja.get_size(),))
+            velos.clear()
+            v.al_frente(foco=False)
+
+        def sola_vuelve():
+            ve(v.gtk.get_visible() and v.velo == 1, 'sola: aparece entera: %s' % v.velo)
+            print('      transición: %s' % [round(x, 2) for x in velos], flush=True)
+            v.por_borde = True
+            v._irse_pronto()
+
+        def a_mano():
+            ve(not v.gtk.get_visible() or v.gtk.has_toplevel_focus(), 'sola: al sacar el mouse se va')
+            n.recibir({'op': 'gen', 'k': 'auto'})
+            v.ajustar(False, True)
+
+        def solapita():
+            ve(v.tira.get_visible() and not v.gtk.get_visible(), 'a mano: queda la solapita')
+            v.tira._abrir(1)
+
+        def solapita_abierta():
+            ve(v.tira.abierta == 1, 'la solapita se abre: %s' % v.tira.abierta)
+            foto('5-solapita')
+            v.ajustar(False, False)
+
         def fin():
+            ve(v.gtk.get_visible() and v.velo == 1, 'vuelve entera')
             ve(not v.panel, 'cierra el panel')
             foto('6-final')
             t = n.leer_texto('errores.txt')
@@ -238,7 +276,8 @@ def main():
         t = 5000
         for f, espera in ((barra, 3500), (config, 3500), (equipo, 1500), (general, 1500), (copiar, 2000), (fijar, 2000), (pagina, 5000), (mod, 2500), (fijas, 1500), (numeros, 1500),
                           (esconde, 2500), (en_ventana, 2000), (movida, 1800), (minimizado, 5000), (vuelve, 4000), (ingles, 1500), (espaniol, 3500), (otra_vez, 3500),
-                          (chat, 5000), (contesta, 4000), (fin, 1000)):
+                          (chat, 5000), (contesta, 4000), (sola, 1200), (sola_borde, 1200), (sola_vuelve, 1500), (a_mano, 1000), (solapita, 800),
+                          (solapita_abierta, 1000), (fin, 1000)):
             def paso(f=f):
                 try:
                     f()

@@ -107,7 +107,7 @@ partial class Solapita {
         if (aclara != null) aclara.Dispose(); System.Windows.Forms.Timer t = aclara = new System.Windows.Forms.Timer { Interval = 15 };
         t.Tick += delegate { double d = meta - claraVa; if (Math.Abs(d) < 1.5) { claraVa = meta; t.Dispose(); if (aclara == t) aclara = null; } else claraVa += d * .3; Alfa(); }; t.Start();
     }
-    void Alfa() { int e = GetWindowLong(Handle, -20); if ((e & 0x80000) == 0) SetWindowLong(Handle, -20, e | 0x80000); SetLayeredWindowAttributes(Handle, 0, (byte)Math.Max(0, Math.Min(255, Math.Round(claraVa))), 2); }
+    void Alfa() { int e = GetWindowLong(Handle, -20); if ((e & 0x80000) == 0) SetWindowLong(Handle, -20, e | 0x80000); SetLayeredWindowAttributes(Handle, 0, (byte)Math.Max(0, Math.Min(255, Math.Round(claraVa * velo))), 2); }
     void Aclarar() { Aclarar(!chat ? claraBarra : ancho > 360 ? Math.Min(claraPanel, 3) : claraPanel); } // la foto en grande, casi opaca para poder leerla
     void Panel(int alto) {
         Rectangle a = Screen.PrimaryScreen.Bounds; float e; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f; int n = Math.Min((int)(ancho * e), a.Width - 24), m = (int)(12 * e), h = Math.Min((int)(alto * e), a.Height - 2 * m);
@@ -142,7 +142,7 @@ partial class Solapita {
     void AbrirChat() { AbrirChat(actual.pid != 0 ? actual : null); }
     void AbrirChat(Partida j) {
         IntPtr f = GetForegroundWindow();
-        if (!chat) { anterior = f; chat = true; porBorde = false; sostenida = false; Panel(122); Aclarar(); }
+        if (!chat) { Entera(); anterior = f; chat = true; porBorde = false; sostenida = false; Panel(122); Aclarar(); }
         NoActivar(j != null); if (!Visible) Visible = true; Nivel(true); MandarJuego(); Esperar();
     }
     // deja el cursor en el panel: con un juego adelante por el teclado aparte, si no con el foco normal
@@ -393,7 +393,7 @@ partial class Solapita {
             case "jescribir": if (chat && teclado == null) Esperar(); return true;
             case "jclara": { int v = Tope((int)double.Parse(T(m, "v"), System.Globalization.CultureInfo.InvariantCulture)); if (T(m, "k") == "panel") claraPanel = v; else claraBarra = v; Aclarar(v); if (T(m, "fin") == "True") { Aclarar(); Escribir("transparencia.txt", Encoding.UTF8.GetBytes(claraBarra + "," + claraPanel)); } return true; }
             case "jpegar": if (chat) Pegar(Papel.Leer()); return true;
-            case "jprueba": if (callada) { if (T(m, "k") == "marca") Pagina.Todas[0].Marcar(); else if (T(m, "k") == "mod") Pagina.AMod(Pagina.Todas[0]); else if (T(m, "k") == "mouse") { string[] xy = T(m, "t").Split(','); Programa.MouseDePrueba = new Point(int.Parse(xy[0]), int.Parse(xy[1])); } else if (T(m, "k") == "frente") { Programa.FrenteDePrueba = new IntPtr(long.Parse(T(m, "t"))); AlCambiar(IntPtr.Zero, 3, Programa.FrenteDePrueba.Value, 0, 0, 0, 0); } else if (T(m, "k") == "encima") { Pagina.EncimaDePrueba = true; if (T(m, "t") != "") Pagina.AltoDePrueba = int.Parse(T(m, "t")); } else if (T(m, "k") == "baja") Pagina.Todas[0].Minimizar(); else if (T(m, "k") == "papel") Papel.Prueba = T(m, "t"); else if (T(m, "k") == "suelta") Soltar(); else Llega(T(m, "k"), T(m, "t")); } return true; // solo en pruebas
+            case "jprueba": if (callada) { if (T(m, "k") == "barra") int.TryParse(T(m, "t"), out Programa.BarraDePrueba); else if (T(m, "k") == "marca") Pagina.Todas[0].Marcar(); else if (T(m, "k") == "mod") Pagina.AMod(Pagina.Todas[0]); else if (T(m, "k") == "mouse") { string[] xy = T(m, "t").Split(','); Programa.MouseDePrueba = new Point(int.Parse(xy[0]), int.Parse(xy[1])); } else if (T(m, "k") == "frente") { Programa.FrenteDePrueba = new IntPtr(long.Parse(T(m, "t"))); AlCambiar(IntPtr.Zero, 3, Programa.FrenteDePrueba.Value, 0, 0, 0, 0); } else if (T(m, "k") == "encima") { Pagina.EncimaDePrueba = true; if (T(m, "t") != "") Pagina.AltoDePrueba = int.Parse(T(m, "t")); } else if (T(m, "k") == "baja") Pagina.Todas[0].Minimizar(); else if (T(m, "k") == "papel") Papel.Prueba = T(m, "t"); else if (T(m, "k") == "suelta") Soltar(); else Llega(T(m, "k"), T(m, "t")); } return true; // solo en pruebas
             case "jmover": Arrastrar(); return true;
             case "jnueva": Cortar(); actual.turnos.Clear(); GuardarSesion(actual); MandarJuego(); return true;
             case "jficha": GuardarFicha(actual, T(m, "texto")); return true;

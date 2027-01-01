@@ -1,6 +1,7 @@
 """La ventana: barra sin bordes a la derecha, la vista web, el puente y los estados."""
 import json
 import math
+import os
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -10,7 +11,7 @@ import gi
 gi.require_version('Soup', '3.0')
 from gi.repository import Gdk, GdkX11, Gio, GLib, Gtk, Soup, WebKit2
 
-from solapita import idiomas, sistema
+from solapita import idiomas, memoria, sistema
 from solapita.idiomas import T
 
 ANCHO, MARGEN = 332, 12
@@ -48,6 +49,55 @@ def _limpiar_fondo(_w, cr):
     return False
 
 
+TIRA = 34, 88  # la solapita del borde
+
+
+def suave(x):
+    x = 1 - max(0, min(1, x))
+    return 1 - x ** 3
+
+
+class Fluidez:
+    """Cuándo conviene animar: se decide solo, según la PC y cómo viene andando."""
+    lentas = 0
+
+    @classmethod
+    def hay(cls):
+        g = Gtk.Settings.get_default()
+        return cls.lentas < 2 and bool(g and g.get_property('gtk-enable-animations')) and cls.alcanza(memoria.mensaje(memoria._leer('/proc/meminfo')), os.cpu_count() or 1)
+
+    @staticmethod
+    def alcanza(m, nucleos):
+        return bool(m) and nucleos >= 4 and m['total'] >= 5.5 and m['uso'] < 92
+
+    @classmethod
+    def anotar(cls, cuadros, ms):
+        """Si salió a los saltos dos veces, no se anima más hasta reiniciar."""
+        mala = ms > 300 if cuadros < 3 else ms / cuadros > 45
+        cls.lentas = cls.lentas + 1 if mala else max(0, cls.lentas - 1)
+
+
+def animar(ms, paso, fin=None):
+    """Llama a paso(0..1) hasta terminar. Devuelve cómo cortarla."""
+    t0, cuenta, viva = GLib.get_monotonic_time(), [0], [True]
+
+    def tic():
+        if not viva[0]:
+            return False
+        cuenta[0] += 1
+        pasaron = (GLib.get_monotonic_time() - t0) / 1000
+        paso(suave(pasaron / ms))
+        if pasaron < ms:
+            return True
+        viva[0] = False
+        Fluidez.anotar(cuenta[0], pasaron)
+        if fin:
+            fin()
+        return False
+    GLib.timeout_add(15, tic)
+    return lambda: viva.__setitem__(0, False)
+
+
 class Borde(Gtk.Window):
     """Ventanita pegada al borde. Sin consultar el mouse: en Wayland solo llegan los eventos propios."""
 
@@ -57,7 +107,7 @@ class Borde(Gtk.Window):
         self.set_type_hint(Gdk.WindowTypeHint.DOCK)
         self.set_accept_focus(False)
         self.set_keep_above(True)
-        self.encima, self.dibujo = False, dibujo
+        self.encima, self.dibujo, self.abierta, self._corta = False, dibujo, 0, None
         self.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK | Gdk.EventMask.BUTTON_PRESS_MASK)
         self.connect('draw', self._pintar)
         self.connect('enter-notify-event', lambda w, e: self._cambia(True, entra, e))
@@ -68,9 +118,20 @@ class Borde(Gtk.Window):
 
     def _cambia(self, encima, f, e):
         self.encima = encima
-        self.queue_draw()
+        if self.dibujo:
+            self._abrir(1 if encima else 0)
         f(e)
         return False
+
+    def _abrir(self, a):
+        if self._corta:
+            self._corta()
+        de = self.abierta
+
+        def paso(x):
+            self.abierta = de + (a - de) * x
+            self.queue_draw()
+        self._corta = animar(160, paso) if Fluidez.hay() else paso(1)
 
     def _pintar(self, w, cr):
         _limpiar_fondo(w, cr)
@@ -98,6 +159,7 @@ class Ventana:
         self._entrada = self._salida_borde = 0
         self.arrastrada, self._esquina, self._lugar = False, (0, 0), None
         self._area = self._indicador = self._item_visible = None
+        self.velo, self._claro, self._corta, self._yendose = 1, 1, None, False
 
         w = self.gtk = Gtk.Window(title='Solapita')
         _sin_adornos(w)
@@ -245,13 +307,24 @@ class Ventana:
             self.gtk.set_size_request(ancho, alto)
             self.gtk.resize(ancho, alto)
             self.gtk.move(x + an - ancho - MARGEN + self.corrida, y + MARGEN)
-        self.tira.poner(x + an - 20 + self.corrida, y + 48, 20, 72)
+        self.tira.poner(x + an - TIRA[0] + self.corrida, y + 40, *TIRA)
         self._ubicar_franja()
+
+    @property
+    def sola(self):
+        """Se esconde sola: sin solapita, aparece al llevar el mouse al borde. Fijada manda, y se queda."""
+        return bool(self.n.compartido.get('general', {}).get('auto')) and not self.fijada
+
+    @property
+    def oculta(self):
+        return self.escondida or self.sola
 
     def _ubicar_franja(self):
         x, y, an, al = self._area
         # escondida: la mitad central de la última columna. Asomada: todo el margen, para que no se vaya
         ancho, y0, alto = (MARGEN, y, al) if self.por_borde else (1, y + al // 4, al // 2)
+        if self.sola and not self.por_borde and self.n.compartido.get('general', {}).get('borde', True):
+            y0, alto = y + 48, al - 98  # en las puntas están la X de las ventanas maximizadas y otros botones
         self.franja.poner(x + an - ancho + self.corrida, y0, ancho, alto)
 
     def _vigilar_area(self):
@@ -272,29 +345,66 @@ class Ventana:
         self._bordes()
 
     def _bordes(self):
-        escondida = self.escondida and not self.gtk.get_visible() and not self.panel
+        escondida = self.escondida and not self.sola and (not self.gtk.get_visible() or self._yendose) and not self.panel
+        if not escondida:
+            self.tira.abierta = 0
         self.tira.set_visible(escondida)
-        self.franja.set_visible(not self.panel and (self.por_borde or not self.arriba or not self.gtk.get_visible()))
+        self.franja.set_visible(not self.panel and (self.por_borde or not self.arriba or self._yendose or not self.gtk.get_visible()))
         if self._area:
             self._ubicar_franja()
 
     def mostrar(self):
+        if self.gtk.get_visible() and not self._yendose:
+            return
+        self._cortar()
         if not self.gtk.get_visible():
+            self._velar(0 if self._anima() else 1)
             self.gtk.show()
             self.ubicar()
-            self._bordes()
+        self._pasar(1, 190)
+        self._bordes()
 
     def _ocultar(self):
         self.arriba = self.por_borde = False
-        self.gtk.hide()
+        if not self.gtk.get_visible() or self._yendose:
+            return self._bordes()
+        self._cortar()
+        self._yendose = True
+        self._pasar(0, 140, self._ya_oculta)
         self._bordes()
+
+    def _ya_oculta(self):
+        self._yendose = False
+        self.gtk.hide()
+        self._velar(1)
+        self._bordes()
+
+    # ---- transición al aparecer y al irse
+    def _anima(self):
+        return not self.panel and (not self.n.prueba or 'SOLAPITA_FLUIDA' in os.environ) and Fluidez.hay()
+
+    def _cortar(self):
+        if self._corta:
+            self._corta()
+        self._corta, self._yendose = None, False
+
+    def _velar(self, v):
+        self.velo = v
+        self.gtk.set_opacity(self._claro * v)
+
+    def _pasar(self, a, ms, fin=None):
+        de = self.velo
+        if de == a or not self._anima():
+            self._velar(a)
+            return fin() if fin else None
+        self._corta = animar(ms, lambda x: self._velar(de + (a - de) * x), fin)
 
     def acomodar(self):
         foco = self.gtk.has_toplevel_focus()
         if self.panel:
             self.mostrar()
             return self.nivel(True)
-        if self.escondida and not foco:
+        if self.oculta and not foco:
             return self._ocultar()
         self.mostrar()
         # detrás de las ventanas salvo fijada; una pantalla completa igual la tapa (lo hace GNOME)
@@ -304,7 +414,7 @@ class Ventana:
         # el mismo atajo la devuelve a su lugar
         if foco and alternar and not self.panel and self.arriba and self.gtk.has_toplevel_focus():
             self.por_borde = False
-            if self.escondida:
+            if self.oculta:
                 return self._ocultar()
             return self.nivel(self.fijada)
         self.por_borde = not foco
@@ -349,7 +459,8 @@ class Ventana:
 
     def aclarar(self, porciento):
         """Transparencia de toda la ventana, 0 a 40 %."""
-        self.gtk.set_opacity(1 - max(0, min(40, porciento)) / 100)
+        self._claro = 1 - max(0, min(40, porciento)) / 100
+        self.gtk.set_opacity(self._claro * self.velo)
 
     def _con_foco(self, *_):
         self._cancelar('_salida_borde')
@@ -381,7 +492,7 @@ class Ventana:
                 self.al_frente(foco=False)
                 return False
             self._cancelar('_entrada')
-            self._entrada = GLib.timeout_add(400, asoma)
+            self._entrada = GLib.timeout_add(150 if self.sola else 400, asoma)
 
     def _deja_borde(self, _e):
         self._cancelar('_entrada')
@@ -410,34 +521,40 @@ class Ventana:
         return False
 
     def _pestana(self, w, cr):
-        if not w.encima and self.n.compartido.get('general', {}).get('solapa'):
-            return  # aparece recién al pasar el mouse
+        """Quieta es una rayita separada del borde; con el mouse encima se abre en un botón."""
+        k = w.abierta
         oscuro = Gtk.Settings.get_default().get_property('gtk-application-prefer-dark-theme')
-        tinta = 1 if oscuro else 0.08
-        ancho, alto, r = (18 if w.encima else 12), 72, 11
-        x, y, t = 20 - ancho + 0.5, 0.5, alto - 1
+        acento = (102, 194, 187) if oscuro else (15, 116, 109)
+        quieto = (236, 241, 243, 165) if oscuro else (40, 52, 60, 150)
+        abierto = (36, 44, 50, 244) if oscuro else (255, 255, 255, 250)
+
+        def pone(a, b):
+            cr.set_source_rgba(*[(p + (q - p) * k) / 255 for p, q in zip(a, b)])
+        ancho, alto = 5 + 21 * k, 50 + 18 * k
+        x, y, r = TIRA[0] - 4 - ancho, (TIRA[1] - alto) / 2, min(ancho / 2, 9)
         cr.new_sub_path()
         cr.arc(x + r, y + r, r, math.pi, 1.5 * math.pi)
-        cr.line_to(24, y)
-        cr.line_to(24, y + t)
-        cr.arc(x + r, y + t - r, r, 0.5 * math.pi, math.pi)
+        cr.arc(x + ancho - r, y + r, r, 1.5 * math.pi, 2 * math.pi)
+        cr.arc(x + ancho - r, y + alto - r, r, 0, 0.5 * math.pi)
+        cr.arc(x + r, y + alto - r, r, 0.5 * math.pi, math.pi)
         cr.close_path()
-        if oscuro:
-            cr.set_source_rgba(0.09, 0.11, 0.13, 0.66 if w.encima else 0.22)
-        else:
-            cr.set_source_rgba(0.98, 0.99, 0.99, 0.88 if w.encima else 0.37)
+        pone(quieto, abierto)
         cr.fill_preserve()
-        cr.set_source_rgba(tinta, tinta, tinta, 0.23 if w.encima else 0.10)
+        # un filo del tono contrario: se distingue sobre fondos claros y oscuros
+        pone((0, 0, 0, 90) if oscuro else (255, 255, 255, 120), acento + (110,))
         cr.set_line_width(1)
         cr.stroke()
-        cx, cy, d = 20 - ancho / 2, alto / 2, 3.2
-        cr.set_source_rgba(tinta, tinta, tinta, 0.9 if w.encima else 0.45)
-        cr.set_line_width(1.6)
-        cr.set_line_cap(cairo.LINE_CAP_ROUND)
-        cr.move_to(cx + d / 2, cy - 1.7 * d)
-        cr.line_to(cx - d / 2, cy)
-        cr.line_to(cx + d / 2, cy + 1.7 * d)
-        cr.stroke()
+        a = max(0, k * 1.6 - .6)
+        if a:
+            cx, cy, d = x + ancho / 2, TIRA[1] / 2, 4
+            cr.set_source_rgba(*[c / 255 for c in acento], a)
+            cr.set_line_width(2)
+            cr.set_line_cap(cairo.LINE_CAP_ROUND)
+            cr.set_line_join(cairo.LINE_JOIN_ROUND)
+            cr.move_to(cx + d / 2, cy - 1.5 * d)
+            cr.line_to(cx - d / 2, cy)
+            cr.line_to(cx + d / 2, cy + 1.5 * d)
+            cr.stroke()
 
     # ---- panel del modo juego
     def panel_juego(self, alto, ancho=360):
@@ -456,6 +573,8 @@ class Ventana:
         izq = max(g.x, min(px - ancho, g.x + g.width - ancho))
         arriba = max(g.y, min(py - alto, g.y + g.height - alto))
         recien, self.panel, self.por_borde = not self.panel, True, False
+        self._cortar()
+        self._velar(1)
         if recien:
             self.arrastrada = False
         self._esquina = px, py
@@ -482,7 +601,7 @@ class Ventana:
         self.panel = False
         self.aclarar(sistema.claras(self.n.leer_texto('transparencia.txt'))[0])
         self.ubicar()
-        if self.escondida:
+        if self.oculta:
             return self._ocultar()
         self.nivel(self.fijada)
 
