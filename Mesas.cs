@@ -70,8 +70,8 @@ partial class Solapita {
             }
             foreach (IFija f in new List<IFija>(Fijas.Todas)) {
                 if (f.Juego != j.clave) continue;
-                if (v) { Fijas.Sueltas.Remove(f.Id); if (Fijas.Ocultas.Remove(f.Id)) f.Cara.Show(); }
-                else if (!Fijas.Sueltas.Contains(f.Id) && f.Cara.Visible) { Fijas.Ocultas.Add(f.Id); f.Cara.Hide(); }
+                if (v) { Fijas.Sueltas.Remove(f.Id); if (Fijas.Ocultas.Remove(f.Id)) Fijas.Ver(f, true); }
+                else if (!Fijas.Sueltas.Contains(f.Id) && f.Cara.Visible) { Fijas.Ocultas.Add(f.Id); Fijas.Ver(f, false); }
             }
         }
         // rápido solo mientras la ventana se está moviendo

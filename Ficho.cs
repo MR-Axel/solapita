@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 // lo que está fijado, para listarlo en la barra
-interface IFija { int Id { get; } string Nombre { get; } string Tipo { get; } bool Minimizada { get; } bool Reservada { get; } Task<Lectura> Leer(); Image Mini { get; } string Juego { get; } DateTime Nacio { get; } void Asociar(string j); Puesto Estado(); void Abrir(); void Centrar(); void Cerrar(); void Esconder(); Form Cara { get; } void Llevar(Func<Rectangle, Point> f); }
+interface IFija { int Id { get; } string Nombre { get; } string Tipo { get; } bool Minimizada { get; } bool Reservada { get; } Task<Lectura> Leer(); Image Mini { get; } string Juego { get; } DateTime Nacio { get; } void Asociar(string j); Puesto Estado(); void Abrir(); void Centrar(); void Cerrar(); void Esconder(); Form Cara { get; } Form Queda { get; } void Llevar(Func<Rectangle, Point> f); }
 // lo que la IA puede mirar de una ventana fijada: texto, imagen o las dos
 class Lectura { public string nombre = "", url = "", texto = "", que = ""; public byte[] foto; }
 static class Fijas {
@@ -27,7 +27,9 @@ static class Fijas {
     static readonly System.Collections.Generic.Dictionary<int, int> numeros = new System.Collections.Generic.Dictionary<int, int>(); public static Action Numerado; public static string Combo = "Ctrl+Alt+"; public static readonly System.Collections.Generic.HashSet<int> Andan = new System.Collections.Generic.HashSet<int>();
     // lo de un juego se oculta cuando el juego no está a la vista; lo que la persona pide o fija en ese momento queda suelto hasta que el juego vuelva
     public static readonly System.Collections.Generic.HashSet<int> Ocultas = new System.Collections.Generic.HashSet<int>(), Sueltas = new System.Collections.Generic.HashSet<int>(); public static bool DeMesa;
-    public static bool Soltar(IFija f) { if (!Ocultas.Remove(f.Id)) return false; Sueltas.Add(f.Id); f.Cara.Show(); return true; }
+    public static bool Soltar(IFija f) { if (!Ocultas.Remove(f.Id)) return false; Sueltas.Add(f.Id); Ver(f, true); return true; }
+    // la ventana y su botón se muestran y se esconden juntos
+    public static void Ver(IFija f, bool v) { foreach (Form x in new[] { f.Cara, f.Queda }) if (x != null) { if (v) x.Show(); else x.Hide(); } }
     // adónde va algo que estaba dentro de la ventana del juego: mover es lo mismo que se movió, y con otro tamaño queda en la misma proporción
     public static Func<Rectangle, Point> Paso(Rectangle a, Rectangle b) {
         return delegate(Rectangle r) {
@@ -50,30 +52,35 @@ static class Fijas {
     public static int Numero() { return ++ultimo; } public static void Avisar() { Numerar(); if (Cambio != null) Cambio(); Tocar(); } public static void Tocar() { if (Movio != null) Movio(); }
     // una ventana que quedó fuera de la vista vuelve a la pantalla
     public static void ALaVista(Form f) { Rectangle s = Screen.PrimaryScreen.WorkingArea; s.X += Programa.Corrida; Rectangle v = Rectangle.Intersect(s, f.Bounds); if (v.Width < 80 || v.Height < 60) f.Location = new Point(s.Left + (s.Width - Math.Min(f.Width, s.Width)) / 2, s.Top + (s.Height - Math.Min(f.Height, s.Height)) / 2); }
-    // el botón aparece junto al mouse solo la primera vez; después vuelve siempre adonde la persona lo dejó
-    public static Point Sitio(Point? s, Point mouse, float e) { int n = (int)(46 * e); return s == null ? mouse : Ficho.Dentro(s.Value, new Size(n, n)); }
+    // el botón se queda a la vista también con la ventana abierta: la primera vez va al costado de ella, para no taparla; después, siempre adonde la persona lo dejó
+    public static Point Sitio(Point? s, Form f, float e) {
+        int n = (int)(46 * e), a = (int)(8 * e); if (s != null) return Ficho.Dentro(s.Value, new Size(n, n)); Rectangle z = Screen.FromPoint(new Point(f.Left - Programa.Corrida + f.Width / 2, f.Top + f.Height / 2)).Bounds; z.X += Programa.Corrida;
+        foreach (Point p in new[] { new Point(f.Right + a, f.Top), new Point(f.Left - n - a, f.Top), new Point(f.Right - n, f.Top - n - a), new Point(f.Right - n, f.Bottom + a) }) if (z.Contains(new Rectangle(p, new Size(n, n)))) return p; return EnLaEsquina(f, e);
+    }
     // minimizar, bien a la vista: círculo turquesa con la raya de siempre
     public static void Raya(Graphics g, RectangleF r, float e) { using (SolidBrush f = new SolidBrush(Color.FromArgb(102, 194, 187))) g.FillEllipse(f, r); using (Pen p = new Pen(Color.FromArgb(16, 32, 31), 2.4f * e) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawLine(p, r.X + r.Width * .3f, r.Y + r.Height * .6f, r.Right - r.Width * .3f, r.Y + r.Height * .6f); }
     public static Point EnElMouse(float e) { int n = (int)(46 * e); Point c = Cursor.Position; return Ficho.Dentro(new Point(c.X - n / 2 + Programa.Corrida, c.Y - n / 2), new Size(n, n)); }
 }
 
 class Ficho : Form {
-    Image imagen; readonly string letra; readonly Action abrir, cerrar; readonly float e; bool dentro, movio; Point desde; Point? antes; readonly ToolTip pista = new ToolTip(); readonly int id; readonly string nombre; public static readonly System.Collections.Generic.List<Ficho> Vivos = new System.Collections.Generic.List<Ficho>();
+    Image imagen; readonly string letra; readonly Action abrir, cerrar; readonly float e; bool dentro, movio, abierto; Point desde; Point? antes; readonly ToolTip pista = new ToolTip(); readonly int id; readonly string nombre; public static readonly System.Collections.Generic.List<Ficho> Vivos = new System.Collections.Generic.List<Ficho>();
     public Ficho(int numero, string como, Point lugar, Action alAbrir, Action alCerrar) {
         id = numero; nombre = como; Vivos.Add(this); abrir = alAbrir; cerrar = alCerrar; letra = nombre == "" ? "?" : nombre.Substring(0, 1).ToUpperInvariant(); using (Graphics g = CreateGraphics()) e = g.DpiX / 96f; int n = (int)(46 * e);
         Text = "Solapita, minimizada"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; DoubleBuffered = true; BackColor = Color.FromArgb(36, 44, 50); Bounds = new Rectangle(lugar, new Size(n, n)); Opacity = .9; Cursor = Cursors.Hand; Refrescar();
     }
-    public void Refrescar() { string t = Fijas.Atajo(id); pista.SetToolTip(this, nombre + (t == "" ? "" : "\n" + t) + Idi.T("\nClic para abrir, con la rueda se cierra")); Invalidate(); }
+    public void Refrescar() { string t = Fijas.Atajo(id); pista.SetToolTip(this, nombre + (t == "" ? "" : "\n" + t) + Idi.T(abierto ? "\nClic para minimizar, con la rueda se cierra" : "\nClic para abrir, con la rueda se cierra")); Invalidate(); }
+    // con la ventana a la vista queda como un botón apretado, y otro clic la minimiza
+    public bool Abierto { get { return abierto; } set { if (abierto == value) return; abierto = value; Opacity = value ? .99 : .9; if (value) { pulso = 0; late.Stop(); } Refrescar(); } }
     // destello al aparecer, para que no se pierda de vista
     int pulso = 14; readonly System.Windows.Forms.Timer late = new System.Windows.Forms.Timer { Interval = 70 };
     protected override void OnShown(EventArgs a) { base.OnShown(a); Encima(); late.Tick += delegate { if (--pulso <= 0) late.Stop(); Invalidate(); }; late.Start(); }
     public void Poner(Image i) { Image v = imagen; imagen = i; if (v != null) v.Dispose(); Invalidate(); }
     protected override void OnPaint(PaintEventArgs a) {
-        Graphics g = a.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.InterpolationMode = InterpolationMode.HighQualityBicubic; if (dentro) using (SolidBrush q = new SolidBrush(Color.FromArgb(54, 66, 74))) g.FillRectangle(q, ClientRectangle);
-        if (imagen != null) { float m = Math.Min(26 * e / imagen.Width, 26 * e / imagen.Height), w = imagen.Width * m, h = imagen.Height * m; g.DrawImage(imagen, (Width - w) / 2, (Height - h) / 2, w, h); }
-        else using (Font f = new Font("Segoe UI Semibold", 15f)) TextRenderer.DrawText(g, letra, f, ClientRectangle, Color.FromArgb(102, 194, 187), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        Graphics g = a.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.InterpolationMode = InterpolationMode.HighQualityBicubic; if (dentro || abierto) using (SolidBrush q = new SolidBrush(abierto ? Color.FromArgb(dentro ? 62 : 50, dentro ? 136 : 118, dentro ? 131 : 113) : Color.FromArgb(54, 66, 74))) g.FillRectangle(q, ClientRectangle); if (abierto) using (Pen p = new Pen(Color.FromArgb(150, 224, 217), 4 * e)) g.DrawRectangle(p, 0, 0, Width, Height);
+        if (imagen != null) { float l = (abierto ? 23 : 26) * e, m = Math.Min(l / imagen.Width, l / imagen.Height), w = imagen.Width * m, h = imagen.Height * m; g.DrawImage(imagen, (Width - w) / 2, (Height - h) / 2, w, h); }
+        else using (Font f = new Font("Segoe UI Semibold", 15f)) TextRenderer.DrawText(g, letra, f, ClientRectangle, abierto ? Color.White : Color.FromArgb(102, 194, 187), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         if (pulso > 0) { double f = Math.Abs(Math.Sin(pulso * Math.PI / 5)); using (Pen p = new Pen(Color.FromArgb((int)(40 + 215 * f), 102, 194, 187), 4 * e)) g.DrawRectangle(p, 2 * e, 2 * e, Width - 4 * e, Height - 4 * e); }
-        using (Pen p = new Pen(Color.FromArgb(70, 102, 194, 187), 2 * e)) g.DrawLine(p, Width * .3f, Height - 3 * e, Width * .7f, Height - 3 * e);
+        if (!abierto) using (Pen p = new Pen(Color.FromArgb(70, 102, 194, 187), 2 * e)) g.DrawLine(p, Width * .3f, Height - 3 * e, Width * .7f, Height - 3 * e);
         int k = Fijas.Tecla(id); if (k > 0) Fijas.Chapa(g, k, Width - 18 * e, Height - 18 * e, e);
     }
     protected override void OnMouseDown(MouseEventArgs m) { if (m.Button == MouseButtons.Middle) { cerrar(); return; } if (m.Button != MouseButtons.Left) return; desde = Cursor.Position; antes = Location; movio = false; Capture = true; }

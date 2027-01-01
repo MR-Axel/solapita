@@ -191,6 +191,8 @@ def main():
 
         def ingles():
             ve(fijadas.TODAS[0].ficho is None, 'el atajo la vuelve a abrir')
+            q = fijadas.TODAS[0].queda
+            ve(q and q.win.get_visible() and q.abierto, 'su botón queda, apretado')
             ve(v.gtk.get_size()[0] == 398, 'la barra se ensancha: %s' % (v.gtk.get_size(),))
             ve(v.lista, 'la interfaz carga en inglés')
             js("document.title=document.querySelector('#cf').click()||[...document.querySelectorAll('#pe span')].map(e=>e.textContent).join()+'|'+document.querySelector('#kfi').textContent")

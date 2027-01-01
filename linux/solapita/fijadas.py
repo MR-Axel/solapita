@@ -136,7 +136,7 @@ def _cargar():
     from gi.repository import Gdk as d, GdkPixbuf as p, Gio as io, GLib as l, Gtk as g
     Gtk, Gdk, GLib, Gio, GdkPixbuf = g, d, l, io, p
     css = Gtk.CssProvider()
-    css.load_from_data(b'.solapita-fija, .solapita-fija label { background: #181d21; color: #e9edef; }'
+    css.load_from_data(b'window.solapita-apretado, window.solapita-apretado eventbox { background: #327671; box-shadow: inset 0 0 0 2px #96e0d9; } .solapita-fija, .solapita-fija label { background: #181d21; color: #e9edef; }'
                        b'.solapita-fija button { background: #36424a; color: #fff; border: 0; box-shadow: none; padding: 2px 8px; min-height: 22px; min-width: 22px; }'
                        b'.solapita-fija button label { background: transparent; }'
                        b'.solapita-fija button.fuerte { background: #66c2bb; color: #10201f; }'
@@ -265,7 +265,7 @@ class Ficho:
 
     def __init__(self, id_, nombre, imagen, x, y, abrir, cerrar):
         self.id, self.nombre = id_, nombre
-        self.abrir, self.cerrar, self.desde, self.movio = abrir, cerrar, None, False
+        self.abrir, self.cerrar, self.desde, self.movio, self.abierto = abrir, cerrar, None, False, False
         self.win = ventana('Solapita, minimizada')
         caja = self.caja = Gtk.EventBox()
         caja.set_size_request(46, 46)
@@ -290,9 +290,18 @@ class Ficho:
         self.win.show_all()
         self.refrescar()
 
+    def marcar(self, abierto):
+        """Con la ventana a la vista queda como un botón apretado, y otro clic la minimiza."""
+        self.abierto = abierto
+        c = self.win.get_style_context()
+        (c.add_class if abierto else c.remove_class)('solapita-apretado')
+        self.win.set_opacity(1 if abierto else .9)
+        self.refrescar()
+
     def refrescar(self):
         t = atajo(self.id)
-        self.caja.set_tooltip_text(self.nombre + ('\n' + t if t else '') + T('\nClic para abrir, con la rueda se cierra'))
+        self.caja.set_tooltip_text(self.nombre + ('\n' + t if t else '') + (T('\nClic para minimizar, con la rueda se cierra') if self.abierto
+                                                                             else T('\nClic para abrir, con la rueda se cierra')))
         poner_chapa(self.chapa, self.id)
 
     def _apreta(self, _w, e):
@@ -331,7 +340,7 @@ class Flotante:
     def __init__(self, n, titulo):
         self.n, self.id, self.nombre = n, numero(), titulo
         self.juego, self.nacio = n.compartido.get('juego_clave', lambda: '')(), time.time()
-        self.opaca, self.ficho, self.sitio, self.cerrada = NORMAL, None, None, False
+        self.opaca, self.ficho, self.queda, self.sitio, self.cerrada = NORMAL, None, None, None, False
         self.win = ventana('Solapita, %s fijada' % titulo)
         self.capa = Gtk.Overlay()
         self.win.add(self.capa)
@@ -377,8 +386,8 @@ class Flotante:
         t = atajo(self.id)
         self.b_min.set_tooltip_text(T('Minimizar a un botón') + ('\n' + t if t else ''))
         poner_chapa(self.chapa, self.id)
-        if self.ficho:
-            self.ficho.refrescar()
+        if self.ficho or self.queda:
+            (self.ficho or self.queda).refrescar()
 
     def presentar(self):
         TODAS.append(self)
@@ -409,13 +418,13 @@ class Flotante:
         w.move(x, y)
 
     def llevar(self, f):
-        partes = [('ventana', self.win, self.win.get_size())] + ([('boton', self.ficho.win, (46, 46))] if self.ficho else [])
+        partes = [('ventana', self.win, self.win.get_size())] + ([('boton', (self.ficho or self.queda).win, (46, 46))] if self.ficho or self.queda else [])
         for parte, w, t in partes:
             x, y = self._donde(parte, w)
             nx, ny = f(parte, (x, y, *t))
             if (nx, ny) != (x, y):
                 self._a(parte, w, nx, ny)
-        if not self.ficho and self.sitio is not None:
+        if not self.ficho and not self.queda and self.sitio is not None:
             self.sitio = f('boton', (*self.sitio, 46, 46))
         tocar()
 
@@ -427,6 +436,9 @@ class Flotante:
         if not self.oculta and w.get_visible():
             self.oculta, self._antes = True, self._donde(parte, w)
             w.hide()
+            if self.queda:
+                self.sitio = self.queda.posicion()
+                self.queda.win.hide()
 
     def reaparecer(self):
         if not self.oculta:
@@ -435,6 +447,9 @@ class Flotante:
         parte, w = self._cara()
         x, y = self._antes if time.monotonic() - self._meta.get(parte, (0,))[0] >= .6 else self._meta[parte][1:]
         w.show()
+        if self.queda:
+            self.queda.win.show()
+            self.queda.win.move(*self.sitio)
         self._a(parte, w, x, y)  # al volver, el escritorio puede ponerla en otro lado
         GLib.timeout_add(80, lambda: (not self.cerrada and self._a(parte, w, x, y) if self._cara()[1] is w and not self.oculta else None, False)[1])
 
@@ -469,6 +484,9 @@ class Flotante:
         if self.ficho:
             self.ficho.win.destroy()
             self.ficho = None
+        if self.queda:
+            self.queda.win.destroy()
+            self.queda = None
         if self in TODAS:
             TODAS.remove(self)
         self.al_cerrar()
@@ -480,6 +498,8 @@ class Flotante:
 
     def estado(self):
         (x, y), (a, h) = self.win.get_position(), self.win.get_size()
+        if self.queda and not self.oculta:
+            self.sitio = self.queda.posicion()
         bx, by = self.ficho.posicion() if self.ficho else self.sitio or (0, 0)
         return {'tipo': self.tipo, 'url': '', 'titulo': '', 'icono': '', 'archivo': '', 'opaca': self.opaca, 'zoom': 100,
                 'x': x, 'y': y, 'ancho': a, 'alto': h, 'bx': bx, 'by': by, 'ox': 0, 'oy': 0,
@@ -499,6 +519,9 @@ class Flotante:
             self.minimizar()
         else:
             self.mostrar()
+            if self.sitio is not None:
+                self.queda = self._boton(self.sitio)
+                self.queda.marcar(True)
 
     def a_la_vista(self, x, y):
         ax, ay, aa, ah = area_de_trabajo()
@@ -509,21 +532,34 @@ class Flotante:
         self.win.show_all()
 
     def esconder(self):
-        """Con el teclado, el botón queda en la esquina de la ventana y no donde esté el mouse."""
-        if self.sitio is None:
-            (x, y), (a, _h) = self.win.get_position(), self.win.get_size()
-            self.sitio = (x + a - 46, y)
         self.minimizar()
+
+    def _boton(self, donde):
+        return Ficho(self.id, self.nombre, self.mini, donde[0], donde[1], self.alternar, self.cerrar)
+
+    def _al_costado(self):
+        """La primera vez, al lado de la ventana: el botón se queda y no tiene que taparla."""
+        (x, y), (a, _h) = self.win.get_position(), self.win.get_size()
+        ax, _ay, aa, _ah = area_de_trabajo()
+        for px in (x + a + 8, x - 54):
+            if ax <= px and px + 46 <= ax + aa:
+                return px, y
+        return x + a - 46, y
+
+    def alternar(self):
+        if self.ficho:
+            self.volver()
+        else:
+            self.esconder()
 
     def minimizar(self):
         if self.ficho:
             return
-        if self.sitio is None:
-            mx, my = mouse()
-            donde = (mx - 23, my - 23)
+        if self.queda:
+            self.ficho, self.queda = self.queda, None
+            self.ficho.marcar(False)
         else:
-            donde = self.sitio
-        self.ficho = Ficho(self.id, self.nombre, self.mini, donde[0], donde[1], self.volver, self.cerrar)
+            self.ficho = self._boton(self.sitio or self._al_costado())
         self.win.hide()
         avisar(self.n)
         tocar()
@@ -532,8 +568,8 @@ class Flotante:
         if not self.ficho:
             return
         self.sitio = self.ficho.posicion()
-        self.ficho.win.destroy()
-        self.ficho = None
+        self.queda, self.ficho = self.ficho, None
+        self.queda.marcar(True)
         self.mostrar()
         avisar(self.n)
         tocar()

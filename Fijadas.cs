@@ -16,8 +16,8 @@ class Fijada : Form, IFija {
     double opaca = Fijas.Normal, zoom = 1; PointF origen, origenAntes; // origen: la esquina de la imagen que se ve, en sus propios píxeles
     public static string Recuerdo = ""; public static Action<string> Guardar;
     string juego = Fijas.Juego; readonly DateTime nacio = DateTime.Now; public DateTime Nacio { get { return nacio; } } public void Asociar(string j) { juego = j; Fijas.Tocar(); } public string Juego { get { return juego; } } public Image Imagen { get { return imagen; } } public readonly string Archivo = "img-" + Guid.NewGuid().ToString("N") + ".png";
-    public Puesto Estado() { return new Puesto { tipo = "imagen", archivo = Archivo, opaca = (int)Math.Round(opaca * 100), zoom = (int)Math.Round(zoom * 100), x = Left - Programa.Corrida, y = Top, ancho = Width, alto = Height, ox = (int)origen.X, oy = (int)origen.Y, min = ficho != null, lugar = ficho != null || sitio != null, bx = ficho != null ? ficho.Left - Programa.Corrida : sitio != null ? sitio.Value.X - Programa.Corrida : 0, by = ficho != null ? ficho.Top : sitio != null ? sitio.Value.Y : 0 }; }
-    public void Mostrar(Puesto p) { opaca = Fijas.Nivel(p.opaca); Fijas.Poner(this, opaca); zoom = Math.Max(1, Math.Min(12, p.zoom / 100.0)); Bounds = new Rectangle(new Point(p.x + Programa.Corrida, p.y), Medida(p.ancho)); Fijas.ALaVista(this); Ubicar(p.ox, p.oy); if (p.min || p.lugar) sitio = new Point(p.bx + Programa.Corrida, p.by); if (p.min) { IntPtr h = Handle; Achicar(new Point(p.bx + Programa.Corrida, p.by)); } else { Show(); Encima(); } }
+    public Puesto Estado() { if (queda != null) sitio = queda.Location; return new Puesto { tipo = "imagen", archivo = Archivo, opaca = (int)Math.Round(opaca * 100), zoom = (int)Math.Round(zoom * 100), x = Left - Programa.Corrida, y = Top, ancho = Width, alto = Height, ox = (int)origen.X, oy = (int)origen.Y, min = ficho != null, lugar = ficho != null || sitio != null, bx = ficho != null ? ficho.Left - Programa.Corrida : sitio != null ? sitio.Value.X - Programa.Corrida : 0, by = ficho != null ? ficho.Top : sitio != null ? sitio.Value.Y : 0 }; }
+    public void Mostrar(Puesto p) { opaca = Fijas.Nivel(p.opaca); Fijas.Poner(this, opaca); zoom = Math.Max(1, Math.Min(12, p.zoom / 100.0)); Bounds = new Rectangle(new Point(p.x + Programa.Corrida, p.y), Medida(p.ancho)); Fijas.ALaVista(this); Ubicar(p.ox, p.oy); if (p.min || p.lugar) sitio = new Point(p.bx + Programa.Corrida, p.by); if (p.min) { IntPtr h = Handle; Achicar(new Point(p.bx + Programa.Corrida, p.by)); } else { Show(); Quedar(); Encima(); } }
     public Fijada(Image i, Puesto p) : this(i) { if (p.archivo != "") Archivo = Path.GetFileName(p.archivo); }
     public Fijada(Image i) {
         imagen = i; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f;
@@ -28,7 +28,7 @@ class Fijada : Form, IFija {
         string[] r = Recuerdo.Split(','); int o, a, x, y; if (r.Length == 4 && int.TryParse(r[0], out o) && int.TryParse(r[1], out a) && int.TryParse(r[2], out x) && int.TryParse(r[3], out y)) { opaca = Fijas.Nivel(o); t = Medida(Math.Sqrt((double)a * i.Width / i.Height)); l = new Point(x, y); Rectangle v = SystemInformation.VirtualScreen; if (!v.Contains(new Point(x + 30, y + 30))) l = new Point(s.Left + (int)(24 * e), s.Top + (int)(24 * e)); }
         Fijas.Poner(this, opaca); Bounds = new Rectangle(new Point(l.X + n + Programa.Corrida, l.Y + n), t);
         afina.Tick += delegate { afina.Stop(); Preparar(); Invalidate(); }; Preparar(); Todas.Add(this); mini = Miniatura(); Fijas.Todas.Add(this); Fijas.Avisar();
-        FormClosed += delegate { Todas.Remove(this); Fijas.Todas.Remove(this); Fijas.Avisar(); if (ficho != null) { ficho.Close(); ficho.Dispose(); } afina.Dispose(); if (lista != null) lista.Dispose(); imagen.Dispose(); };
+        FormClosed += delegate { Todas.Remove(this); Fijas.Todas.Remove(this); Fijas.Avisar(); if (ficho != null) { ficho.Close(); ficho.Dispose(); } if (queda != null) { queda.Close(); queda.Dispose(); } afina.Dispose(); if (lista != null) lista.Dispose(); imagen.Dispose(); };
     }
     Size Medida(double ancho) { Rectangle s = Screen.PrimaryScreen.Bounds; double p = (double)imagen.Height / imagen.Width, a = Math.Max(150 * e, Math.Min(ancho, s.Width * .95)); if (a * p > s.Height * .95) a = s.Height * .95 / p; if (a * p < 60 * e) a = 60 * e / p; return new Size((int)a, Math.Max(1, (int)(a * p))); }
     void Preparar() { Bitmap b = new Bitmap(ClientSize.Width, ClientSize.Height); using (Graphics g = Graphics.FromImage(b)) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.DrawImage(imagen, new Rectangle(Point.Empty, b.Size), Vista, GraphicsUnit.Pixel); } if (lista != null) lista.Dispose(); lista = b; }
@@ -48,10 +48,12 @@ class Fijada : Form, IFija {
     Ficho ficho;
     void Minimizar() { Achicar(Fijas.EnElMouse(e)); } public void Esconder() { Achicar(Fijas.EnLaEsquina(this, e)); }
     Point? sitio;
-    public Form Cara { get { return ficho != null ? (Form)ficho : this; } }
-    public void Llevar(Func<Rectangle, Point> f) { Location = f(Bounds); int n = (int)(46 * e); if (ficho != null) ficho.Location = f(ficho.Bounds); else if (sitio != null) sitio = f(new Rectangle(sitio.Value, new Size(n, n))); Fijas.Tocar(); }
-    void Achicar(Point donde) { if (ficho != null) return; donde = Fijas.Sitio(sitio, donde, e); modo = 0; Capture = false; ficho = new Ficho(id, Idi.T("Imagen"), donde, delegate { BeginInvoke((Action)Volver); }, delegate { BeginInvoke((Action)Close); }); ficho.Poner(new Bitmap(mini)); ficho.Show(); Hide(); Fijas.Avisar(); }
-    void Volver() { if (ficho == null) return; sitio = ficho.Location; ficho.Close(); ficho.Dispose(); ficho = null; dentro = false; Show(); Encima(); Fijas.Avisar(); }
+    public Form Cara { get { return ficho != null ? (Form)ficho : this; } } public Form Queda { get { return queda; } } Ficho queda; void Alternar() { if (ficho != null) Volver(); else Esconder(); }
+    void Quedar() { if (sitio == null || ficho != null || queda != null) return; queda = Boton(Fijas.Sitio(sitio, this, e)); queda.Abierto = true; }
+    Ficho Boton(Point donde) { Ficho b = new Ficho(id, Idi.T("Imagen"), donde, delegate { BeginInvoke((Action)Alternar); }, delegate { BeginInvoke((Action)Close); }); b.Poner(new Bitmap(mini)); b.Show(); return b; }
+    public void Llevar(Func<Rectangle, Point> f) { Location = f(Bounds); int n = (int)(46 * e); if (ficho != null) ficho.Location = f(ficho.Bounds); else if (queda != null) queda.Location = f(queda.Bounds); else if (sitio != null) sitio = f(new Rectangle(sitio.Value, new Size(n, n))); Fijas.Tocar(); }
+    void Achicar(Point donde) { if (ficho != null) return; modo = 0; Capture = false; if (queda != null) { ficho = queda; queda = null; ficho.Abierto = false; } else ficho = Boton(Fijas.Sitio(sitio, this, e)); Hide(); Fijas.Avisar(); }
+    void Volver() { if (ficho == null) return; queda = ficho; ficho = null; queda.Abierto = true; sitio = queda.Location; dentro = false; Show(); Encima(); Fijas.Avisar(); }
     Rectangle Esquina { get { int n = (int)(24 * e); return new Rectangle(Width - n, Height - n, n, n); } }
     Rectangle Barra { get { int a = Math.Min((int)(150 * e), Width - (int)(60 * e)); return new Rectangle((int)(12 * e), Height - (int)(32 * e), a, (int)(24 * e)); } }
     protected override void OnPaint(PaintEventArgs a) {
@@ -83,7 +85,7 @@ class Fijada : Form, IFija {
     protected override void OnMouseDoubleClick(MouseEventArgs m) { if (Barra.Contains(m.Location) || Esquina.Contains(m.Location)) return; modo = 0; zoom = 1; Ubicar(0, 0); }
     protected override void OnMouseLeave(EventArgs a) { if (modo == 0) { dentro = false; Invalidate(); } }
     protected override void OnMouseWheel(MouseEventArgs m) { Acercar(zoom * (m.Delta > 0 ? 1.2 : 1 / 1.2) < 1.05 ? 1 : zoom * (m.Delta > 0 ? 1.2 : 1 / 1.2), m.Location); }
-    public void Encima() { if (ficho != null) { ficho.Encima(); return; } SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x213); }
+    public void Encima() { if (ficho != null) { ficho.Encima(); return; } SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x213); if (queda != null) queda.Encima(); }
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x08000088; return c; } }
     protected override void OnHandleCreated(EventArgs a) { base.OnHandleCreated(a); int r = 2; DwmSetWindowAttribute(Handle, 33, ref r, 4); }

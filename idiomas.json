@@ -198,6 +198,7 @@
 "Suspender":["Sleep", "Suspender"],
 "Reiniciar la PC":["Restart the PC", "Reiniciar o PC"],
 "Apagar":["Shut down", "Desligar"],
+"\nClic para minimizar, con la rueda se cierra":["\nClick to minimize, middle-click closes it", "\nClique para minimizar, com a rodinha fecha"],
 "Carpeta nueva":["New folder", "Nova pasta"],
 "Poner en una carpeta":["Put in a folder", "Pôr em uma pasta"],
 "Sacar de la carpeta":["Take out of the folder", "Tirar da pasta"],
