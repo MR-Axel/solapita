@@ -99,11 +99,10 @@ partial class Solapita {
     // ---- lugar: si la barra de Windows está escondida se aprovecha todo el alto, y cuando asoma se le deja lugar
     Rectangle sitio; string sitioDe = "";
     int Abajo(Rectangle a, Rectangle s, float e) {
-        int m = (int)(12 * e); if (a.Bottom != s.Bottom) return m; Rect r; IntPtr h = FindWindow("Shell_TrayWnd", null);
+        int m = (int)(12 * e); if (a.Bottom != s.Bottom) return m; Rect r; IntPtr h = BarraWindows.Ventana;
         bool asoma = Programa.BarraDePrueba > 0 || h != IntPtr.Zero && Programa.BarraDePrueba < 0 && IsWindowVisible(h) && GetWindowRect(h, out r) && r.r - r.l > r.b - r.t && r.b > s.Bottom - 2 && r.t > s.Top + s.Height / 2 && r.t < s.Bottom - (int)(20 * e);
         return asoma ? (int)(60 * e) : m;
     }
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string t);
     void Ubicar() {
         Rectangle a = Screen.PrimaryScreen.WorkingArea, s = Screen.PrimaryScreen.Bounds; if (Programa.BarraDePrueba >= 0) a.Height = s.Bottom - a.Top; float e = Escala(); int n = (int)(332 * anchoBarra / 100.0 * e), m = (int)(12 * e), b = Abajo(a, s, e);
         sitioDe = a + "|" + b; sitio = new Rectangle(a.Right - n - m + Programa.Corrida, a.Top + m, n, a.Height - m - b); Bounds = new Rectangle(sitio.X + corrimiento, sitio.Y, sitio.Width, sitio.Height); SolapasAlDia();
