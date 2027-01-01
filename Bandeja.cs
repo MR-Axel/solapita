@@ -71,10 +71,10 @@ class Bandeja : IDisposable {
 
 // el panel con los íconos, arriba de la flechita
 class Ocultos : Form {
-    readonly Bandeja b; readonly float e; readonly int cx, piso; readonly Action alWindows; readonly Timer t = new Timer { Interval = 60 }; readonly ToolTip ayuda = new ToolTip { InitialDelay = 300 }; int sobre = -1, W, H, col = 1; bool apretado = true; Rectangle lugar; List<Bandeja.Icono> l = new List<Bandeja.Icono>();
+    readonly Bandeja b; readonly float e; readonly Func<int, int, Rectangle> donde; readonly Action alWindows; readonly Timer t = new Timer { Interval = 60 }; readonly ToolTip ayuda = new ToolTip { InitialDelay = 300 }; int sobre = -1, W, H, col = 1; bool apretado = true; Rectangle lugar; List<Bandeja.Icono> l = new List<Bandeja.Icono>();
     const int Ce = 44, Bo = 10, Pie = 34;
-    public Ocultos(Bandeja b, int cx, int piso, Action alWindows) {
-        this.b = b; this.cx = cx; this.piso = piso; this.alWindows = alWindows; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; Text = "Solapita, íconos"; AutoScaleMode = AutoScaleMode.None;
+    public Ocultos(Bandeja b, Func<int, int, Rectangle> donde, Action alWindows) {
+        this.b = b; this.donde = donde; this.alWindows = alWindows; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; Text = "Solapita, íconos"; AutoScaleMode = AutoScaleMode.None;
         MouseMove += delegate(object o, MouseEventArgs m) { int i = Cual(m.Location); if (i == sobre) return; sobre = i; Cursor = i == -1 ? Cursors.Default : Cursors.Hand; ayuda.Hide(this); if (i >= 0 && l[i].dice != "") ayuda.Show(l[i].dice.Replace("&", "&&"), this, m.X + (int)(10 * e), m.Y - (int)(34 * e), 4000); Pintar(); };
         MouseUp += delegate(object o, MouseEventArgs m) { int i = Cual(m.Location); if (i == -2) { Close(); alWindows(); } else if (i >= 0) { Bandeja.Icono x = l[i]; Close(); b.Tocar(x, m.Button, false); } };
         // un clic en otro lado lo cierra
@@ -87,7 +87,7 @@ class Ocultos : Form {
     int Cual(Point p) { if (p.Y > H - (Bo / 2 + Pie) * e) return -2; float x = p.X / e - Bo, y = p.Y / e - Bo; if (x < 0 || y < 0 || x >= col * Ce) return -1; int i = (int)(y / Ce) * col + (int)(x / Ce); return i < l.Count ? i : -1; }
     public void Pintar() {
         if (IsDisposed || !IsHandleCreated) return; l = b.Vivos(); int n = Math.Max(1, l.Count); col = Math.Max(4, Math.Min(6, (int)Math.Ceiling(Math.Sqrt(n * 1.4)))); W = (int)((2 * Bo + col * Ce) * e); H = (int)((2 * Bo + (n + col - 1) / col * Ce + Pie) * e);
-        Rectangle z = Screen.PrimaryScreen.Bounds; lugar = new Rectangle(Math.Max(z.Left + (int)(8 * e), Math.Min(cx - W / 2, z.Right - W - (int)(8 * e))), piso - H - (int)(8 * e), W, H); using (Bitmap m = Dibujo()) Pestana.Subir(Handle, m, lugar.Location, 255);
+        lugar = donde(W, H); using (Bitmap m = Dibujo()) Pestana.Subir(Handle, m, lugar.Location, 255);
     }
     public Bitmap Dibujo() {
         bool os = Solapita.Oscuro(); Bitmap m = new Bitmap(W, H, System.Drawing.Imaging.PixelFormat.Format32bppPArgb); Color pasa = os ? Color.FromArgb(46, 56, 63) : Color.FromArgb(217, 226, 231), suave = os ? Color.FromArgb(160, 172, 180) : Color.FromArgb(80, 94, 104);

@@ -39,10 +39,10 @@ static class Audio {
 }
 
 class PanelSonido : Form {
-    readonly float e; readonly int cx, piso; readonly Timer t = new Timer { Interval = 60 }; List<Audio.Salida> l = new List<Audio.Salida>(); int vol, sobre = -1, W, H, vueltas; bool mudo, mueve, apretado = true; Rectangle lugar; readonly Action alWindows; readonly Action<Exception> registra;
+    readonly float e; readonly Func<int, int, Rectangle> donde; readonly Timer t = new Timer { Interval = 60 }; List<Audio.Salida> l = new List<Audio.Salida>(); int vol, sobre = -1, W, H, vueltas; bool mudo, mueve, apretado = true; Rectangle lugar; readonly Action alWindows; readonly Action<Exception> registra;
     const int An = 320, Arriba = 92, Fila = 40, Bo = 10, Pie = 36, X0 = 56, X1 = 262;
-    public PanelSonido(int cx, int piso, Action alWindows, Action<Exception> registra) {
-        this.cx = cx; this.piso = piso; this.alWindows = alWindows; this.registra = registra; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; Text = "Solapita, sonido"; AutoScaleMode = AutoScaleMode.None;
+    public PanelSonido(Func<int, int, Rectangle> donde, Action alWindows, Action<Exception> registra) {
+        this.donde = donde; this.alWindows = alWindows; this.registra = registra; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; Text = "Solapita, sonido"; AutoScaleMode = AutoScaleMode.None;
         MouseDown += delegate(object o, MouseEventArgs m) { if (m.Button == MouseButtons.Left && Cual(m.Location) == -4) { mueve = true; Llevar(m.X); } }; MouseMove += delegate(object o, MouseEventArgs m) { if (mueve) { Llevar(m.X); return; } int i = Cual(m.Location); if (i == sobre) return; sobre = i; Cursor = i == -1 ? Cursors.Default : Cursors.Hand; Pintar(); };
         MouseUp += delegate(object o, MouseEventArgs m) { if (mueve) { mueve = false; return; } int i = Cual(m.Location); try { if (i == -2) { Close(); this.alWindows(); } else if (i == -3) { Audio.Mudo = mudo = !mudo; Pintar(); } else if (i >= 0) { Audio.Elegir(l[i].id); Leer(); Pintar(); } } catch (Exception x) { this.registra(x); } };
         MouseWheel += delegate(object o, MouseEventArgs m) { Poner(vol + (m.Delta > 0 ? 2 : -2)); }; MouseCaptureChanged += delegate { if (!Capture) mueve = false; };
@@ -58,7 +58,7 @@ class PanelSonido : Form {
     void Poner(int v) { if (vol < 0) return; v = Math.Max(0, Math.Min(100, v)); if (v == vol && !mudo) return; vol = v; try { if (mudo && v > 0) Audio.Mudo = mudo = false; Audio.Volumen = v; } catch (Exception x) { registra(x); } Pintar(); }
     // -2 pie, -3 silenciar, -4 volumen
     int Cual(Point p) { float x = p.X / e, y = p.Y / e; if (y > H / e - Bo / 2f - Pie) return -2; if (y > 36 && y < 84) return x < X0 - 8 ? -3 : x < X1 + 10 ? -4 : -1; int i = y < Arriba ? -1 : (int)((y - Arriba) / Fila); return i < l.Count ? i : -1; }
-    public void Medir() { W = (int)(An * e); H = (int)((Arriba + l.Count * Fila + Bo + Pie) * e); Rectangle z = Screen.PrimaryScreen.Bounds; lugar = new Rectangle(Math.Max(z.Left + (int)(8 * e), Math.Min(cx - W / 2, z.Right - W - (int)(8 * e))), piso - H - (int)(8 * e), W, H); }
+    public void Medir() { W = (int)(An * e); H = (int)((Arriba + l.Count * Fila + Bo + Pie) * e); lugar = donde(W, H); }
     void Pintar() { if (IsDisposed || !IsHandleCreated) return; Medir(); using (Bitmap b = Dibujo()) Pestana.Subir(Handle, b, lugar.Location, 255); }
     public Bitmap Dibujo() {
         bool os = Solapita.Oscuro(); Bitmap m = new Bitmap(W, H, System.Drawing.Imaging.PixelFormat.Format32bppPArgb); Color pasa = os ? Color.FromArgb(46, 56, 63) : Color.FromArgb(217, 226, 231), tinta = os ? Color.FromArgb(233, 237, 239) : Color.FromArgb(26, 34, 40), suave = os ? Color.FromArgb(160, 172, 180) : Color.FromArgb(80, 94, 104), viva = os ? Color.FromArgb(102, 194, 187) : Color.FromArgb(15, 116, 109);

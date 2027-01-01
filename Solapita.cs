@@ -177,7 +177,7 @@ partial class Solapita : Form {
         gancho = SetWinEventHook(3, 3, IntPtr.Zero, evento, 0, 0, 0);
         reloj.Start();
         if (Oculta) { arriba = false; Visible = false; } else Acomodar();
-        LeerAnchoAbajo(); PonerInferior(); HoraWindows(); Tirador(); AtajoJuego(); AtajosFijas(); AvisarGeneral(); if (!callada || Array.IndexOf(Environment.GetCommandLineArgs(), "--copia") > 0) AddClipboardFormatListener(Handle);
+        LeerBarras(); PonerInferior(); HoraWindows(); Tirador(); AtajoJuego(); AtajosFijas(); AvisarGeneral(); if (!callada || Array.IndexOf(Environment.GetCommandLineArgs(), "--copia") > 0) AddClipboardFormatListener(Handle);
     }
     static readonly System.Text.RegularExpressions.Regex Video = new System.Text.RegularExpressions.Regex(@"^(meet\.google\.com|([\w-]+\.)*zoom\.us|teams\.(microsoft|live)\.com|([\w-]+\.)*webex\.com|whereby\.com)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     static readonly Dictionary<string, string> Buscadores = new Dictionary<string, string> {
@@ -200,9 +200,9 @@ partial class Solapita : Form {
             case "idioma": CambiarIdioma(T(m, "v")); break;
             case "ancho": Ensanchar(T(m, "v")); break;
             case "buscar": { string b; if (Buscadores.TryGetValue(T(m, "m"), out b)) Abrir(b.Replace("//es.", "//" + Idi.Codigo + ".") + Uri.EscapeDataString(T(m, "q"))); break; }
-            case "luz": TocoLuz(m); break; case "logo": ElegirLogo(T(m, "v")); break; case "anchoabajo": AnchoAbajo(T(m, "v")); break;
+            case "luz": TocoLuz(m); break; case "logo": ElegirLogo(T(m, "v")); break; case "anchoabajo": AnchoAbajo(T(m, "v")); break; case "posicion": PonerBorde(T(m, "v")); break; case "donde": PonerDonde(T(m, "k"), T(m, "v")); break; case "pie": TocoPie(T(m, "q"), T(m, "x")); break;
             case "red": if (T(m, "m") == "medir") Medir(); else Abrir("ms-settings:network-status"); break;
-            case "gen": { string i = T(m, "k"); if (general.ContainsKey(i)) { general[i] = !general[i]; Escribir("general.json", Encoding.UTF8.GetBytes(js.Serialize(general))); AtajosFijas(); AvisarGeneral(); AvisarFijas(); HoraWindows(); AtajoJuego(); if (i == "reemplaza" || inf != null) PonerInferior(); if (i == "auto") { if (!general["auto"] && !escondida) Asoma(); Acomodar(); } } break; }
+            case "gen": { string i = T(m, "k"); if (general.ContainsKey(i)) { general[i] = !general[i]; Escribir("general.json", Encoding.UTF8.GetBytes(js.Serialize(general))); AtajosFijas(); AvisarGeneral(); AvisarFijas(); HoraWindows(); AtajoJuego(); if (i == "reemplaza" || inf != null) { PonerInferior(); if (!chat && Visible) Ubicar(); } if (i == "auto" || i == "compacta" || i == "reemplaza" && general["compacta"]) { if (!general["auto"] && !escondida) Asoma(); Acomodar(); } } break; }
             case "pref": Escribir("buscador.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
             case "evento": if (System.Text.RegularExpressions.Regex.IsMatch(T(m, "f"), @"^\d{8}T\d{6}/\d{8}T\d{6}$")) { Abrir("https://calendar.google.com/calendar/render?action=TEMPLATE&dates=" + T(m, "f")); apuro = DateTime.Now.AddMinutes(6); proxima = DateTime.Now.AddMinutes(1); } break;
             case "musica": Mover(T(m, "m")); break;
@@ -250,8 +250,8 @@ partial class Solapita : Form {
     void Registrar(Exception x) { try { File.AppendAllText(Path.Combine(datos, "errores.txt"), DateTime.Now.ToString("s") + " " + x.GetType().Name + ": " + x.Message + "\r\n"); } catch { } }
 
     // hora de Windows y red
-    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "cpu", true }, { "reuniones", true }, { "capturas", true }, { "alcopiar", false }, { "anuncios", true }, { "pista", true }, { "fijas", true }, { "corte", true }, { "auto", false }, { "borde", true }, { "reemplaza", false }, { "flota", true }, { "ajusta", false }, { "une", true }, { "bbuscar", true }, { "bsonido", true }, { "bavisos", true }, { "bbandeja", true }, { "bhora", true }, { "bcentro", true }, { "luz", true } };
-    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, h12 = Idi.H12, hora = general["hora"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], cpu = general["cpu"], reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], fijas = general["fijas"], corte = general["corte"], auto = general["auto"], borde = general["borde"], puede = !Tienda.Es, reemplaza = Reemplaza, flota = general["flota"], une = general["une"], anchoAbajo = anchoAbajo, bbuscar = general["bbuscar"], bsonido = general["bsonido"], bavisos = general["bavisos"], bbandeja = general["bbandeja"], bhora = general["bhora"], bcentro = general["bcentro"], luz = general["luz"], logo = logo, combo = Fijas.Combo, arranque = Arranca(), ancho = anchoBarra, solapas = true, claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
+    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "cpu", true }, { "reuniones", true }, { "capturas", true }, { "alcopiar", false }, { "anuncios", true }, { "pista", true }, { "fijas", true }, { "corte", true }, { "auto", false }, { "borde", true }, { "reemplaza", false }, { "flota", true }, { "ajusta", false }, { "une", true }, { "compacta", false }, { "tope", false }, { "bbuscar", true }, { "bsonido", true }, { "bavisos", true }, { "bbandeja", true }, { "bhora", true }, { "bcentro", true }, { "luz", true } };
+    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, h12 = Idi.H12, hora = general["hora"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], cpu = general["cpu"], reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], fijas = general["fijas"], corte = general["corte"], auto = general["auto"], borde = general["borde"], puede = !Tienda.Es, reemplaza = Reemplaza, flota = general["flota"], une = general["une"], anchoAbajo = anchoAbajo, compacta = general["compacta"], tope = general["tope"], lado = Bordes[BordeDe], donde = new { hora = Elegido("hora"), ram = Elegido("ram"), cpu = Elegido("cpu"), red = Elegido("red"), luz = Elegido("luz"), sonido = Elegido("sonido"), avisos = Elegido("avisos"), bandeja = Elegido("bandeja") }, bbuscar = general["bbuscar"], bsonido = general["bsonido"], bavisos = general["bavisos"], bbandeja = general["bbandeja"], bhora = general["bhora"], bcentro = general["bcentro"], luz = general["luz"], logo = logo, combo = Fijas.Combo, arranque = Arranca(), ancho = anchoBarra, solapas = true, claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
     // el apagado se anota donde lo anota Windows: así una actualización no lo vuelve a prender
     const string Aprobados = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; string Clave { get { return callada ? "SolapitaPrueba" : "Solapita"; } }
     bool Arranca() {
@@ -579,7 +579,7 @@ partial class Solapita : Form {
         if (chat) Encima();
         RepasarFijas(); SeguirJuegos(); RevisarMesa(); if (reloj.Interval != ritmo) reloj.Interval = ritmo;
         if (lista && (general["red"] || general["corte"]) && !quieta) Red();
-        if (lista && Visible && !quieta) { if (general["clima"] && ciudad != null && !mirandoClima && DateTime.UtcNow >= proximoClima) Clima(); if (DateTime.UtcNow >= proximoBoton) BotonClima(); if ((general["ram"] || general["cpu"]) && DateTime.UtcNow >= proximaRam) Ram(); } else if (inf != null && inf.Visible && !quieta && (general["ram"] || general["cpu"]) && DateTime.UtcNow >= proximaRam) Ram();
+        if (lista && Visible && !quieta) { if (general["clima"] && ciudad != null && !mirandoClima && DateTime.UtcNow >= proximoClima) Clima(); if (DateTime.UtcNow >= proximoBoton) BotonClima(); if ((general["ram"] || general["cpu"]) && DateTime.UtcNow >= proximaRam) Ram(); } else if (inf != null && Barras.Exists(b => b.Visible) && !quieta && (general["ram"] || general["cpu"]) && DateTime.UtcNow >= proximaRam) Ram();
         if (porAvisar && lista && !quieta) CartelVersion();
         if (lista && !quieta && DateTime.UtcNow >= proximaVersion && (!callada || Programa.VersionDePrueba != "")) BuscarVersion();
         if (lista && Visible && !quieta && general["musica"] && !mirando && DateTime.UtcNow >= proximaMusica) Musica();
@@ -603,7 +603,7 @@ partial class Solapita : Form {
         }
     }
     // en las puntas del borde están la X de las ventanas maximizadas y el botón de mostrar el escritorio: ahí no se asoma
-    bool EnAltura(Point p, Rectangle s) { if (!Sola || !general["borde"]) return p.Y > s.Top + s.Height / 4 && p.Y < s.Bottom - s.Height / 4; float e = Escala(); return p.Y > s.Top + 48 * e && p.Y < s.Bottom - 50 * e; }
+    bool EnAltura(Point p, Rectangle s) { if (Compacta) return false; if (!Sola || !general["borde"]) return p.Y > s.Top + s.Height / 4 && p.Y < s.Bottom - s.Height / 4; float e = Escala(); return p.Y > s.Top + 48 * e && p.Y < s.Bottom - 50 * e; }
     void Ajustar(bool fija, bool esconde) {
         fijada = fija; escondida = esconde; porBorde = false; enBorde = DateTime.MaxValue;
         Escribir("ajustes.txt", Encoding.UTF8.GetBytes(fijada ? "fijada" : escondida ? "escondida" : "escritorio"));
@@ -653,7 +653,7 @@ partial class Solapita : Form {
     void AlCambiar(IntPtr h, uint ev, IntPtr w, int o, int c, uint t, uint ms) {
         if (!Mia(w)) ultimaAdelante = w;
         if (!Visible || bajando || dialogo) return;
-        if (solapas != null && w == solapas.Handle || inf != null && w == inf.Handle) return;
+        if (solapas != null && w == solapas.Handle || inf != null && Barras.Exists(b => b.Handle == w)) return;
         if (w == Handle) { porCopia = false; Nivel(true); if (chat && JuegoAqui) Devolver(); return; }
         if (chat) { porBorde = false; Acomodar(); return; }
         string k = Clase(w); if (k == "Shell_TrayWnd" || k == "XamlExplorerHostIslandWindow") return;
