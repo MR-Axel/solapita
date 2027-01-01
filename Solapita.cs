@@ -22,12 +22,12 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyCompany("Axel Rosso")]
 [assembly: System.Reflection.AssemblyCopyright("2026 Axel Rosso, licencia MIT")]
 [assembly: System.Reflection.AssemblyDescription("Barra lateral para Windows. Código: github.com/MR-Axel/solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.26.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.27.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public const string Quitar = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Solapita";
-    public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static bool AdelanteDePrueba; public static string IAsDePrueba; public static Point? MouseDePrueba; public static IntPtr? FrenteDePrueba; public static int Compilado = Environment.OSVersion.Version.Build; public static bool Once { get { return Compilado >= 22000 && !Tienda.Es; } } public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
+    public static int JuegoDePrueba, EsperaDePrueba = -1; public static string VersionDePrueba = ""; public static string RedDePrueba = ""; public static bool AdelanteDePrueba; public static string IAsDePrueba; public static Point? MouseDePrueba; public static IntPtr? FrenteDePrueba; public static int Compilado = Environment.OSVersion.Version.Build; public static bool Once { get { return Compilado >= 22000 && !Tienda.Es; } } public static int Corrida; // las pruebas se dibujan fuera de la pantalla, salvo que se pida --visible
     [STAThread]
     static void Main(string[] a) { if (Previo.Listo()) Empezar(a); }
     // aparte, para que el mensaje de Previo salga aunque falten las DLL
@@ -39,7 +39,7 @@ static class Programa {
         string datos = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Solapita");
         if (Tienda.Es) datos = Tienda.Datos(datos);
         bool prueba = a.Length > 1 && a[0] == "--datos";
-        if (prueba) { datos = a[1]; if (Array.IndexOf(a, "--visible") < 0) Corrida = 6000; int jp = Array.IndexOf(a, "--juego"); if (jp > 0 && jp + 1 < a.Length) int.TryParse(a[jp + 1], out JuegoDePrueba); int ep = Array.IndexOf(a, "--espera"); if (ep > 0 && ep + 1 < a.Length) int.TryParse(a[ep + 1], out EsperaDePrueba); AdelanteDePrueba = Array.IndexOf(a, "--adelante") > 0; if (Array.IndexOf(a, "--w10") > 0) Compilado = 19045; int ip = Array.IndexOf(a, "--ias"); if (ip > 0 && ip + 1 < a.Length) IAsDePrueba = a[ip + 1]; int vp = Array.IndexOf(a, "--version"); if (vp > 0 && vp + 1 < a.Length) VersionDePrueba = a[vp + 1]; }
+        if (prueba) { datos = a[1]; if (Array.IndexOf(a, "--visible") < 0) Corrida = 6000; int jp = Array.IndexOf(a, "--juego"); if (jp > 0 && jp + 1 < a.Length) int.TryParse(a[jp + 1], out JuegoDePrueba); int ep = Array.IndexOf(a, "--espera"); if (ep > 0 && ep + 1 < a.Length) int.TryParse(a[ep + 1], out EsperaDePrueba); AdelanteDePrueba = Array.IndexOf(a, "--adelante") > 0; if (Array.IndexOf(a, "--w10") > 0) Compilado = 19045; int ip = Array.IndexOf(a, "--ias"); if (ip > 0 && ip + 1 < a.Length) IAsDePrueba = a[ip + 1]; int vp = Array.IndexOf(a, "--version"); if (vp > 0 && vp + 1 < a.Length) VersionDePrueba = a[vp + 1]; int rp = Array.IndexOf(a, "--red"); if (rp > 0 && rp + 1 < a.Length) RedDePrueba = a[rp + 1]; }
         bool nuevo;
         using (new Mutex(true, prueba ? "SolapitaPrueba" : "SolapitaUnica", out nuevo)) {
             if (!nuevo) return;
@@ -305,8 +305,8 @@ partial class Solapita : Form {
     void Registrar(Exception x) { try { File.AppendAllText(Path.Combine(datos, "errores.txt"), DateTime.Now.ToString("s") + " " + x.GetType().Name + ": " + x.Message + "\r\n"); } catch { } }
 
     // hora de Windows y red
-    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "solapa", false }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "reuniones", true }, { "capturas", true }, { "alcopiar", false }, { "anuncios", true }, { "pista", true }, { "fijas", true } };
-    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], fijas = general["fijas"], combo = Fijas.Combo, arranque = Arranca(), ancho = anchoBarra, solapas = true, claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
+    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "solapa", false }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "reuniones", true }, { "capturas", true }, { "alcopiar", false }, { "anuncios", true }, { "pista", true }, { "fijas", true }, { "corte", true } };
+    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, hora = general["hora"], solapa = general["solapa"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], fijas = general["fijas"], corte = general["corte"], combo = Fijas.Combo, arranque = Arranca(), ancho = anchoBarra, solapas = true, claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
     // el apagado se anota donde lo anota Windows: así una actualización no lo vuelve a prender
     const string Aprobados = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; string Clave { get { return callada ? "SolapitaPrueba" : "Solapita"; } }
     bool Arranca() {
@@ -381,7 +381,10 @@ partial class Solapita : Form {
         if (hay && fallas == 0 && !probando && a >= proximaMedida && a - inicio > TimeSpan.FromMinutes(3) && vb < 300000 && vu < 300000 && !callada && !PantallaCompleta()) Medir();
         int bl = Mediana(memoria.ms), br = Mediana(memoria.ruido); double nb = Normal(memoria.baja), ult = memoria.baja.Count > 0 ? memoria.baja[memoria.baja.Count - 1] : 0;
         bool ocupada = probando || vb * 8 / 1e6 > Math.Max(5, nb * .3) || vu * 8 / 1e6 > Math.Max(3, Normal(memoria.sube) * .3);
+        if (!hay && fallas < 2) { fallas = 2; proximaRed = a; } // al volver el cable o el wifi, primero se confirma que haya internet
         string e2 = !hay ? "cable" : fallas > 1 ? "internet" : dnsMal ? "dns" : fijo && enlace < memoria.enlace * .5 ? "cablelento" : Evaluar(muestras, memoria.ms.Count < 6 ? 0 : bl, br, ocupada, ult, memoria.baja.Count < 3 ? 0 : nb);
+        if (Programa.RedDePrueba != "") try { string z = File.ReadAllText(Programa.RedDePrueba).Trim(); if (z != "") e2 = z; } catch (IOException) { }
+        MirarCorte(e2, a, s);
         if (Visible) Mandar(new { op = "red", estado = e2, baja = vb, sube = vu, ms = Actual(muestras), @base = memoria.ms.Count < 6 ? 0 : bl, ruido = Ruido(muestras), ruidoBase = br, perdida = Perdida(muestras), vd = ult, vu = memoria.sube.Count > 0 ? memoria.sube[memoria.sube.Count - 1] : 0, vb = memoria.baja.Count < 2 ? 0 : nb, vbs = memoria.sube.Count < 2 ? 0 : Normal(memoria.sube), wifi = wifi, nombre = redWifi, enlace = enlace, probando = probando, cuando = memoria.cuando });
     }
     // lo que la barra aprendió de esta conexión

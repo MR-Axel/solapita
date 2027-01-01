@@ -62,6 +62,23 @@ partial class Solapita {
     }
     void Sonar() { if (callada) return; try { string f = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Media\Windows Notify Calendar.wav"); if (System.IO.File.Exists(f)) new System.Media.SoundPlayer(f).Play(); } catch (Exception x) { Registrar(x); } }
 
+    // se corta internet: un aviso cuando se confirma y otro al volver. No cuenta el arranque ni el despertar de la PC, que tardan en conectarse
+    bool huboRed; DateTime corteDesde, corteGracia; Cartel corte; bool corteAvisado;
+    void MirarCorte(string estado, DateTime a, double paso) {
+        bool cable = estado == "cable", mal = cable || estado == "internet";
+        if (paso > 20 && huboRed) { corteGracia = a.AddSeconds(30); if (!corteAvisado) corteDesde = DateTime.MinValue; }
+        if (!mal) {
+            huboRed = true; DateTime d = corteDesde; corteDesde = DateTime.MinValue; if (!corteAvisado) return; corteAvisado = false; CerrarCorte(); if (!general["corte"]) return;
+            int min = (int)Math.Round((a - d).TotalMinutes); Cartel.Completa = PantallaCompleta;
+            corte = new Cartel(Idi.T("Volvió internet"), min < 1 ? Idi.T("Fue menos de un minuto") : min == 1 ? Idi.T("Estuviste 1 minuto sin conexión") : Idi.T("Estuviste {0} minutos sin conexión", min), "", 8, null); corte.Show(); return;
+        }
+        if (!huboRed || a < corteGracia || corteAvisado) return; if (corteDesde == DateTime.MinValue) corteDesde = a;
+        if (cable && a - corteDesde < TimeSpan.FromSeconds(6)) return; corteAvisado = true; if (!general["corte"]) return;
+        CerrarCorte(); Cartel.Completa = PantallaCompleta;
+        corte = new Cartel(Idi.T(cable ? "Te quedaste sin conexión" : "Te quedaste sin internet"), Idi.T(cable ? "Revisá el cable o el wifi" : "Hay red, pero internet no responde"), Idi.T("Ver red"), 30, delegate { Abrir("ms-settings:network-status"); }); corte.Show(); Sonar();
+    }
+    void CerrarCorte() { if (corte != null && !corte.IsDisposed) corte.Close(); corte = null; }
+
     public static readonly Version Version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
     DateTime proximaVersion = DateTime.UtcNow.AddMinutes(1); string versionNueva = "";
     void AvisarVersion(string nueva) { if (nueva != "") versionNueva = nueva; else nueva = versionNueva; Mandar(new { op = "version", esta = Version.ToString(2), nueva = nueva }); }

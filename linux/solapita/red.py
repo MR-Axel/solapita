@@ -10,6 +10,7 @@ import time
 import traceback
 import urllib.request
 
+from .idiomas import T
 from .servicios_comun import AGENTE, Estado, texto
 
 DESTINOS = ('1.1.1.1', '8.8.8.8')
@@ -242,6 +243,8 @@ class Red:
         self.proxima_red = self.proximo_dns = self.proximas_placas = 0.0
         self.placas, self.enlace, self.fijo, self.nombre = set(), 0, False, ''
         self.inicio = time.time()
+        self.hubo_red = self.corte_avisado = False
+        self.corte_desde = self.corte_gracia = 0.0
         # reiniciar el programa no adelanta la próxima medición de velocidad
         u = self.memoria['ultima']
         self.proxima_medida = u + 21600 if u > 0 else self.inicio + 21600 if self.memoria['baja'] else self.inicio
@@ -267,6 +270,8 @@ class Red:
         if self.fijo and self.enlace > self.memoria['enlace']:
             self.memoria['enlace'] = self.enlace
         hay = bool(self.placas)
+        if not hay and self.fallas < 2:  # al volver el cable o el wifi, primero se confirma que haya internet
+            self.fallas, self.proxima_red = 2, ahora
         if hay and ahora >= self.proxima_red and not self.midiendo:
             self.midiendo = True
             self.n.hilo(self.probar_en_hilo, ahora >= self.proximo_dns, luego=self.probado)
@@ -274,8 +279,41 @@ class Red:
         if (hay and self.fallas == 0 and not self.probando and ahora >= self.proxima_medida and ahora - self.inicio > 180
                 and vb < 300000 and vu < 300000):
             self.medir()
+        m = self.mensaje(vb, vu, hay)
+        self.mirar_corte(m['estado'], ahora, s)
         if e.visible():
-            self.n.mandar(self.mensaje(vb, vu, hay))
+            self.n.mandar(m)
+
+    def mirar_corte(self, estado, ahora, paso):
+        """Un aviso cuando se corta y otro al volver. No cuenta el arranque ni el despertar, que tardan en conectarse."""
+        cable = estado == 'cable'
+        if paso > 20:
+            self.corte_gracia = ahora + 30
+            if not self.corte_avisado:
+                self.corte_desde = 0.0
+        if not cable and estado != 'internet':
+            self.hubo_red, desde, avisado = True, self.corte_desde, self.corte_avisado
+            self.corte_desde, self.corte_avisado = 0.0, False
+            if avisado:
+                m = round((ahora - desde) / 60)
+                self.avisar_corte(T('Volvió internet'), T('Fue menos de un minuto') if m < 1 else
+                                  T('Estuviste 1 minuto sin conexión') if m == 1 else
+                                  T('Estuviste {0} minutos sin conexión').format(m))
+            return
+        if not self.hubo_red or ahora < self.corte_gracia or self.corte_avisado:
+            return
+        self.corte_desde = self.corte_desde or ahora
+        if cable and ahora - self.corte_desde < 6:
+            return
+        self.corte_avisado = True
+        self.avisar_corte(T('Te quedaste sin conexión') if cable else T('Te quedaste sin internet'),
+                          T('Revisá el cable o el wifi') if cable else T('Hay red, pero internet no responde'),
+                          T('Ver red'), lambda *_: self.op_red({}))
+
+    def avisar_corte(self, titulo, detalle, boton=None, accion=None):
+        f = self.n.compartido.get('notificar')
+        if f and self.estado.activo('corte'):
+            f(titulo, detalle, boton, accion, clave='corte')
 
     def con_nombre(self, s):
         self.nombre = s

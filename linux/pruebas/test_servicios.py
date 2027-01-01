@@ -129,6 +129,35 @@ class Wifi(unittest.TestCase):
         self.assertEqual((m['wifi'], m['nombre']), (False, ''))
 
 
+class Corte(unittest.TestCase):
+    def setUp(self):
+        self.avisos = []
+        n = Falso()
+        n.compartido['notificar'] = lambda t, d, *a, **k: self.avisos.append((t, d))
+        self.r = red.Red(n)
+
+    def pasa(self, *pasos):
+        for estado, ahora, paso in pasos:
+            self.r.mirar_corte(estado, ahora, paso)
+        return [t for t, _ in self.avisos]
+
+    def test_avisa_una_vez_y_cuando_vuelve(self):
+        self.assertEqual(self.pasa(('bien', 100, 2), ('cable', 102, 2), ('cable', 104, 2)), [])
+        self.assertEqual(self.pasa(('cable', 108, 2), ('internet', 110, 2), ('bien', 282, 2), ('bien', 284, 2)),
+                         ['Te quedaste sin conexión', 'Volvió internet'])
+        self.assertEqual(self.avisos[1][1], 'Estuviste 3 minutos sin conexión')
+
+    def test_un_parpadeo_no_avisa(self):
+        self.assertEqual(self.pasa(('bien', 100, 2), ('cable', 102, 2), ('bien', 106, 2), ('cable', 108, 2), ('bien', 110, 2)), [])
+
+    def test_ni_al_arrancar_ni_al_despertar(self):
+        self.assertEqual(self.pasa(('cable', 100, 0), ('cable', 120, 2)), [])
+        self.assertEqual(self.pasa(('bien', 130, 2), ('cable', 900, 770), ('cable', 920, 2), ('bien', 925, 2)), [])
+
+    def test_sin_internet_con_red(self):
+        self.assertEqual(self.pasa(('bien', 100, 2), ('internet', 102, 2)), ['Te quedaste sin internet'])
+
+
 class Memoria(unittest.TestCase):
     def test_meminfo(self):
         m = memoria.mensaje('MemTotal: 8388608 kB\nMemFree: 100 kB\nMemAvailable: 2097152 kB\n')

@@ -20,7 +20,7 @@ PAGINA = 'https://github.com/MR-Axel/solapita/releases/latest'
 OPINAR = 'https://axelrosso.com/solapita/opinar/'
 API = 'https://api.github.com/repos/MR-Axel/solapita/releases/latest'
 GENERAL = {'hora': True, 'solapa': False, 'temporizador': True, 'red': True, 'musica': True, 'juego': False,
-           'clima': True, 'ram': True, 'reuniones': True, 'capturas': True, 'alcopiar': False, 'anuncios': True, 'pista': True, 'fijas': True}
+           'clima': True, 'ram': True, 'reuniones': True, 'capturas': True, 'alcopiar': False, 'anuncios': True, 'pista': True, 'fijas': True, 'corte': True}
 BUSCADORES = {
     'google': 'https://www.google.com/search?q=', 'perplexity': 'https://www.perplexity.ai/search?q=',
     'chatgpt': 'https://chatgpt.com/?q=', 'claude': 'https://claude.ai/new?q=',
@@ -272,10 +272,10 @@ def iniciar(n):
         accion.connect('activate', tocado)
         app.add_action(accion)
 
-    def notificar(titulo, texto, boton=None, accion=None, urgente=False):
+    def notificar(titulo, texto, boton=None, accion=None, urgente=False, clave=None):
         if n.prueba or not app:
             return n.registro('aviso: %s' % titulo)
-        clave = uuid.uuid4().hex
+        clave = clave or uuid.uuid4().hex  # con la misma clave, el nuevo reemplaza al anterior
         aviso = Gio.Notification.new(titulo)
         aviso.set_body(texto)
         aviso.set_icon(Gio.ThemedIcon.new('io.github.mr_axel.Solapita'))
