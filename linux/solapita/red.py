@@ -105,6 +105,28 @@ def mirar_placas():
     return placas, enlace, fijo
 
 
+def nombre_wifi():
+    """La red wifi conectada, según NetworkManager. Vacío si no se sabe."""
+    try:
+        from gi.repository import Gio, GLib
+        b = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        nm = 'org.freedesktop.NetworkManager'
+
+        def propiedad(ruta, interfaz, cual):
+            r = b.call_sync(nm, ruta, 'org.freedesktop.DBus.Properties', 'Get', GLib.Variant('(ss)', (interfaz, cual)),
+                            None, Gio.DBusCallFlags.NONE, 2000, None)
+            return r.unpack()[0]
+
+        for c in propiedad('/org/freedesktop/NetworkManager', nm, 'ActiveConnections'):
+            if propiedad(c, nm + '.Connection.Active', 'Type') == '802-11-wireless':
+                punto = propiedad(c, nm + '.Connection.Active', 'SpecificObject')
+                if punto and punto != '/':
+                    return bytes(propiedad(punto, nm + '.AccessPoint', 'Ssid')).decode('utf-8', 'replace')
+    except Exception:  # sin NetworkManager no hay nombre, y la barra sigue igual
+        pass
+    return ''
+
+
 # ---- respuesta
 def tiempo_de_ping(salida):
     m = re.search(r'time[=<]([\d.]+) ms', salida)
@@ -218,7 +240,7 @@ class Red:
         self.uso_b = self.uso_s = 0.0
         self.probando = self.midiendo = self.dns_mal = False
         self.proxima_red = self.proximo_dns = self.proximas_placas = 0.0
-        self.placas, self.enlace, self.fijo = set(), 0, False
+        self.placas, self.enlace, self.fijo, self.nombre = set(), 0, False, ''
         self.inicio = time.time()
         # reiniciar el programa no adelanta la próxima medición de velocidad
         u = self.memoria['ultima']
@@ -235,6 +257,8 @@ class Red:
         if ahora >= self.proximas_placas:
             self.proximas_placas = ahora + 10
             self.placas, self.enlace, self.fijo = mirar_placas()
+            if self.placas and not self.fijo:
+                self.n.hilo(nombre_wifi, luego=self.con_nombre)
         b, u = contadores(_leer('/proc/net/dev'), self.placas)
         sirve = 0 < s < 20 and b >= self.bajo and u >= self.subio
         vb, vu = ((b - self.bajo) / s, (u - self.subio) / s) if sirve else (0, 0)
@@ -253,18 +277,23 @@ class Red:
         if e.visible():
             self.n.mandar(self.mensaje(vb, vu, hay))
 
+    def con_nombre(self, s):
+        self.nombre = s
+
     def mensaje(self, vb, vu, hay):
         m, muestras = self.memoria, self.muestras
         bl, br = mediana(m['ms']), mediana(m['ruido'])
         nb, ult = normal(m['baja']), m['baja'][-1] if m['baja'] else 0
         ocupada = self.probando or vb * 8 / 1e6 > max(5, nb * .3) or vu * 8 / 1e6 > max(3, normal(m['sube']) * .3)
         base = 0 if len(m['ms']) < 6 else bl
+        wifi = hay and not self.fijo
         e = ('cable' if not hay else 'internet' if self.fallas > 1 else 'dns' if self.dns_mal
              else 'cablelento' if self.fijo and 0 < self.enlace < m['enlace'] * .5
              else evaluar(muestras, base, br, ocupada, ult, 0 if len(m['baja']) < 3 else nb))
         return {'op': 'red', 'estado': e, 'baja': vb, 'sube': vu, 'ms': actual(muestras), 'base': base,
                 'ruido': ruido(muestras), 'ruidoBase': br, 'perdida': perdida(muestras), 'vd': ult,
                 'vu': m['sube'][-1] if m['sube'] else 0, 'vb': 0 if len(m['baja']) < 2 else nb,
+                'vbs': 0 if len(m['sube']) < 2 else normal(m['sube']), 'wifi': wifi, 'nombre': self.nombre if wifi else '',
                 'enlace': self.enlace, 'probando': self.probando, 'cuando': m['cuando']}
 
     def probar_en_hilo(self, con_dns):

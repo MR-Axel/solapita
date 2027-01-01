@@ -1,7 +1,12 @@
-"""Memoria en uso, de /proc/meminfo."""
+"""Memoria y procesador en uso, y los programas que más ocupan. Todo sale de /proc y queda en esta PC."""
+import os
 import time
 
+from .idiomas import T
 from .servicios_comun import Estado
+
+VISORES = ('WebKitWebProcess', 'WebKitNetworkProcess', 'WebKitGPUProcess', 'bwrap', 'xdg-dbus-proxy')
+DEL_SISTEMA = ('systemd', 'gnome-shell', 'Xorg', 'Xwayland', 'pipewire', 'wireplumber', 'pipewire-pulse', 'dbus-daemon', 'dbus-broker')
 
 
 def mensaje(meminfo):
@@ -18,8 +23,79 @@ def mensaje(meminfo):
     return {'op': 'ram', 'usada': (total - libre) / 1048576, 'total': total / 1048576, 'uso': int((total - libre) * 100 / total)}
 
 
+def tiempos(stat):
+    """(quieto, todo) del procesador, del primer renglón de /proc/stat."""
+    v = [int(x) for x in stat.split('\n', 1)[0].split()[1:9]]
+    return v[3] + v[4], sum(v)
+
+
+def cpu(antes, ahora):
+    """Porcentaje entre dos momentos, o -1 si falta el anterior."""
+    if not antes or ahora[1] <= antes[1]:
+        return -1
+    todo, quieto = ahora[1] - antes[1], ahora[0] - antes[0]
+    return round(max(0, min(100, 100 * (todo - quieto) / todo)))
+
+
+def _leer(ruta):
+    with open(ruta, encoding='utf-8', errors='replace') as f:
+        return f.read()
+
+
+def lista(raiz='/proc'):
+    """{pid: (padre, creado, cpu en tics, bytes, programa)}"""
+    r, pagina, yo = {}, os.sysconf('SC_PAGE_SIZE'), os.getpid()
+    for d in os.listdir(raiz):
+        if not d.isdigit():
+            continue
+        base = raiz + '/' + d
+        try:
+            nombre, _, resto = _leer(base + '/stat').partition('(')[2].rpartition(')')
+            c, m = resto.split(), _leer(base + '/statm').split()
+            bytes_ = max(0, int(m[1]) - int(m[2])) * pagina
+            if int(d) == yo:
+                nombre = 'Solapita'
+            elif os.stat(base).st_uid < 1000:
+                nombre = ''
+            else:
+                try:
+                    nombre = os.path.basename(os.readlink(base + '/exe')).replace(' (deleted)', '') or nombre
+                except OSError:
+                    pass
+            r[int(d)] = (int(c[1]), int(c[19]), int(c[11]) + int(c[12]), bytes_, nombre)
+        except (OSError, ValueError, IndexError):  # se cerró mientras se miraba
+            continue
+    return r
+
+
+def duenio(pid, todos):
+    """El visor web cuenta como parte del programa que lo abrió."""
+    for _ in range(8):
+        p = todos[pid]
+        if p[4] not in VISORES or p[0] not in todos or p[0] == pid:
+            break
+        pid = p[0]
+    n = todos[pid][4]
+    return '' if n in DEL_SISTEMA or n.startswith('systemd') else n
+
+
+def sumar(antes, ahora, tics, total_mb, cuantos, nombre):
+    """Los que más usan. `tics` es cuánto pudo trabajar el procesador entero entre las dos listas."""
+    suma = {}
+    for pid, p in ahora.items():
+        u = suma.setdefault(duenio(pid, ahora), [0, 0])
+        u[0] += p[3] / 1048576
+        v = antes.get(pid)
+        if v and v[1] == p[1] and tics > 0:
+            u[1] += 100 * max(0, p[2] - v[2]) / tics
+    l = sorted(suma.items(), key=lambda x: -(x[1][0] / total_mb + x[1][1] / 100))[:cuantos]
+    return [{'n': nombre(k), 'mb': mb, 'cpu': min(100, c)} for k, (mb, c) in sorted(l, key=lambda x: -x[1][0])]
+
+
 def iniciar(n):
-    estado, proxima = Estado(n), [0.0]
+    estado, proxima, antes = Estado(n), [0.0], [None, 0.0]
+    usos = {'mirando': False, 'lista': None, 'todo': 0, 'cuando': 0.0}
+    nombres = {}
 
     def listo(*a):
         proxima[0] = 0
@@ -28,11 +104,49 @@ def iniciar(n):
         ahora = time.monotonic()
         if estado.cerrado or estado.jugando or ahora < proxima[0] or not estado.visible() or not estado.activo('ram'):
             return
-        proxima[0] = ahora + 2.8  # cada 3 segundos, con margen para el pulso de 1
-        with open('/proc/meminfo', encoding='ascii') as f:
-            m = mensaje(f.read())
-        if m:
-            n.mandar(m)
+        m = mensaje(_leer('/proc/meminfo'))
+        if not m:
+            proxima[0] = ahora + 2.8
+            return
+        t = tiempos(_leer('/proc/stat'))
+        m['cpu'] = cpu(antes[0] if ahora - antes[1] < 10 else None, t)
+        m['monitor'] = T('Abrir el Monitor del sistema')
+        antes[:] = [t, ahora]
+        proxima[0] = ahora + (2.8 if m['cpu'] >= 0 else .8)  # cada 3 segundos, con margen para el pulso de 1
+        n.mandar(m)
 
+    def aprender():
+        from gi.repository import Gio
+        for a in Gio.AppInfo.get_all():
+            e = os.path.basename(a.get_executable() or '')
+            if a.should_show() and e not in ('', 'env', 'sh', 'bash', 'flatpak', 'snap', 'python3'):
+                nombres.setdefault(os.path.basename(os.path.realpath('/usr/bin/' + e)), a.get_name())
+                nombres.setdefault(e, a.get_name())
+        nombres.setdefault('Solapita', 'Solapita')
+
+    def mirar():
+        if not nombres:
+            aprender()
+        if not usos['lista'] or time.monotonic() - usos['cuando'] > 10:
+            usos['lista'], usos['todo'] = lista(), tiempos(_leer('/proc/stat'))[1]
+            time.sleep(.6)
+        l, todo = lista(), tiempos(_leer('/proc/stat'))[1]
+        total = (mensaje(_leer('/proc/meminfo')) or {}).get('total') or 1
+        r = sumar(usos['lista'], l, todo - usos['todo'], total * 1024, 4, lambda e: nombres.get(e, e) if e else T('Sistema'))
+        usos.update(lista=l, todo=todo, cuando=time.monotonic())
+        return r
+
+    def mirar_seguro():
+        try:
+            return mirar()
+        finally:
+            usos['mirando'] = False
+
+    def pedir(m):  # solo con el desplegable abierto
+        if not usos['mirando']:
+            usos['mirando'] = True
+            n.hilo(mirar_seguro, luego=lambda r: n.mandar({'op': 'usos', 'lista': r}))
+
+    n.ops['usos'] = pedir
     n.al('listo', listo)
     n.al('segundo', pulso)

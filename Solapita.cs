@@ -22,7 +22,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyCompany("Axel Rosso")]
 [assembly: System.Reflection.AssemblyCopyright("2026 Axel Rosso, licencia MIT")]
 [assembly: System.Reflection.AssemblyDescription("Barra lateral para Windows. Código: github.com/MR-Axel/solapita")]
-[assembly: System.Reflection.AssemblyVersion("1.25.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.26.0.0")]
 
 static class Programa {
     public const string Correr = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -267,6 +267,7 @@ partial class Solapita : Form {
             case "fijaimg": Fijar(); break; case "pegadir": if (callada) Direccion(T(m, "t")); break; // solo en pruebas, sin tocar el portapapeles
             case "sincaptura": ultima = null; direccion = ""; break;
             case "avisa": Avisar(m); break;
+            case "usos": Usos(); break;
             case "verversion": Actualizar(); break;
             // abre una página en el navegador: la app no manda nada, y lo que se cuenta es lo que la persona toca ahí
             case "opinar": Abrir("https://axelrosso.com/solapita/opinar/?i=" + Idi.Codigo + "&v=" + Version.ToString(2) + (T(m, "m") == "sin-ia" ? "&m=sin-ia" : "")); break;
@@ -364,16 +365,16 @@ partial class Solapita : Form {
     }
     long bajo, subio; DateTime medida, proximaRed, proximoDns; int fallas; bool dnsMal, midiendo;
     static bool Placa(NetworkInterface n) { return n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && n.GetIPProperties().GatewayAddresses.Count > 0; }
-    List<NetworkInterface> placas; DateTime proximasPlacas; volatile bool cambioRed;
+    List<NetworkInterface> placas; DateTime proximasPlacas; volatile bool cambioRed; bool miraWifi;
     void Red() {
         DateTime a = DateTime.UtcNow; double s = (a - medida).TotalSeconds; if (s < 2) return;
         long b = 0, u = 0; bool hay = false;
-        if (placas == null || cambioRed || a >= proximasPlacas) { if (placas == null) NetworkChange.NetworkAddressChanged += delegate { cambioRed = true; }; cambioRed = false; proximasPlacas = a.AddSeconds(10); placas = new List<NetworkInterface>(); foreach (NetworkInterface n in NetworkInterface.GetAllNetworkInterfaces()) if (Placa(n)) placas.Add(n); }
+        if (placas == null || cambioRed || a >= proximasPlacas) { if (placas == null) NetworkChange.NetworkAddressChanged += delegate { cambioRed = true; }; cambioRed = false; proximasPlacas = a.AddSeconds(10); miraWifi = true; placas = new List<NetworkInterface>(); foreach (NetworkInterface n in NetworkInterface.GetAllNetworkInterfaces()) if (Placa(n)) placas.Add(n); }
         foreach (NetworkInterface n in placas) { hay = true; IPInterfaceStatistics e = n.GetIPStatistics(); b += e.BytesReceived; u += e.BytesSent; }
         bool sirve = medida != DateTime.MinValue && s < 20 && b >= bajo && u >= subio; double vb = sirve ? (b - bajo) / s : 0, vu = sirve ? (u - subio) / s : 0;
         bajo = b; subio = u; medida = a; usoB = vb; usoS = vu;
         long en = 0; foreach (NetworkInterface n in placas) if (n.Speed > en) en = n.Speed;
-        enlace = en / 1e6; bool fijo = false; foreach (NetworkInterface n in placas) if (n.NetworkInterfaceType != NetworkInterfaceType.Wireless80211) fijo = true;
+        enlace = en / 1e6; bool fijo = false; foreach (NetworkInterface n in placas) if (n.NetworkInterfaceType != NetworkInterfaceType.Wireless80211) fijo = true; bool wifi = hay && !fijo; if (miraWifi) { miraWifi = false; MirarWifi(wifi); }
         if (fijo && enlace > memoria.enlace) memoria.enlace = enlace;
         if (hay && a >= proximaRed && !midiendo) Probar();
         // una medición corta cada 6 horas, solo si nadie está usando la conexión ni hay un juego en pantalla completa
@@ -381,7 +382,7 @@ partial class Solapita : Form {
         int bl = Mediana(memoria.ms), br = Mediana(memoria.ruido); double nb = Normal(memoria.baja), ult = memoria.baja.Count > 0 ? memoria.baja[memoria.baja.Count - 1] : 0;
         bool ocupada = probando || vb * 8 / 1e6 > Math.Max(5, nb * .3) || vu * 8 / 1e6 > Math.Max(3, Normal(memoria.sube) * .3);
         string e2 = !hay ? "cable" : fallas > 1 ? "internet" : dnsMal ? "dns" : fijo && enlace < memoria.enlace * .5 ? "cablelento" : Evaluar(muestras, memoria.ms.Count < 6 ? 0 : bl, br, ocupada, ult, memoria.baja.Count < 3 ? 0 : nb);
-        if (Visible) Mandar(new { op = "red", estado = e2, baja = vb, sube = vu, ms = Actual(muestras), @base = memoria.ms.Count < 6 ? 0 : bl, ruido = Ruido(muestras), ruidoBase = br, perdida = Perdida(muestras), vd = ult, vu = memoria.sube.Count > 0 ? memoria.sube[memoria.sube.Count - 1] : 0, vb = memoria.baja.Count < 2 ? 0 : nb, enlace = enlace, probando = probando, cuando = memoria.cuando });
+        if (Visible) Mandar(new { op = "red", estado = e2, baja = vb, sube = vu, ms = Actual(muestras), @base = memoria.ms.Count < 6 ? 0 : bl, ruido = Ruido(muestras), ruidoBase = br, perdida = Perdida(muestras), vd = ult, vu = memoria.sube.Count > 0 ? memoria.sube[memoria.sube.Count - 1] : 0, vb = memoria.baja.Count < 2 ? 0 : nb, vbs = memoria.sube.Count < 2 ? 0 : Normal(memoria.sube), wifi = wifi, nombre = redWifi, enlace = enlace, probando = probando, cuando = memoria.cuando });
     }
     // lo que la barra aprendió de esta conexión
     public class Memoria { public List<int> ms = new List<int>(); public List<int> ruido = new List<int>(); public List<double> baja = new List<double>(); public List<double> sube = new List<double>(); public double enlace; public string cuando = ""; public long ultima; }

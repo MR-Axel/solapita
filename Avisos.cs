@@ -1,4 +1,4 @@
-// Avisos propios (reuniones y checks con fecha), memoria en uso y versión nueva
+// Avisos propios (reuniones y checks con fecha) y versión nueva
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -61,11 +61,6 @@ partial class Solapita {
         Cartel.Completa = PantallaCompleta; new Cartel(T(m, "t"), T(m, "d"), video ? Idi.T("Entrar") : d != "" ? Idi.T("Mapa") : "", T(m, "tipo") == "check" ? 600 : 330, a, true).Show(); Sonar();
     }
     void Sonar() { if (callada) return; try { string f = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Media\Windows Notify Calendar.wav"); if (System.IO.File.Exists(f)) new System.Media.SoundPlayer(f).Play(); } catch (Exception x) { Registrar(x); } }
-
-    [StructLayout(LayoutKind.Sequential)] struct Mem { public uint largo, uso; public ulong total, libre, a, b, c, d, e; }
-    [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref Mem m);
-    DateTime proximaRam;
-    void Ram() { proximaRam = DateTime.UtcNow.AddSeconds(3); Mem m = new Mem(); m.largo = (uint)Marshal.SizeOf(typeof(Mem)); if (GlobalMemoryStatusEx(ref m)) Mandar(new { op = "ram", usada = (m.total - m.libre) / 1073741824.0, total = m.total / 1073741824.0, uso = m.uso }); }
 
     public static readonly Version Version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
     DateTime proximaVersion = DateTime.UtcNow.AddMinutes(1); string versionNueva = "";

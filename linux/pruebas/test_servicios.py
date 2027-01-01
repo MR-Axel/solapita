@@ -114,11 +114,38 @@ class Red(unittest.TestCase):
             self.assertEqual(r.proxima_medida, 1000 + 21600)
 
 
+class Wifi(unittest.TestCase):
+    def test_el_nombre_solo_por_wifi(self):
+        r = red.Red(Falso())
+        r.con_nombre('Casa')
+        r.fijo = False
+        m = r.mensaje(0, 0, True)
+        self.assertEqual((m['wifi'], m['nombre']), (True, 'Casa'))
+        r.fijo = True
+        m = r.mensaje(0, 0, True)
+        self.assertEqual((m['wifi'], m['nombre']), (False, ''))
+
+
 class Memoria(unittest.TestCase):
     def test_meminfo(self):
         m = memoria.mensaje('MemTotal: 8388608 kB\nMemFree: 100 kB\nMemAvailable: 2097152 kB\n')
         self.assertEqual(m, {'op': 'ram', 'usada': 6.0, 'total': 8.0, 'uso': 75})
         self.assertIsNone(memoria.mensaje('MemTotal: 10 kB\n'))
+
+    def test_cpu(self):
+        t = memoria.tiempos('cpu  100 0 50 800 50 0 0 0 0 0\ncpu0 1 2 3\n')
+        self.assertEqual(t, (850, 1000))
+        self.assertEqual(memoria.cpu(t, (925, 1100)), 25)
+        self.assertEqual(memoria.cpu(None, t), -1)
+
+    def test_los_que_mas_usan(self):
+        mb = 1048576
+        antes = {1: (0, 1, 0, 0, ''), 10: (1, 5, 100, 0, 'juego'), 20: (1, 6, 0, 0, 'Solapita')}
+        ahora = {1: (0, 1, 0, 50 * mb, ''), 10: (1, 5, 300, 4000 * mb, 'juego'), 20: (1, 6, 0, 100 * mb, 'Solapita'),
+                 21: (20, 7, 0, 5 * mb, 'bwrap'), 22: (21, 8, 0, 200 * mb, 'WebKitWebProcess'),
+                 30: (1, 9, 0, 10 * mb, 'chico'), 31: (1, 9, 0, 70 * mb, 'gnome-shell')}
+        r = memoria.sumar(antes, ahora, 1000, 16000, 3, lambda e: e or 'Sistema')
+        self.assertEqual([(x['n'], round(x['mb']), x['cpu']) for x in r], [('juego', 4000, 20), ('Solapita', 305, 0), ('Sistema', 120, 0)])
 
 
 class Calendarios(unittest.TestCase):

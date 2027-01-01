@@ -93,6 +93,15 @@ def main():
 
         def config():
             foto('1-barra')
+            m = ops('ram')
+            ve(bool(m) and 0 <= m[-1].get('cpu', -1) <= 100, 'memoria y procesador en uso: %s' % (m[-1:],))
+            ve(not ops('usos'), 'la lista de programas no se pide sola')
+            js("document.querySelector('#ram').click()")
+
+        def equipo():
+            m = ops('usos')
+            ve(bool(m) and len(m[-1]['lista']) >= 2 and all(x['n'] for x in m[-1]['lista']), 'los programas que más usan: %s' % (m[-1:],))
+            foto('1-equipo')
             js("document.querySelector('#cf').click()")
 
         def general():
@@ -227,7 +236,7 @@ def main():
             v.app.activate_action('salir', None)
 
         t = 5000
-        for f, espera in ((barra, 2000), (config, 1500), (general, 1500), (copiar, 2000), (fijar, 2000), (pagina, 5000), (mod, 2500), (fijas, 1500), (numeros, 1500),
+        for f, espera in ((barra, 3500), (config, 3500), (equipo, 1500), (general, 1500), (copiar, 2000), (fijar, 2000), (pagina, 5000), (mod, 2500), (fijas, 1500), (numeros, 1500),
                           (esconde, 2500), (en_ventana, 2000), (movida, 1800), (minimizado, 5000), (vuelve, 4000), (ingles, 1500), (espaniol, 3500), (otra_vez, 3500),
                           (chat, 5000), (contesta, 4000), (fin, 1000)):
             def paso(f=f):

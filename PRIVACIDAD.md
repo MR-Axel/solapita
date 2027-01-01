@@ -7,6 +7,7 @@ Solapita no tiene servidores propios, cuentas, publicidad ni estadísticas de us
 ## Lo que queda en tu PC
 
 - Notas, checks, accesos, configuración y la ficha de cada juego.
+- El nombre de tu red wifi y los programas que más memoria y procesador usan. Se muestran en la barra y no se guardan.
 - Las direcciones de tus calendarios, cifradas con tu usuario de Windows.
 - Las sesiones de las páginas que fijes. "Cerrar todas", en Configuración, las borra.
 
@@ -47,7 +48,7 @@ Solapita usa la IA que ya tenés instalada, con tu cuenta. Cuando apretás Enter
 
 Solapita has no servers of its own, no accounts, no ads and no usage statistics. The only thing I get is the option you pick if you click "Suggest an improvement".
 
-**Stays on your PC:** notes, tasks, shortcuts, settings, the notes about each game, your calendar addresses (encrypted with your Windows user) and the sessions of the pages you pin ("Close all", in Settings, deletes them). In the Microsoft Store version all of it is deleted when you uninstall. In the ZIP version it is in `%LOCALAPPDATA%\Solapita`.
+**Stays on your PC:** notes, tasks, shortcuts, settings, the notes about each game, your calendar addresses (encrypted with your Windows user) and the sessions of the pages you pin ("Close all", in Settings, deletes them). In the Microsoft Store version all of it is deleted when you uninstall. In the ZIP version it is in `%LOCALAPPDATA%\Solapita`. The bar also shows your Wi-Fi network name and the programs using the most memory and processor. That is not saved.
 
 | Service | What it receives | When |
 |---|---|---|
@@ -73,7 +74,7 @@ As with any connection, those services see your IP address.
 
 O Solapita não tem servidores próprios, contas, publicidade nem estatísticas de uso. A única coisa que recebo é a opção que você escolher se clicar em "Sugerir uma melhoria".
 
-**Fica no seu PC:** notas, tarefas, atalhos, configurações, a ficha de cada jogo, os endereços dos seus calendários (criptografados com o seu usuário do Windows) e as sessões das páginas que você fixar ("Fechar todas", em Configurações, apaga). Na versão da Microsoft Store, tudo isso é apagado ao desinstalar. Na versão em ZIP, fica em `%LOCALAPPDATA%\Solapita`.
+**Fica no seu PC:** notas, tarefas, atalhos, configurações, a ficha de cada jogo, os endereços dos seus calendários (criptografados com o seu usuário do Windows) e as sessões das páginas que você fixar ("Fechar todas", em Configurações, apaga). Na versão da Microsoft Store, tudo isso é apagado ao desinstalar. Na versão em ZIP, fica em `%LOCALAPPDATA%\Solapita`. A barra também mostra o nome da sua rede Wi-Fi e os programas que mais usam memória e processador. Isso não é salvo.
 
 | Serviço | O que recebe | Quando |
 |---|---|---|

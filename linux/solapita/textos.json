@@ -33,6 +33,7 @@
 "Ya se usa para otra cosa. Podés elegir otra combinación en Ajustes, Teclado.": ["It's already used for something else. You can pick another combination in Settings, Keyboard.", "Já é usado para outra coisa. Você pode escolher outra combinação em Configurações, Teclado."],
 "Solapita no puso ": ["Solapita didn't set ", "O Solapita não definiu "],
 "Abrir al iniciar sesión": ["Open at login", "Abrir ao iniciar a sessão"],
+"Abrir el Monitor del sistema": ["Open System Monitor", "Abrir o Monitor do sistema"],
 "De Ubuntu": ["From Ubuntu", "Do Ubuntu"],
 "Sistema": ["System", "Sistema"],
 "No encontré una terminal. Abrí una y escribí: ": ["I couldn't find a terminal. Open one and type: ", "Não encontrei um terminal. Abra um e digite: "]

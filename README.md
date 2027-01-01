@@ -33,8 +33,8 @@ Ubuntu 22.04, 24.04 y 26.04 con GNOME: `sudo apt install ./solapita-ubuntu.deb`.
 - **Lo fijado sigue al juego:** se oculta si lo minimizás o lo tapa otra ventana, y se mueve con él si está en ventana.
 - **Cada juego recuerda lo suyo:** lo que fijaste se cierra con el juego y vuelve cuando lo abrís de nuevo, de a una ventana y después de que cargue.
 - **Mods:** convertís una guía fijada en listas para tildar mientras jugás. El mod que uso suma 1,2 MB de RAM; la página de esa guía, unos 460 con el árbol de habilidades abierto.
-- **Memoria en uso** de la PC.
-- **Estado de la red:** aprende cómo anda tu conexión y avisa cuando se aparta de eso.
+- **Memoria y procesador en uso:** el porcentaje a la vista y, al tocarlo, los programas que más ocupan.
+- **Estado de la red:** aprende cómo anda tu conexión y avisa cuando se aparta de eso. Si es por wifi, muestra a qué red estás conectado.
 - **Modo juego:** captura y chat con tu IA, sin sacarle el foco al juego. Anda con cualquier tienda (Steam, Epic, GOG, Xbox, Amazon) a pantalla completa, maximizado o en ventana. En ventana lo reconoce si está en la carpeta de su tienda o si ya le fijaste algo.
 
 ## Instalar
