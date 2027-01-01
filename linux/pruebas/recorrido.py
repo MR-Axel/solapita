@@ -106,6 +106,8 @@ def main():
             js("document.querySelector('#cf').click()")
 
         def general():
+            m = ops('luz')
+            ve(bool(m) and len(m[-1]['curva']) == 97, 'luz nocturna: %s' % ({k: m[-1][k] for k in ('puede', 'on', 'puesta')} if m else 'nada'))
             js("[...document.querySelectorAll('button')].filter(b=>b.title==='Barra').forEach(b=>b.click())")
 
         def copiar():

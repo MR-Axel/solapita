@@ -21,7 +21,7 @@ PAGINA = 'https://github.com/MR-Axel/solapita/releases/latest'
 OPINAR = 'https://axelrosso.com/solapita/opinar/'
 API = 'https://api.github.com/repos/MR-Axel/solapita/releases/latest'
 GENERAL = {'hora': True, 'temporizador': True, 'red': True, 'musica': True, 'juego': False,
-           'clima': True, 'ram': True, 'cpu': True, 'reuniones': True, 'capturas': True, 'alcopiar': False, 'anuncios': True, 'pista': True, 'fijas': True, 'corte': True, 'auto': False, 'borde': True}
+           'clima': True, 'ram': True, 'cpu': True, 'reuniones': True, 'capturas': True, 'alcopiar': False, 'anuncios': True, 'pista': True, 'fijas': True, 'corte': True, 'auto': False, 'borde': True, 'luz': True}
 BUSCADORES = {
     'google': 'https://www.google.com/search?q=', 'perplexity': 'https://www.perplexity.ai/search?q=',
     'chatgpt': 'https://chatgpt.com/?q=', 'claude': 'https://claude.ai/new?q=',

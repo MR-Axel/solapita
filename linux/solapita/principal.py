@@ -14,7 +14,7 @@ if __package__ in (None, ''):  # python3 linux/solapita/principal.py
 from solapita import idiomas, sistema
 
 APP_ID = 'io.github.mr_axel.Solapita'
-MODULOS = ('sistema', 'accesos', 'clima', 'red', 'musica', 'calendarios', 'memoria',
+MODULOS = ('sistema', 'accesos', 'clima', 'luz', 'red', 'musica', 'calendarios', 'memoria',
            'captura', 'fijadas', 'mesas', 'mods', 'ia', 'juego', 'sigue')
 
 

@@ -145,6 +145,7 @@ class Clima:
         if c:
             self.ciudad, self.proximo = c, 0
             self.n.escribir('clima.json', c)
+            getattr(self.n, 'avisar', lambda _s: None)('ciudad')
             self.avisar()
 
     def op_pronostico(self, m):

@@ -35,6 +35,7 @@ Ubuntu 22.04, 24.04 y 26.04 con GNOME: `sudo apt install ./solapita-ubuntu.deb`.
 - **Mods:** convertís una guía fijada en listas para tildar mientras jugás. El mod que uso suma 1,2 MB de RAM; la página de esa guía, unos 460 con el árbol de habilidades abierto.
 - **Memoria y procesador en uso:** el porcentaje a la vista y, al tocarlo, los programas que más ocupan.
 - **Reemplazar la barra de Windows:** si querés, Solapita pone abajo su propia barra, con tus programas fijados, las ventanas abiertas, el estado y la hora. Se prende en Configuración y la de Windows vuelve cuando quieras. Solo en Windows, en la versión en ZIP.
+- **Luz nocturna:** un tono más cálido de noche, de a poco: empieza al atardecer de tu ciudad y llega al máximo antes de la hora en que te acostás. Se pausa sola en juegos y videos. Usa la que ya traen Windows y Ubuntu.
 - **Estado de la red:** aprende cómo anda tu conexión y avisa cuando se aparta de eso. Si es por wifi, muestra a qué red estás conectado. Si se corta internet te avisa, y también cuando vuelve.
 - **Modo juego:** captura y chat con tu IA, sin sacarle el foco al juego. Anda con cualquier tienda (Steam, Epic, GOG, Xbox, Amazon) a pantalla completa, maximizado o en ventana. En ventana lo reconoce si está en la carpeta de su tienda o si ya le fijaste algo.
 

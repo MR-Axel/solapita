@@ -55,7 +55,7 @@ static class Programa {
             if (p.Id != Process.GetCurrentProcess().Id) try { p.Kill(); p.WaitForExit(4000); } catch { }
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Correr, true)) if (k != null) k.DeleteValue("Solapita", false);
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", true)) if (k != null) k.DeleteValue("Solapita", false);
-        Solapita.PonerHora(true, true); { string bw = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Solapita\barrawindows.txt"); int ev; if (File.Exists(bw)) { int.TryParse(File.ReadAllText(bw), out ev); BarraWindows.Volver(ev); File.Delete(bw); } }
+        Solapita.PonerHora(true, true); { string bw = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Solapita\barrawindows.txt"); if (File.Exists(bw)) { BarraWindows.Volver(File.ReadAllText(bw)); File.Delete(bw); } }
         Registry.CurrentUser.DeleteSubKeyTree(Quitar, false);
         File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Solapita.lnk"));
         // solo los archivos que puso el instalador, no la carpeta entera
@@ -105,7 +105,7 @@ partial class Solapita : Form {
         reloj.Tick += delegate { Pulso(); };
         SystemEvents.DisplaySettingsChanged += Pantalla; SystemEvents.UserPreferenceChanged += Tema;
         Load += async delegate { try { await Iniciar(); } catch (Exception x) { Registrar(x); MessageBox.Show(Idi.T("Solapita no pudo arrancar:\n") + x.Message, "Solapita"); Close(); } };
-        FormClosing += delegate { foreach (Partida j in partidas.Values) if (j.pid != 0) GuardarMesa(j.clave); cerrandoMesa = true; }; FormClosed += delegate { reloj.Stop(); cerrando = true; SacarInferior(); HoraWindows(); UnhookWinEvent(gancho); UnregisterHotKey(Handle, 1); UnregisterHotKey(Handle, 2); UnregisterHotKey(Handle, 3); UnregisterHotKey(Handle, 4); UnregisterHotKey(Handle, 5); UnregisterHotKey(Handle, 6); Soltar(); Cortar(); bandeja.Visible = false; bandeja.Dispose(); SystemEvents.DisplaySettingsChanged -= Pantalla; SystemEvents.UserPreferenceChanged -= Tema; };
+        FormClosing += delegate { foreach (Partida j in partidas.Values) if (j.pid != 0) GuardarMesa(j.clave); cerrandoMesa = true; }; FormClosed += delegate { reloj.Stop(); cerrando = true; SacarInferior(); if (luz.on) ApagarLuz(true); HoraWindows(); UnhookWinEvent(gancho); UnregisterHotKey(Handle, 1); UnregisterHotKey(Handle, 2); UnregisterHotKey(Handle, 3); UnregisterHotKey(Handle, 4); UnregisterHotKey(Handle, 5); UnregisterHotKey(Handle, 6); Soltar(); Cortar(); bandeja.Visible = false; bandeja.Dispose(); SystemEvents.DisplaySettingsChanged -= Pantalla; SystemEvents.UserPreferenceChanged -= Tema; };
     }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x80; return c; } }
     protected override bool ShowWithoutActivation { get { return true; } }
@@ -170,7 +170,7 @@ partial class Solapita : Form {
         // reiniciar el programa no adelanta la próxima medición de velocidad
         proximaMedida = memoria.ultima > 0 ? new DateTime(memoria.ultima, DateTimeKind.Utc).AddHours(Floja ? 1 : 6) : memoria.baja.Count > 0 ? DateTime.UtcNow.AddHours(6) : DateTime.UtcNow;
         string y = Path.Combine(datos, "general.json");
-        try { if (File.Exists(y)) { Dictionary<string, bool> ya = js.Deserialize<Dictionary<string, bool>>(File.ReadAllText(y)); foreach (KeyValuePair<string, bool> v in ya) if (general.ContainsKey(v.Key)) general[v.Key] = v.Value; if (!ya.ContainsKey("cpu")) general["cpu"] = general["ram"]; if (!ya.ContainsKey("corte")) general["corte"] = general["red"]; } } catch (Exception x) { Registrar(x); }
+        try { if (File.Exists(y)) { Dictionary<string, bool> ya = js.Deserialize<Dictionary<string, bool>>(File.ReadAllText(y)); foreach (KeyValuePair<string, bool> v in ya) if (general.ContainsKey(v.Key)) general[v.Key] = v.Value; if (!ya.ContainsKey("cpu")) general["cpu"] = general["ram"]; if (!ya.ContainsKey("corte")) general["corte"] = general["red"]; if (!ya.ContainsKey("bcentro")) general["bcentro"] = BarraWindows.Alineada() != 0; } else general["bcentro"] = BarraWindows.Alineada() != 0; } catch (Exception x) { Registrar(x); }
         string g = Path.Combine(datos, "reloj.json");
         if (File.Exists(g)) try { Dictionary<string, object> d = js.Deserialize<Dictionary<string, object>>(File.ReadAllText(g)); if (d.ContainsKey("t")) fin = (long)double.Parse(T(d, "fin"), System.Globalization.CultureInfo.InvariantCulture); } catch (Exception x) { Registrar(x); }
         await PonerIdioma(); c.Navigate(Host + "index.html");
@@ -200,6 +200,7 @@ partial class Solapita : Form {
             case "idioma": CambiarIdioma(T(m, "v")); break;
             case "ancho": Ensanchar(T(m, "v")); break;
             case "buscar": { string b; if (Buscadores.TryGetValue(T(m, "m"), out b)) Abrir(b.Replace("//es.", "//" + Idi.Codigo + ".") + Uri.EscapeDataString(T(m, "q"))); break; }
+            case "luz": TocoLuz(m); break;
             case "red": if (T(m, "m") == "medir") Medir(); else Abrir("ms-settings:network-status"); break;
             case "gen": { string i = T(m, "k"); if (general.ContainsKey(i)) { general[i] = !general[i]; Escribir("general.json", Encoding.UTF8.GetBytes(js.Serialize(general))); AtajosFijas(); AvisarGeneral(); AvisarFijas(); HoraWindows(); AtajoJuego(); if (i == "reemplaza" || inf != null) PonerInferior(); if (i == "auto") { if (!general["auto"] && !escondida) Asoma(); Acomodar(); } } break; }
             case "pref": Escribir("buscador.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
@@ -249,8 +250,8 @@ partial class Solapita : Form {
     void Registrar(Exception x) { try { File.AppendAllText(Path.Combine(datos, "errores.txt"), DateTime.Now.ToString("s") + " " + x.GetType().Name + ": " + x.Message + "\r\n"); } catch { } }
 
     // hora de Windows y red
-    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "cpu", true }, { "reuniones", true }, { "capturas", true }, { "alcopiar", false }, { "anuncios", true }, { "pista", true }, { "fijas", true }, { "corte", true }, { "auto", false }, { "borde", true }, { "reemplaza", false }, { "flota", true }, { "ajusta", false }, { "bbuscar", true }, { "bsonido", true }, { "bavisos", true }, { "bbandeja", true }, { "bhora", true } };
-    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, h12 = Idi.H12, hora = general["hora"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], cpu = general["cpu"], reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], fijas = general["fijas"], corte = general["corte"], auto = general["auto"], borde = general["borde"], puede = !Tienda.Es, reemplaza = Reemplaza, flota = general["flota"], ajusta = general["ajusta"], bbuscar = general["bbuscar"], bsonido = general["bsonido"], bavisos = general["bavisos"], bbandeja = general["bbandeja"], bhora = general["bhora"], combo = Fijas.Combo, arranque = Arranca(), ancho = anchoBarra, solapas = true, claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
+    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "cpu", true }, { "reuniones", true }, { "capturas", true }, { "alcopiar", false }, { "anuncios", true }, { "pista", true }, { "fijas", true }, { "corte", true }, { "auto", false }, { "borde", true }, { "reemplaza", false }, { "flota", true }, { "ajusta", false }, { "bbuscar", true }, { "bsonido", true }, { "bavisos", true }, { "bbandeja", true }, { "bhora", true }, { "bcentro", true }, { "luz", true } };
+    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, h12 = Idi.H12, hora = general["hora"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], cpu = general["cpu"], reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], fijas = general["fijas"], corte = general["corte"], auto = general["auto"], borde = general["borde"], puede = !Tienda.Es, reemplaza = Reemplaza, flota = general["flota"], ajusta = general["ajusta"], bbuscar = general["bbuscar"], bsonido = general["bsonido"], bavisos = general["bavisos"], bbandeja = general["bbandeja"], bhora = general["bhora"], bcentro = general["bcentro"], luz = general["luz"], combo = Fijas.Combo, arranque = Arranca(), ancho = anchoBarra, solapas = true, claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
     // el apagado se anota donde lo anota Windows: así una actualización no lo vuelve a prender
     const string Aprobados = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; string Clave { get { return callada ? "SolapitaPrueba" : "Solapita"; } }
     bool Arranca() {
@@ -570,7 +571,7 @@ partial class Solapita : Form {
         if (fin > 0 && DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() >= fin) { fin = 0; Terminar(); }
         if (a >= proxima && lista && !Jugando) Agenda();
         if (configurando || solapas != null) SolapasAlDia();
-        PulsoInferior(); if (dialogo) return; RevisarLugar();
+        PulsoInferior(); PulsoLuz(); if (dialogo) return; RevisarLugar();
         if (tira != null) Tirador();
         if (general["juego"]) { MirarJuegos(); if (teclado != null && DateTime.UtcNow - ultimaTecla > TimeSpan.FromSeconds(60)) Soltar(); if (!chat && a >= proximoVistazo) { proximoVistazo = a.AddSeconds(2); Partida j = JuegoActivo(); if (j != null) actual = j; } }
         // mientras se juega no se consulta nada: ni red, ni calendario, ni música

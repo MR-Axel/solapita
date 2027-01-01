@@ -15,7 +15,7 @@ partial class Solapita {
     Ciudad ciudad; DateTime proximoClima; bool mirandoClima; int botonClima = -1; DateTime proximoBoton;
     static double N(Dictionary<string, object> d, string k) { object v; if (!d.TryGetValue(k, out v) || v == null) return double.NaN; if (v is IList) { IList l = (IList)v; v = l.Count > 0 ? l[0] : null; if (v == null) return double.NaN; } return Convert.ToDouble(v, CultureInfo.InvariantCulture); }
     static string Punto(double v) { return v.ToString("0.##", CultureInfo.InvariantCulture); }
-    void LeerCiudad() { string f = Path.Combine(datos, "clima.json"); try { if (File.Exists(f)) ciudad = js.Deserialize<Ciudad>(File.ReadAllText(f)); } catch (Exception x) { Registrar(x); } AvisarCiudad(); }
+    void LeerCiudad() { string f = Path.Combine(datos, "clima.json"); try { if (File.Exists(f)) ciudad = js.Deserialize<Ciudad>(File.ReadAllText(f)); } catch (Exception x) { Registrar(x); } AvisarCiudad(); LeerLuz(); }
     void AvisarCiudad() { Mandar(new { op = "ciudad", nombre = ciudad == null ? "" : ciudad.nombre }); }
     async void Clima() {
         if (ciudad == null) return; mirandoClima = true; proximoClima = DateTime.UtcNow.AddMinutes(20); Ciudad c = ciudad;
@@ -53,7 +53,7 @@ partial class Solapita {
     }
     void ElegirCiudad(string nombre, string lat, string lon) {
         double a, o; if (nombre == "" || !double.TryParse(lat, NumberStyles.Float, CultureInfo.InvariantCulture, out a) || !double.TryParse(lon, NumberStyles.Float, CultureInfo.InvariantCulture, out o) || Math.Abs(a) > 90 || Math.Abs(o) > 180) return;
-        ciudad = new Ciudad { nombre = nombre.Length > 60 ? nombre.Substring(0, 60) : nombre, lat = a, lon = o }; Escribir("clima.json", Encoding.UTF8.GetBytes(js.Serialize(ciudad))); AvisarCiudad(); proximoClima = DateTime.MinValue;
+        ciudad = new Ciudad { nombre = nombre.Length > 60 ? nombre.Substring(0, 60) : nombre, lat = a, lon = o }; Escribir("clima.json", Encoding.UTF8.GetBytes(js.Serialize(ciudad))); AvisarCiudad(); AvisarLuz(true); proximoClima = DateTime.MinValue;
     }
     // el botón de widgets de Windows 11: el sistema no deja cambiarlo desde un programa, así que solo se mira y se abre su pantalla
     void BotonClima() {
