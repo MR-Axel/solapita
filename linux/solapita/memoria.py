@@ -133,7 +133,7 @@ def iniciar(n):
             usos['lista'], usos['todo'] = lista(), tiempos(_leer('/proc/stat'))[1]
             time.sleep(.6)
         l, todo = lista(), tiempos(_leer('/proc/stat'))[1]
-        r = sumar(usos['lista'], l, todo - usos['todo'], 3, lambda e: nombres.get(e, e) if e else T('Sistema'))
+        r = sumar(usos['lista'], l, todo - usos['todo'], 5, lambda e: nombres.get(e, e) if e else T('Sistema'))
         usos.update(lista=l, todo=todo, cuando=time.monotonic())
         return r
 

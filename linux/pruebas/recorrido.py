@@ -96,7 +96,7 @@ def main():
             m = ops('ram')
             ve(bool(m) and 0 <= m[-1].get('cpu', -1) <= 100, 'memoria y procesador en uso: %s' % (m[-1:],))
             ve(not ops('usos'), 'la lista de programas no se pide sola')
-            js("document.querySelector('#ram').click()")
+            js("document.querySelector('#r2').click()")
 
         def equipo():
             m = ops('usos')

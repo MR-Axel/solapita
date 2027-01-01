@@ -112,6 +112,9 @@ class Red(unittest.TestCase):
             self.assertEqual(r.proxima_medida, 1600)
             r.medido((10, 5))
             self.assertEqual(r.proxima_medida, 1000 + 21600)
+            r = red.Red(Falso({'red.json': {'baja': [100, 100, 100], 'sube': [50, 50, 50]}}))
+            r.medido((100, 10))
+            self.assertEqual(r.proxima_medida, 1600)
 
 
 class Wifi(unittest.TestCase):

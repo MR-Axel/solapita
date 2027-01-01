@@ -358,16 +358,16 @@ class Red:
             m['cuando'], m['ultima'] = '%d/%d %s' % (d.day, d.month, d.strftime('%H:%M')), ahora
             self.n.escribir('red.json', m)
         # si salió baja, se repite en 10 minutos para confirmar
-        nb = normal(m['baja'])
+        floja = (len(m['baja']) >= 3 and b < normal(m['baja']) * .5) or (s > 0 and len(m['sube']) >= 3 and s < normal(m['sube']) * .5)
         espera = 3600
         if b > 0:
             espera = 21600
-            if len(m['baja']) >= 3 and b < nb * .5:
+            if floja:
                 self.repite += 1
                 if self.repite < 2:
                     espera = 600
         self.proxima_medida = ahora + espera
-        if b >= nb * .5:
+        if not floja:
             self.repite = 0
 
     def op_red(self, m):

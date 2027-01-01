@@ -416,7 +416,7 @@ partial class Solapita : Form {
             double b = await Task.Run(() => Caudal(false)); double s = b > 0 ? await Task.Run(() => Caudal(true)) : 0;
             if (b > 0) { memoria.baja.Add(Math.Round(b, 1)); if (s > 0) memoria.sube.Add(Math.Round(s, 1)); while (memoria.baja.Count > 40) memoria.baja.RemoveAt(0); while (memoria.sube.Count > 40) memoria.sube.RemoveAt(0); memoria.cuando = DateTime.Now.ToString("d/M HH:mm"); memoria.ultima = DateTime.UtcNow.Ticks; GuardarRed(); }
             // si salió baja, se repite en 10 minutos para confirmar
-            double nb = Normal(memoria.baja); proximaMedida = DateTime.UtcNow.AddMinutes(b <= 0 ? 60 : memoria.baja.Count >= 3 && b < nb * .5 && ++repite < 2 ? 10 : 360); if (b >= nb * .5) repite = 0;
+            bool floja = memoria.baja.Count >= 3 && b < Normal(memoria.baja) * .5 || s > 0 && memoria.sube.Count >= 3 && s < Normal(memoria.sube) * .5; proximaMedida = DateTime.UtcNow.AddMinutes(b <= 0 ? 60 : floja && ++repite < 2 ? 10 : 360); if (!floja) repite = 0;
         } catch (Exception x) { Registrar(x); proximaMedida = DateTime.UtcNow.AddHours(1); } finally { probando = false; }
     }
     int repite;

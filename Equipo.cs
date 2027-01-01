@@ -80,12 +80,13 @@ partial class Solapita {
     // solo se pide con el desplegable abierto
     async void Usos() {
         if (mirandoUsos) return; mirandoUsos = true;
-        try { List<Equipo.Uso>[] l = await Task.Run(() => Equipo.Usos(3, NombreDe)); Mandar(new { op = "usos", mem = l[0], cpu = l[1] }); }
+        try { List<Equipo.Uso>[] l = await Task.Run(() => Equipo.Usos(5, NombreDe)); Mandar(new { op = "usos", mem = l[0], cpu = l[1] }); }
         catch (Exception x) { Registrar(x); } finally { mirandoUsos = false; }
     }
     string NombreDe(string exe, uint pid) {
-        string n; if (nombresDe.TryGetValue(exe, out n)) return n; n = ""; string e = exe.ToLowerInvariant();
-        if (e == "msmpeng.exe" || e == "nissrv.exe" || e == "mpdefendercoreservice.exe") return nombresDe[exe] = Idi.T("Antivirus de Windows"); if (e == "node.exe") return nombresDe[exe] = "Node.js";
+        string n; string e = exe.ToLowerInvariant();
+        if (e == "msmpeng.exe" || e == "nissrv.exe" || e == "mpdefendercoreservice.exe") return Idi.T("Antivirus de Windows"); if (e == "node.exe") return "Node.js";
+        if (nombresDe.TryGetValue(exe, out n)) return n; n = "";
         try { string r = pid == 0 ? "" : Ruta(pid); if (r != "") n = (FileVersionInfo.GetVersionInfo(r).FileDescription ?? "").Trim(); } catch (System.IO.IOException) { } catch (ArgumentException) { }
         if (n.EndsWith(".Root")) n = n.Substring(0, n.Length - 5);
         if (n == "" || n.Length > 40) n = exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? exe.Substring(0, exe.Length - 4) : exe; return nombresDe[exe] = n;
