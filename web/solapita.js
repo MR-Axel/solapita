@@ -110,7 +110,7 @@ function pinta(){const y=$('l').scrollTop;const una=(x,n)=>{const d=document.cre
 // el estilo de la nota que se está escribiendo
 let BO={},BA=false,BF=false;
 function borrador(v){BA=v&&ti==1;$('gl').replaceChildren(...(ti?[marca2(BO)]:[]));$('gl').className=ti?'n':'';$('gl').title=ti?_('Color e ícono'):'';$('gl').disabled=!ti;const z=$('ne');z.replaceChildren(...(BA?[estilo(BO,()=>{borrador(true);$('t').focus()})]:BF?[panelFecha(BO,()=>{BF=false;borrador(false);$('t').focus()},()=>{BF=false;borrador(false);$('t').focus()})]:[]));$('gf').innerHTML=CAL;$('gf').classList.toggle('on',!!BO.f);$('gf').title=BO.f?_('Fecha: ')+cuando(BO):_('Recordármelo')}
-function crece(){const t=$('t'),c=$('fn').classList;c.remove('alto');t.style.height='auto';c.toggle('alto',t.value.includes('\n')||t.scrollHeight>45);t.style.height=Math.min(t.scrollHeight,170)+'px'}
+function crece(){const t=$('t'),c=$('fn').classList;c.remove('alto');t.style.height='auto';c.toggle('alto',t.value.includes('\n')||t.scrollHeight>45);t.style.overflowY='hidden';const h=t.scrollHeight;t.style.height=Math.min(h,170)+'px';if(h>170)t.style.overflowY='auto'}
 $('gf').onclick=()=>{BF=!BF;NA2=FE=null;pinta();borrador(false)};$('t').oninput=crece;$('t').onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('fn').requestSubmit()}};
 $('gl').onclick=()=>{if(!ti)return;NA2=FE=null;BF=false;pinta();borrador(!BA)};
 // cada cambio guarda cómo estaba la lista, para Ctrl+Z y Ctrl+Y
