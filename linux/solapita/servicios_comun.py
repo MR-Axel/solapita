@@ -2,6 +2,8 @@
 import urllib.request
 
 AGENTE = 'Solapita'
+# opciones que se separaron de otra: hasta que la persona las toque, valen lo que valía la vieja
+ANTES = {'cpu': 'ram', 'corte': 'red'}
 
 
 def texto(m, clave):
@@ -25,7 +27,7 @@ class Estado:
 
     def activo(self, clave):
         g = self.n.leer('general.json', {})
-        return bool(g.get(clave, True)) if isinstance(g, dict) else True
+        return bool(g.get(clave, g.get(ANTES.get(clave), True))) if isinstance(g, dict) else True
 
     def visible(self):
         ver = getattr(getattr(self.n.compartido.get('ventana'), 'gtk', None), 'get_visible', None)

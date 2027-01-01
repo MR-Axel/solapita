@@ -109,7 +109,7 @@ Los que armás desde una guía ajena son para tu uso. Para compartir uno, escrib
 - Los datos quedan en `%LOCALAPPDATA%\Solapita`. Las direcciones de los calendarios se cifran con tu usuario de Windows.
 - **Google Calendar:** lee tus calendarios cada 3 minutos.
 - **Open-Meteo:** recibe la ciudad que elegís, cada 20 minutos. [Datos de Open-Meteo](https://open-meteo.com/), CC BY 4.0.
-- **1.1.1.1, 8.8.8.8 y Cloudflare:** mide la respuesta cada 10 segundos y la velocidad cada 6 horas. Esa medición puede bajar varios cientos de MB en una conexión rápida. Se apaga con "Estado de la red".
+- **1.1.1.1, 8.8.8.8 y Cloudflare:** mide la respuesta cada 10 segundos y la velocidad cada 6 horas. Esa medición puede bajar varios cientos de MB en una conexión rápida, y se apaga con "Estado de la red". La respuesta se sigue mirando para avisarte si se corta internet: se apaga con "Se corta internet".
 - **axelrosso.com:** solo si tocás "Sugerir una mejora". Recibe el idioma, la versión y la opción que elijas.
 - **GitHub:** una vez por día se fija si hay una versión nueva. Si hay una, aparece un cartel que abre la página de descarga. La app no baja ni ejecuta nada por su cuenta.
 - **Tu IA:** cuando apretás Enter recibe la pregunta, la captura, la ficha del juego y lo que hay en las ventanas fijadas abiertas. Las de correo y mensajes conocidos arrancan apagadas.

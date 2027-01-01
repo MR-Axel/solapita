@@ -129,6 +129,14 @@ class Wifi(unittest.TestCase):
         self.assertEqual((m['wifi'], m['nombre']), (False, ''))
 
 
+class Opciones(unittest.TestCase):
+    def test_las_nuevas_heredan_lo_elegido(self):
+        from solapita import servicios_comun
+        for guardado, cpu, corte in (({}, True, True), ({'ram': False, 'red': False}, False, False), ({'ram': False, 'cpu': True, 'red': False, 'corte': True}, True, True)):
+            e = servicios_comun.Estado(Falso({'general.json': guardado}))
+            self.assertEqual((e.activo('cpu'), e.activo('corte')), (cpu, corte))
+
+
 class Corte(unittest.TestCase):
     def setUp(self):
         self.avisos = []

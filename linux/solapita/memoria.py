@@ -104,7 +104,7 @@ def iniciar(n):
 
     def pulso(*a):
         ahora = time.monotonic()
-        if estado.cerrado or estado.jugando or ahora < proxima[0] or not estado.visible() or not estado.activo('ram'):
+        if estado.cerrado or estado.jugando or ahora < proxima[0] or not estado.visible() or not (estado.activo('ram') or estado.activo('cpu')):
             return
         m = mensaje(_leer('/proc/meminfo'))
         if not m:

@@ -169,7 +169,7 @@ partial class Solapita : Form {
         // reiniciar el programa no adelanta la próxima medición de velocidad
         proximaMedida = memoria.ultima > 0 ? new DateTime(memoria.ultima, DateTimeKind.Utc).AddHours(6) : memoria.baja.Count > 0 ? DateTime.UtcNow.AddHours(6) : DateTime.UtcNow;
         string y = Path.Combine(datos, "general.json");
-        try { if (File.Exists(y)) foreach (KeyValuePair<string, bool> v in js.Deserialize<Dictionary<string, bool>>(File.ReadAllText(y))) if (general.ContainsKey(v.Key)) general[v.Key] = v.Value; } catch (Exception x) { Registrar(x); }
+        try { if (File.Exists(y)) { Dictionary<string, bool> ya = js.Deserialize<Dictionary<string, bool>>(File.ReadAllText(y)); foreach (KeyValuePair<string, bool> v in ya) if (general.ContainsKey(v.Key)) general[v.Key] = v.Value; if (!ya.ContainsKey("cpu")) general["cpu"] = general["ram"]; if (!ya.ContainsKey("corte")) general["corte"] = general["red"]; } } catch (Exception x) { Registrar(x); }
         string g = Path.Combine(datos, "reloj.json");
         if (File.Exists(g)) try { Dictionary<string, object> d = js.Deserialize<Dictionary<string, object>>(File.ReadAllText(g)); if (d.ContainsKey("t")) fin = (long)double.Parse(T(d, "fin"), System.Globalization.CultureInfo.InvariantCulture); } catch (Exception x) { Registrar(x); }
         await PonerIdioma(); c.Navigate(Host + "index.html");
@@ -248,8 +248,8 @@ partial class Solapita : Form {
     void Registrar(Exception x) { try { File.AppendAllText(Path.Combine(datos, "errores.txt"), DateTime.Now.ToString("s") + " " + x.GetType().Name + ": " + x.Message + "\r\n"); } catch { } }
 
     // hora de Windows y red
-    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "reuniones", true }, { "capturas", true }, { "alcopiar", false }, { "anuncios", true }, { "pista", true }, { "fijas", true }, { "corte", true }, { "auto", false }, { "borde", true } };
-    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, hora = general["hora"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], fijas = general["fijas"], corte = general["corte"], auto = general["auto"], borde = general["borde"], combo = Fijas.Combo, arranque = Arranca(), ancho = anchoBarra, solapas = true, claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
+    readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "cpu", true }, { "reuniones", true }, { "capturas", true }, { "alcopiar", false }, { "anuncios", true }, { "pista", true }, { "fijas", true }, { "corte", true }, { "auto", false }, { "borde", true } };
+    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, hora = general["hora"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], cpu = general["cpu"], reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], fijas = general["fijas"], corte = general["corte"], auto = general["auto"], borde = general["borde"], combo = Fijas.Combo, arranque = Arranca(), ancho = anchoBarra, solapas = true, claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
     // el apagado se anota donde lo anota Windows: así una actualización no lo vuelve a prender
     const string Aprobados = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; string Clave { get { return callada ? "SolapitaPrueba" : "Solapita"; } }
     bool Arranca() {
@@ -320,7 +320,7 @@ partial class Solapita : Form {
         if (fijo && enlace > memoria.enlace) memoria.enlace = enlace;
         if (hay && a >= proximaRed && !midiendo) Probar();
         // una medición corta cada 6 horas, solo si nadie está usando la conexión ni hay un juego en pantalla completa
-        if (hay && fallas == 0 && !probando && a >= proximaMedida && a - inicio > TimeSpan.FromMinutes(3) && vb < 300000 && vu < 300000 && !callada && !PantallaCompleta()) Medir();
+        if (general["red"] && hay && fallas == 0 && !probando && a >= proximaMedida && a - inicio > TimeSpan.FromMinutes(3) && vb < 300000 && vu < 300000 && !callada && !PantallaCompleta()) Medir();
         int bl = Mediana(memoria.ms), br = Mediana(memoria.ruido); double nb = Normal(memoria.baja), ult = memoria.baja.Count > 0 ? memoria.baja[memoria.baja.Count - 1] : 0;
         bool ocupada = probando || vb * 8 / 1e6 > Math.Max(5, nb * .3) || vu * 8 / 1e6 > Math.Max(3, Normal(memoria.sube) * .3);
         if (!hay && fallas < 2) { fallas = 2; proximaRed = a; } // al volver el cable o el wifi, primero se confirma que haya internet
@@ -573,8 +573,8 @@ partial class Solapita : Form {
         bool quieta = Jugando; int ritmo = quieta && !chat ? 500 : 150;
         if (chat) Encima();
         RepasarFijas(); SeguirJuegos(); RevisarMesa(); if (reloj.Interval != ritmo) reloj.Interval = ritmo;
-        if (lista && general["red"] && !quieta) Red();
-        if (lista && Visible && !quieta) { if (general["clima"] && ciudad != null && !mirandoClima && DateTime.UtcNow >= proximoClima) Clima(); if (DateTime.UtcNow >= proximoBoton) BotonClima(); if (general["ram"] && DateTime.UtcNow >= proximaRam) Ram(); }
+        if (lista && (general["red"] || general["corte"]) && !quieta) Red();
+        if (lista && Visible && !quieta) { if (general["clima"] && ciudad != null && !mirandoClima && DateTime.UtcNow >= proximoClima) Clima(); if (DateTime.UtcNow >= proximoBoton) BotonClima(); if ((general["ram"] || general["cpu"]) && DateTime.UtcNow >= proximaRam) Ram(); }
         if (porAvisar && lista && !quieta) CartelVersion();
         if (lista && !quieta && DateTime.UtcNow >= proximaVersion && (!callada || Programa.VersionDePrueba != "")) BuscarVersion();
         if (lista && Visible && !quieta && general["musica"] && !mirando && DateTime.UtcNow >= proximaMusica) Musica();

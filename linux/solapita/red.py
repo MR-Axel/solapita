@@ -251,7 +251,7 @@ class Red:
 
     def pulso(self, *a):
         e = self.estado
-        if e.cerrado or e.jugando or not e.activo('red'):
+        if e.cerrado or e.jugando or not (e.activo('red') or e.activo('corte')):
             return
         ahora = time.time()
         s = ahora - self.medida if self.medida else 0
@@ -276,7 +276,7 @@ class Red:
             self.midiendo = True
             self.n.hilo(self.probar_en_hilo, ahora >= self.proximo_dns, luego=self.probado)
         # una medición corta cada 6 horas, solo si nadie está usando la conexión
-        if (hay and self.fallas == 0 and not self.probando and ahora >= self.proxima_medida and ahora - self.inicio > 180
+        if (e.activo('red') and hay and self.fallas == 0 and not self.probando and ahora >= self.proxima_medida and ahora - self.inicio > 180
                 and vb < 300000 and vu < 300000):
             self.medir()
         m = self.mensaje(vb, vu, hay)
