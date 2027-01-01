@@ -159,7 +159,7 @@ class Ventana:
         self._entrada = self._salida_borde = 0
         self.arrastrada, self._esquina, self._lugar = False, (0, 0), None
         self._area = self._indicador = self._item_visible = None
-        self.velo, self._claro, self._corta, self._yendose = 1, 1, None, False
+        self.velo, self._claro, self._corta, self._yendose, self.configurando = 1, 1, None, False, False
 
         w = self.gtk = Gtk.Window(title='Solapita')
         _sin_adornos(w)
@@ -317,7 +317,13 @@ class Ventana:
 
     @property
     def oculta(self):
-        return self.escondida or self.sola
+        # con Configuración abierta espera: si no, se iría en medio de un cambio
+        return (self.escondida or self.sola) and not (self.configurando and self.gtk.get_visible() and not self._yendose)
+
+    def al_configurar(self, abierta):
+        antes, self.configurando = self.configurando, abierta
+        if antes and not abierta and self.gtk.get_visible() and self.oculta and not self.por_borde:
+            self.acomodar()
 
     def _ubicar_franja(self):
         x, y, an, al = self._area

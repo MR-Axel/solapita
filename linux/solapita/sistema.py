@@ -505,7 +505,7 @@ def iniciar(n):
         'arranque': lambda m: (arrancar(n, str(m.get('v')).lower() == 'true'), avisar_general()),
         'widgets': lambda m: None,  # el clima de Windows no existe acá
         'reloj': reloj, 'timer': timer, 'idioma': idioma, 'ancho': ancho, 'opinar': opinar,
-        'solapas': lambda m: None,  # en Windows las solapas de Configuración van por fuera de la barra
+        'solapas': lambda m: ventana(lambda v: v.al_configurar(bool(m.get('v')))),  # en Windows además van por fuera de la barra
         'google': lambda m: n.abrir('https://calendar.google.com/calendar/r/settings'),
         'reunion': lambda m: es_video(str(m.get('url', ''))) and n.abrir(m['url']),
         'mapa': lambda m: m.get('q') and mapa(str(m['q'])),

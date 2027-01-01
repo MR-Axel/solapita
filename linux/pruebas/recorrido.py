@@ -247,6 +247,11 @@ def main():
         def sola_vuelve():
             ve(v.gtk.get_visible() and v.velo == 1, 'sola: aparece entera: %s' % v.velo)
             print('      transición: %s' % [round(x, 2) for x in velos], flush=True)
+            v.por_borde = False
+            v.al_configurar(True)
+            ve(not v.oculta, 'sola: configurando no se esconde')
+            v.al_configurar(False)
+            ve(v.oculta or v.gtk.has_toplevel_focus(), 'sola: al salir de configuración, sí')
             v.por_borde = True
             v._irse_pronto()
 
