@@ -192,7 +192,7 @@ partial class Solapita : Form {
                 lista = true; sonaba = ""; if (Tienda.Es) LeerTienda(); string n = Path.Combine(datos, "notas.json");
                 Mandar(new { op = "notas", texto = File.Exists(n) ? File.ReadAllText(n) : "[]" });
                 string r = Path.Combine(datos, "reloj.json"); Mandar(new { op = "reloj", texto = File.Exists(r) ? File.ReadAllText(r) : "{}" });
-                AvisarGeneral(); AvisarMods(); AvisarFijas(); AvisarVersion(""); LeerCiudad(); proximoClima = DateTime.MinValue; botonClima = -1; LeerAccesos(); string z = Path.Combine(datos, "buscador.json"); if (File.Exists(z)) Mandar(new { op = "pref", texto = File.ReadAllText(z) }); AvisarCals(); AvisarAjustes(); proxima = DateTime.Now; break;
+                AvisarGeneral(); AvisarMods(); AvisarMacros(); AvisarFijas(); AvisarVersion(""); LeerCiudad(); proximoClima = DateTime.MinValue; botonClima = -1; LeerAccesos(); string z = Path.Combine(datos, "buscador.json"); if (File.Exists(z)) Mandar(new { op = "pref", texto = File.ReadAllText(z) }); AvisarCals(); AvisarAjustes(); proxima = DateTime.Now; break;
             case "fijar": Ajustar(!fijada, false); break;
             case "esconder": Ajustar(false, true); break;
             case "notas": Escribir("notas.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
@@ -574,7 +574,7 @@ partial class Solapita : Form {
         PulsoInferior(); PulsoLuz(); if (dialogo) return; RevisarLugar();
         if (tira != null) Tirador();
         if (general["juego"]) { MirarJuegos(); if (teclado != null && DateTime.UtcNow - ultimaTecla > TimeSpan.FromSeconds(60)) Soltar(); if (!chat && a >= proximoVistazo) { proximoVistazo = a.AddSeconds(2); Partida j = JuegoActivo(); if (j != null) actual = j; } }
-        if (general["juego"] || botonIA != null) BotonIA();
+        if (general["juego"] || botonIA != null) BotonIA(); if (general["juego"] || teclasMacro.Count > 0) PulsoMacros();
         // mientras se juega no se consulta nada: ni red, ni calendario, ni música
         bool quieta = Jugando; int ritmo = quieta && !chat ? 500 : 150;
         if (chat) Encima();
@@ -709,7 +709,7 @@ partial class Solapita : Form {
     protected override void WndProc(ref Message m) {
         if (m.Msg == 0x21 && chat && actual.pid != 0 && !IsIconic(actual.ventana)) { m.Result = new IntPtr(3); return; } // el clic en el panel no activa la ventana
         if (m.Msg == 0x31D) Copiaron();
-        if (m.Msg == 0x312) { if ((int)m.WParam > DesdeFijas) AlternarFija(((int)m.WParam - DesdeFijas) % 10); else if ((int)m.WParam >= 5) Recortar(); else if ((int)m.WParam == 2 || (int)m.WParam == 3) AbrirJuego(); else Traer(true); } base.WndProc(ref m); }
+        if (m.Msg == 0x312) { if ((int)m.WParam > DesdeMacros) TeclaMacro((int)m.WParam - DesdeMacros); else if ((int)m.WParam > DesdeFijas) AlternarFija(((int)m.WParam - DesdeFijas) % 10); else if ((int)m.WParam >= 5) Recortar(); else if ((int)m.WParam == 2 || (int)m.WParam == 3) AbrirJuego(); else Traer(true); } base.WndProc(ref m); }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);
     [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] static extern int AssocQueryString(uint f, int s, string a, string e, StringBuilder o, ref uint n);

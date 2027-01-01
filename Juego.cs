@@ -143,7 +143,7 @@ partial class Solapita {
     void AbrirChat(Partida j) {
         IntPtr f = GetForegroundWindow();
         if (!chat) { Entera(); anterior = f; chat = true; porBorde = false; sostenida = false; Panel(122); Aclarar(); }
-        NoActivar(j != null); if (!Visible) Visible = true; Nivel(true); MandarJuego(); Esperar();
+        NoActivar(j != null); if (!Visible) Visible = true; Nivel(true); MandarJuego(); AvisarMacros(); Esperar();
     }
     // deja el cursor en el panel: con un juego adelante por el teclado aparte, si no con el foco normal
     void Esperar() {
@@ -205,13 +205,18 @@ partial class Solapita {
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; using (System.Drawing.Drawing2D.GraphicsPath t = new System.Drawing.Drawing2D.GraphicsPath()) { t.AddArc(10, 14, 30, 30, 180, 90); t.AddArc(56, 14, 30, 30, 270, 90); t.AddArc(56, 42, 30, 30, 0, 90); t.AddLine(46, 72, 28, 88); t.AddLine(28, 88, 28, 72); t.AddArc(10, 42, 30, 30, 90, 90); t.CloseFigure(); g.DrawPath(p, t); } for (int i = 0; i < 3; i++) g.FillEllipse(q, 26 + i * 17, 38, 10, 10);
         } return b;
     }
-    void Capturar() {
+    // la pantalla entera o una zona, en proporción. Sin nada si salió negra
+    static Bitmap Sacar(double[] z, bool revisa) {
+        Rectangle s = Screen.PrimaryScreen.Bounds; Rectangle r = z.Length == 4 ? Rectangle.Intersect(new Rectangle((int)(z[0] * s.Width), (int)(z[1] * s.Height), (int)Math.Ceiling(z[2] * s.Width), (int)Math.Ceiling(z[3] * s.Height)), new Rectangle(0, 0, s.Width, s.Height)) : new Rectangle(0, 0, s.Width, s.Height);
+        Bitmap b = new Bitmap(r.Width, r.Height); using (new Afuera()) using (Graphics g = Graphics.FromImage(b)) g.CopyFromScreen(s.X + r.X, s.Y + r.Y, 0, 0, r.Size); if (!revisa) return b;
+        int luz = 0; for (int i = 1; i < 12; i++) for (int k = 1; k < 12; k++) { Color c = b.GetPixel(r.Width * i / 12, r.Height * k / 12); luz = Math.Max(luz, c.R + c.G + c.B); } if (luz >= 12) return b; b.Dispose(); return null;
+    }
+    void Capturar() { Capturar(new double[0]); }
+    void Capturar(double[] zona) {
         try {
-            Rectangle s = Screen.PrimaryScreen.Bounds; using (new Afuera()) {
-                using (Bitmap b = new Bitmap(s.Width, s.Height)) {
-                    using (Graphics g = Graphics.FromImage(b)) g.CopyFromScreen(s.Location, Point.Empty, s.Size);
-                    int luz = 0; for (int i = 1; i < 12; i++) for (int k = 1; k < 12; k++) { Color c = b.GetPixel(s.Width * i / 12, s.Height * k / 12); luz = Math.Max(luz, c.R + c.G + c.B); }
-                    if (luz < 12) { actual.captura = null; actual.mini = ""; Mandar(new { op = "javiso", texto = Idi.T("La captura salió negra. Poné el juego en \"ventana sin bordes\".") }); return; }
+            {
+                using (Bitmap b = Sacar(zona, true)) {
+                    if (b == null) { actual.captura = null; actual.mini = ""; Mandar(new { op = "javiso", texto = Idi.T("La captura salió negra. Poné el juego en \"ventana sin bordes\".") }); return; }
                     actual.captura = Achicar(b, 1568, 82); actual.mini = "data:image/jpeg;base64," + Convert.ToBase64String(Achicar(b, 300, 75));
                 }
             }
@@ -321,7 +326,7 @@ partial class Solapita {
         foreach (Lectura r in l) { b.AppendLine("[" + ++n + "] " + (r.que != "" ? r.que : r.url == "" ? "Imagen fijada" : "Página: " + Corto(r.nombre, 120) + " (" + r.url + ")") + (r.foto != null ? ", va como imagen " + n : "")); if (r.texto != "") b.AppendLine("<<<\n" + Corto(r.texto, 8500) + "\n>>>"); }
         return b.ToString() + "\n";
     }
-    async void Preguntar(string pregunta, bool conCaptura, string con, bool hondo = false) {
+    async void Preguntar(string pregunta, bool conCaptura, string con, bool hondo = false, string titulo = null) {
         bool aqui = JuegoAqui; Soltar(); if (aqui) Devolver(); // enviada la pregunta, el teclado vuelve al juego y el panel queda a la vista
         string m = MotorIA(), exe; if (ia != null || leyendo || pregunta == "" && !conCaptura) return;
         if (m == "") { Mandar(new { op = "jelegir" }); return; } if (Array.IndexOf(Webs, m) >= 0) { PorWeb(m, pregunta, conCaptura ? actual.captura : null); return; }
@@ -329,7 +334,7 @@ partial class Solapita {
         Partida j = actual; if (hondo && (m != "claude" || j.turnos.Count == 0)) return; int corte = cortes; leyendo = true; List<Lectura> abiertas; try { abiertas = await LeerAbiertas(con); } finally { leyendo = false; }
         if (corte != cortes) { if (actual == j) Mandar(new { op = "jfin", texto = "", ficha = j.ficha }); return; }
         string[] previa = null; string mini = conCaptura ? j.mini : "";
-        if (hondo) { previa = j.turnos[j.turnos.Count - 1]; j.turnos.RemoveAt(j.turnos.Count - 1); pregunta = previa[0]; mini = previa[2]; } pregunta = Corto(pregunta, 2000); string texto = Abiertas(abiertas) + Contexto(j, pregunta == "" ? "Mirá la captura y decime qué es lo importante acá y qué me conviene hacer." : pregunta), carpeta = Path.Combine(CarpetaJuegos, "temporal"); Directory.CreateDirectory(carpeta);
+        if (hondo) { previa = j.turnos[j.turnos.Count - 1]; j.turnos.RemoveAt(j.turnos.Count - 1); pregunta = previa[0]; mini = previa[2]; LeerMacros(); Macro guardada = macros.Find(x => x.nombre == previa[0]); if (guardada != null) { titulo = guardada.nombre; pregunta = guardada.pregunta; } } pregunta = Corto(pregunta, 2000); string texto = Abiertas(abiertas) + Contexto(j, pregunta == "" ? "Mirá la captura y decime qué es lo importante acá y qué me conviene hacer." : pregunta), carpeta = Path.Combine(CarpetaJuegos, "temporal"); Directory.CreateDirectory(carpeta);
         byte[] foto = conCaptura ? j.captura : null; if (hondo) { int co = previa[3].IndexOf(','); foto = co > 0 ? Convert.FromBase64String(previa[3].Substring(co + 1)) : null; texto += "\n\nYa respondiste esto y no alcanzó:\n" + Corto(previa[1], 900) + "\n\nBuscá más a fondo, abrí las páginas que hagan falta y corregí lo que esté mal."; } string grande = foto == null ? "" : "data:image/jpeg;base64," + Convert.ToBase64String(foto); j.captura = null; j.mini = ""; string f = Path.Combine(carpeta, "captura.jpg"); string argumentos; byte[] entrada = new byte[0];
         if (m == "claude") {
             argumentos = "-p --model " + (hondo ? ModeloClaude() == "haiku" ? "sonnet" : "opus" : ModeloClaude()) + " --tools WebSearch,WebFetch --allowedTools WebSearch,WebFetch --strict-mcp-config --setting-sources \"\" --no-session-persistence --system-prompt " + Arg(Idi.Orden(Sistema)) + " --input-format stream-json --output-format stream-json --include-partial-messages --verbose";
@@ -379,7 +384,7 @@ partial class Solapita {
         if (q.Success) { r = r.Substring(0, q.Index).Trim(); if (j.pid != 0) { string nf = q.Groups[1].Value.Trim().Split('\n')[0].Trim(); if (nf.Length > 20) GuardarFicha(j, nf); } }
         string[] nuevo = null; string entra = r == "" && !cortada && !tarde && (m == "claude" || m == "codex") && SinSesion(error) ? m : ""; List<string[]> pedidas = Fotos.Separar(ref r); if (r == "" && pedidas.Count > 0) r = Idi.T("Acá está:");
         if (previa != null && (cortada || r == "")) j.turnos.Add(previa);
-        if (cortada) r = ""; else if (r == "") r = tarde ? Idi.T("Tardó demasiado y la corté. Probá de nuevo.") : Falla(m, error); else { string[] turno = new[] { pregunta, r, mini, grande }; j.turnos.Add(turno); if (pedidas.Count > 0) nuevo = turno; GuardarSesion(j); if (j.turnos.Count > 4) j.turnos[j.turnos.Count - 5][3] = ""; while (j.turnos.Count > 20) j.turnos.RemoveAt(0); }
+        if (cortada) r = ""; else if (r == "") r = tarde ? Idi.T("Tardó demasiado y la corté. Probá de nuevo.") : Falla(m, error); else { string[] turno = new[] { titulo ?? pregunta, r, mini, grande }; j.turnos.Add(turno); if (pedidas.Count > 0) nuevo = turno; GuardarSesion(j); if (j.turnos.Count > 4) j.turnos[j.turnos.Count - 5][3] = ""; while (j.turnos.Count > 20) j.turnos.RemoveAt(0); }
         if (previa != null && j.turnos.Count > 0 && j.turnos[j.turnos.Count - 1] == previa) r = previa[1];
         if (actual == j) Mandar(new { op = "jfin", texto = r, ficha = j.ficha, entra = entra }); if (nuevo != null) TraerFotos(j, nuevo, pedidas);
     }
@@ -406,6 +411,7 @@ partial class Solapita {
         switch (T(m, "op")) {
             case "jpregunta": Preguntar(T(m, "texto").Trim(), T(m, "foto") == "True", T(m, "con")); return true;
             case "jabrir": AbrirJuego(); return true;
+            case "macro": TocoMacro(m); return true;
             case "jcerrar": CerrarChat(true); return true;
             case "jhondo": Preguntar("", true, T(m, "con"), true); return true;
             case "jcortar": Cortar(); return true;

@@ -6,13 +6,13 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 class Recorte : Form {
-    public static Recorte Abierto; readonly Bitmap foto, tenue; readonly Action<string, Bitmap> listo; readonly float e; Point? desde; Rectangle zona; bool elegida; int sobre = -1; readonly string[] botones; readonly System.Windows.Forms.Timer vence = new System.Windows.Forms.Timer { Interval = 60000 };
+    public Action<Rectangle> Zona { set { soloZona = value; botones = new[] { "Usar esta zona", "×" }; } } Action<Rectangle> soloZona; public static Recorte Abierto; readonly Bitmap foto, tenue; readonly Action<string, Bitmap> listo; readonly float e; Point? desde; Rectangle zona; bool elegida; int sobre = -1; string[] botones; readonly System.Windows.Forms.Timer vence = new System.Windows.Forms.Timer { Interval = 60000 };
     public Recorte(Bitmap f, bool conIA, Action<string, Bitmap> alTerminar) {
         foto = f; listo = alTerminar; botones = conIA ? new[] { "Fijar", "Copiar", "Preguntar", "×" } : new[] { "Fijar", "Copiar", "×" }; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f; tenue = new Bitmap(f.Width, f.Height); using (Graphics g = Graphics.FromImage(tenue)) { g.DrawImage(f, 0, 0, f.Width, f.Height); using (SolidBrush q = new SolidBrush(Color.FromArgb(120, 0, 0, 0))) g.FillRectangle(q, 0, 0, f.Width, f.Height); }
         Text = "Solapita, recorte"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; DoubleBuffered = true; Cursor = Cursors.Cross; Rectangle s = Screen.PrimaryScreen.Bounds; s.X += Programa.Corrida; Bounds = s;
         vence.Tick += delegate { Close(); }; vence.Start(); Abierto = this; FormClosed += delegate { if (Abierto == this) Abierto = null; vence.Dispose(); foto.Dispose(); tenue.Dispose(); };
     }
-    int Ancho(int i) { return (int)((botones[i] == "×" ? 34 : botones[i] == "Preguntar" ? 88 : 66) * e); }
+    int Ancho(int i) { return (int)((botones[i] == "×" ? 34 : botones[i] == "Preguntar" ? 88 : botones[i] == "Usar esta zona" ? 124 : 66) * e); }
     // los botones van debajo de lo elegido, o adentro si no entran
     Rectangle Boton(int i) { int t = 0; for (int k = 0; k < botones.Length; k++) t += Ancho(k); int h = (int)(34 * e), x = Math.Max(4, Math.Min(zona.Right - t, Width - t - 4)), y = zona.Bottom + (int)(8 * e); if (y + h > Height - 4) y = zona.Bottom - h - (int)(8 * e); for (int k = 0; k < i; k++) x += Ancho(k); return new Rectangle(x, y, Ancho(i), h); }
     protected override void OnPaint(PaintEventArgs a) {
@@ -26,7 +26,7 @@ class Recorte : Form {
     int EnBoton(Point p) { if (elegida) for (int i = 0; i < botones.Length; i++) if (Boton(i).Contains(p)) return i; return -1; }
     protected override void OnMouseDown(MouseEventArgs m) {
         if (m.Button == MouseButtons.Right) { Close(); return; } if (m.Button != MouseButtons.Left) return; int b = EnBoton(m.Location);
-        if (b >= 0) { string que = botones[b]; if (que != "×") { Bitmap c = foto.Clone(zona, System.Drawing.Imaging.PixelFormat.Format24bppRgb); listo(que, c); } Close(); return; }
+        if (b >= 0) { string que = botones[b]; if (que != "×" && soloZona != null) soloZona(zona); else if (que != "×") { Bitmap c = foto.Clone(zona, System.Drawing.Imaging.PixelFormat.Format24bppRgb); listo(que, c); } Close(); return; }
         elegida = false; desde = m.Location; zona = Rectangle.Empty; Capture = true; Invalidate();
     }
     protected override void OnMouseMove(MouseEventArgs m) {
