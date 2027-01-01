@@ -90,7 +90,7 @@ class Red(unittest.TestCase):
         self.assertEqual(n.datos['red.json']['ms'], [20])
         m = r.mensaje(1000, 10, True)
         self.assertEqual(set(m), {'op', 'estado', 'baja', 'sube', 'ms', 'base', 'ruido', 'ruidoBase', 'perdida', 'vd', 'vu',
-                                  'vb', 'enlace', 'probando', 'cuando'})
+                                  'vb', 'vbs', 'wifi', 'nombre', 'enlace', 'probando', 'cuando'})
         self.assertEqual((m['estado'], m['ms'], m['base']), ('bien', 20, 0))
         self.assertEqual(r.mensaje(0, 0, False)['estado'], 'cable')
 
