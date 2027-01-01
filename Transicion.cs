@@ -91,7 +91,9 @@ class Pestana : Form {
 partial class Solapita {
     // se esconde sola: sin solapita, aparece al llevar el mouse al borde. Fijada manda, y se queda
     bool Sola { get { return general["auto"] && !fijada; } }
-    bool Oculta { get { return escondida || Sola; } }
+    // con Configuración abierta espera: si no, se iría en medio de un cambio
+    bool Oculta { get { return (escondida || Sola) && !(configurando && Visible && !yendose); } }
+    protected override void OnVisibleChanged(EventArgs a) { base.OnVisibleChanged(a); if (!Visible && solapas != null) solapas.Esconder(); }
     float Escala() { using (Graphics g = CreateGraphics()) return g.DpiX / 96f; }
 
     // ---- lugar: si la barra de Windows está escondida se aprovecha todo el alto, y cuando asoma se le deja lugar
@@ -134,5 +136,5 @@ partial class Solapita {
             velo = a; long total = w.ElapsedMilliseconds; bool sale = yendose; Cortado(); if (sale) { Visible = false; velo = 1; corrimiento = 0; if (claraVa >= 0) Alfa(); } else Cuadro(lejos); Fluidez.Anotar(cuadros, total);
         }; t.Start();
     }
-    void Cuadro(int lejos) { corrimiento = (int)Math.Round((1 - velo) * lejos); Location = new Point(sitio.X + corrimiento, sitio.Y); if (claraVa >= 0) Alfa(); }
+    void Cuadro(int lejos) { corrimiento = (int)Math.Round((1 - velo) * lejos); Location = new Point(sitio.X + corrimiento, sitio.Y); if (claraVa >= 0) Alfa(); if (solapas != null && solapas.Visible) SolapasAlDia(); }
 }

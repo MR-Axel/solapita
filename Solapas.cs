@@ -35,6 +35,8 @@ class Solapas : Form {
         if (!anima) for (int i = 0; i < 6; i++) ancho[i] = Meta(i);
         if (cambia) t.Start(); else if (Visible) Pintar();
     }
+    // se va junto con la barra, sin animación propia
+    public void Esconder() { t.Stop(); abierta = false; sobre = -1; for (int i = 0; i < 6; i++) ancho[i] = 0; if (Visible) Hide(); }
     public void Repintar() { if (Visible) Pintar(); }
     void Avanzar() {
         bool quieta = true; ticks++;

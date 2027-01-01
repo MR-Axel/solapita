@@ -128,7 +128,7 @@ partial class Solapita : Form {
     void SolapasAlDia() {
         bool ver = configurando && Visible && !chat && !bajando; if (solapas == null) { if (!ver) return; solapas = new Solapas { Eligio = n => Mandar(new { op = "solapa", n = n }) }; }
         bool nueva = ver && !solapas.Visible; float e; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f;
-        solapas.Poner(ver, solapa, new Point(Left, Top + (int)(58 * e)), (byte)Math.Max(0, Math.Min(255, Math.Round(claraVa < 0 ? 255 : claraVa)))); if (nueva) NivelSolapas(arriba);
+        solapas.Poner(ver, solapa, new Point(Left, Top + (int)(58 * e)), (byte)Math.Max(0, Math.Min(255, Math.Round((claraVa < 0 ? 255 : claraVa) * velo)))); if (nueva) NivelSolapas(arriba);
     }
     void NivelSolapas(bool sube) {
         if (solapas == null || !solapas.Visible) return; if (sube) { SetWindowPos(solapas.Handle, new IntPtr(-1), 0, 0, 0, 0, 0x213); return; }
@@ -195,7 +195,7 @@ partial class Solapita : Form {
             case "fijar": Ajustar(!fijada, false); break;
             case "esconder": Ajustar(false, true); break;
             case "notas": Escribir("notas.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
-            case "solapas": configurando = T(m, "v") == "True"; int.TryParse(T(m, "n"), out solapa); SolapasAlDia(); break;
+            case "solapas": { bool antes = configurando; configurando = T(m, "v") == "True"; int.TryParse(T(m, "n"), out solapa); SolapasAlDia(); if (antes && !configurando && Visible && Oculta && !porBorde) Acomodar(); break; }
             case "idioma": CambiarIdioma(T(m, "v")); break;
             case "ancho": Ensanchar(T(m, "v")); break;
             case "buscar": { string b; if (Buscadores.TryGetValue(T(m, "m"), out b)) Abrir(b.Replace("//es.", "//" + Idi.Codigo + ".") + Uri.EscapeDataString(T(m, "q"))); break; }
@@ -268,11 +268,11 @@ partial class Solapita : Form {
         using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Aprobados)) k.SetValue(Clave, v, RegistryValueKind.Binary);
     }
     bool cerrando;
-    void HoraWindows() { if (!callada && Programa.Once) PonerHora(cerrando || Oculta || !general["hora"] || sinHora, cerrando); }
+    void HoraWindows() { if (!callada && Programa.Once) PonerHora(cerrando || escondida || Sola || !general["hora"] || sinHora, cerrando); }
     // si otra ventana tapa el reloj de la barra, el de Windows vuelve; así siempre hay una hora a la vista
     bool sinHora, sinHoraAhora; DateTime sinHoraDesde, miradaHora;
     void HoraSegunBarra() {
-        if (callada || !Programa.Once || !general["hora"] || Oculta || chat || DateTime.UtcNow < miradaHora) return; miradaHora = DateTime.UtcNow.AddMilliseconds(400); if (PantallaCompleta()) return;
+        if (callada || !Programa.Once || !general["hora"] || escondida || Sola || chat || DateTime.UtcNow < miradaHora) return; miradaHora = DateTime.UtcNow.AddMilliseconds(400); if (PantallaCompleta()) return;
         bool t = !Visible || GetAncestor(WindowFromPoint(new Point(Left + Width / 4, Top + Math.Min(Height / 4, 130))), 2) != Handle; if (t != sinHoraAhora) { sinHoraAhora = t; sinHoraDesde = DateTime.UtcNow; }
         if (t == sinHora || DateTime.UtcNow - sinHoraDesde < TimeSpan.FromMilliseconds(1200)) return; sinHora = t; HoraWindows();
     }
