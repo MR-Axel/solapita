@@ -54,7 +54,8 @@ class Inferior : Form {
         public bool Tiene(IntPtr h) { return v.Contains(h) || dentro != null && dentro.Exists(g => g.v.Contains(h)); }
     }
     class Pieza { public RectangleF r; public string que; public Grupo g; public string dice; }
-    public bool Flota = true, Ajusta, Buscar = true, Sonido = true, Avisos = true, Bandeja = true, Hora = true, Ram = true, Cpu = true, Red = true, Repite = true, Centro = true, Luna = true, LunaOn; public bool DePrueba; public string Logo = "cuadros"; public Bitmap Imagen0;
+    // Ancho: 0 lo que ocupan los íconos, 100 todo. Junto: dónde empieza Solapita al costado, o -1 si van separadas
+    public int Ancho = 100, Junto = -1; public bool Flota = true, Buscar = true, Sonido = true, Avisos = true, Bandeja = true, Hora = true, Ram = true, Cpu = true, Red = true, Repite = true, Centro = true, Luna = true, LunaOn; public bool DePrueba; public string Logo = "cuadros"; public Bitmap Imagen0;
     public int UsoRam = -1, UsoCpu = -1; public string TextoRed = "", NivelRed = ""; public byte Alfa = 255;
     public Action<string, Point> Toca; public Action<Exception> Registra; public Action Guarda; public List<Fijo> Fijos = new List<Fijo>();
     readonly float e; readonly uint yo = (uint)Process.GetCurrentProcess().Id; readonly ToolTip ayuda = new ToolTip { InitialDelay = 400, ReshowDelay = 100 };
@@ -187,22 +188,29 @@ class Inferior : Form {
         if (Bandeja) de.Add(P("bandeja", 28, Idi.T("Íconos ocultos")));
         if (Repite && Luna) de.Add(P("luz", 34, Idi.T("Luz nocturna"))); if (Repite && Ram && UsoRam >= 0) de.Add(P("ram", 66, Idi.T("Memoria"))); if (Repite && Cpu && UsoCpu >= 0) de.Add(P("cpu", 66, Idi.T("Procesador")));
         if (Repite && Red) de.Add(P("red", 34, TextoRed)); if (Sonido) de.Add(P("sonido", 34, Idi.T("Sonido y ajustes rápidos"))); if (Repite && Hora) de.Add(P("hora", Idi.H12 ? 78 : 70, ya.ToString("D", new System.Globalization.CultureInfo(Idi.Cultura)))); if (Avisos) de.Add(P("avisos", 36, Idi.T("Notificaciones")));
-        StringBuilder f = new StringBuilder(); f.Append(os).Append(s).Append(hora).Append(fecha).Append(Flota).Append(Ajusta).Append(sobre).Append(UsoRam).Append('|').Append(UsoCpu).Append(NivelRed).Append(TextoRed).Append(Alfa).Append(LunaOn).Append(Logo).Append(Imagen0 == null ? 0 : Imagen0.GetHashCode()).Append(Centro).Append(activa).Append(Idi.Codigo); foreach (Pieza p in iz) f.Append(p.que); foreach (Pieza p in de) f.Append(p.que); foreach (Grupo g in grupos) f.Append(g.clave).Append(g.n).Append(g.Ventanas).Append(g.Tiene(activa)).Append(g.dentro == null ? 0 : g.dentro.Count).Append(',');
+        StringBuilder f = new StringBuilder(); f.Append(os).Append(s).Append(hora).Append(fecha).Append(Flota).Append(Ancho).Append(';').Append(Junto).Append(';').Append(sobre).Append(UsoRam).Append('|').Append(UsoCpu).Append(NivelRed).Append(TextoRed).Append(Alfa).Append(LunaOn).Append(Logo).Append(Imagen0 == null ? 0 : Imagen0.GetHashCode()).Append(Centro).Append(activa).Append(Idi.Codigo); foreach (Pieza p in iz) f.Append(p.que); foreach (Pieza p in de) f.Append(p.que); foreach (Grupo g in grupos) f.Append(g.clave).Append(g.n).Append(g.Ventanas).Append(g.Tiene(activa)).Append(g.dentro == null ? 0 : g.dentro.Count).Append(',');
         if (f.ToString() == dibujada) return; dibujada = f.ToString();
-        Func<List<Pieza>, float> suma = l => { float a = 0; foreach (Pieza p in l) a += p.r.Width; return a; }; float lado = 8 * e, hueco = 14 * e, m = Flota ? 12 * e : 0, max = s.Width - 2 * m, libre = max - 2 * lado - 2 * hueco - suma(iz) - suma(de);
+        Func<List<Pieza>, float> suma = l => { float a = 0; foreach (Pieza p in l) a += p.r.Width; return a; }; float lado = 8 * e, hueco = 14 * e, m = Flota ? 12 * e : 0; bool une = Junto >= 0; float monta = une ? 12 * e : 0, finDer = une ? Junto - s.Left + monta : s.Width - m, max = finDer - m, libre = max - 2 * lado - monta - 2 * hueco - suma(iz) - suma(de); int sube = une ? (int)(14 * e) : 0;
         if (ce.Count > fijasCe && suma(ce) > libre) { float otros = 0; for (int i = 0; i < fijasCe; i++) otros += ce[i].r.Width; float c = Math.Max(26 * e, (libre - otros) / (ce.Count - fijasCe)); for (int i = fijasCe; i < ce.Count; i++) ce[i].r.Width = c; while (ce.Count > fijasCe + 1 && suma(ce) > libre) ce.RemoveAt(ce.Count - 1); }
-        float an = Ajusta ? Math.Min(max, 2 * lado + 2 * hueco + suma(iz) + suma(ce) + suma(de)) : max; int W = (int)an, H = (int)(Alto * e), X = s.Left + (s.Width - W) / 2, Y = s.Bottom - H - (Flota ? (int)(Margen * e) : 0);
-        float x = lado; foreach (Pieza p in iz) { p.r.X = x; x += p.r.Width; } float finIz = x; x = W - lado; for (int i = de.Count - 1; i >= 0; i--) { x -= de[i].r.Width; de[i].r.X = x; } float iniDe = x;
-        float w = suma(ce); x = Math.Max(finIz + hueco / 2, Math.Min((W - w) / 2, iniDe - hueco / 2 - w)); foreach (Pieza p in ce) { p.r.X = x; x += p.r.Width; }
-        lugar = new Rectangle(X + Programa.Corrida, Y, W, H); List<Pieza> t = new List<Pieza>(iz); t.AddRange(ce); t.AddRange(de); foreach (Pieza p in t) p.r.Height = H; piezas = t;
-        using (Bitmap b = new Bitmap(W, H, System.Drawing.Imaging.PixelFormat.Format32bppPArgb)) { using (Graphics g = Graphics.FromImage(b)) Dibujar(g, W, H, os, hora, fecha); Pestana.Subir(Handle, b, new Point(X + Programa.Corrida, Y), Alfa); }
+        float justo = Math.Min(max, 2 * lado + monta + 2 * hueco + suma(iz) + suma(ce) + suma(de)), an = justo + (max - justo) * Ancho / 100; int W = (int)an, H = (int)(Alto * e), X = une ? s.Left + (int)finDer - W : s.Left + (s.Width - W) / 2, Y = s.Bottom - H - (Flota ? (int)(Margen * e) : 0);
+        float x = lado; foreach (Pieza p in iz) { p.r.X = x; x += p.r.Width; } float finIz = x; x = W - lado - monta; for (int i = de.Count - 1; i >= 0; i--) { x -= de[i].r.Width; de[i].r.X = x; } float iniDe = x;
+        float w = suma(ce); x = Math.Max(finIz + hueco / 2, Math.Min((W - monta - w) / 2, iniDe - hueco / 2 - w)); foreach (Pieza p in ce) { p.r.X = x; x += p.r.Width; }
+        lugar = new Rectangle(X + Programa.Corrida, Y, W, H); List<Pieza> t = new List<Pieza>(iz); t.AddRange(ce); t.AddRange(de); foreach (Pieza p in t) { p.r.Y = sube; p.r.Height = H; } piezas = t;
+        using (Bitmap b = new Bitmap(W, H + sube, System.Drawing.Imaging.PixelFormat.Format32bppPArgb)) { using (Graphics g = Graphics.FromImage(b)) { g.TranslateTransform(0, sube); Dibujar(g, W, H, os, hora, fecha); } Pestana.Subir(Handle, b, new Point(X + Programa.Corrida, Y - sube), Alfa); }
     }
     public static GraphicsPath Redondo(RectangleF z, float r) { GraphicsPath p = new GraphicsPath(); p.AddArc(z.X, z.Y, 2 * r, 2 * r, 180, 90); p.AddArc(z.Right - 2 * r, z.Y, 2 * r, 2 * r, 270, 90); p.AddArc(z.Right - 2 * r, z.Bottom - 2 * r, 2 * r, 2 * r, 0, 90); p.AddArc(z.X, z.Bottom - 2 * r, 2 * r, 2 * r, 90, 90); p.CloseFigure(); return p; }
     void Dibujar(Graphics g, int W, int H, bool os, string hora, string fecha) {
         g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
         Color fondo = os ? Color.FromArgb(27, 33, 38) : Color.FromArgb(238, 242, 245), pasa = os ? Color.FromArgb(46, 56, 63) : Color.FromArgb(217, 226, 231), prende = os ? Color.FromArgb(40, 49, 55) : Color.White, tinta = os ? Color.FromArgb(233, 237, 239) : Color.FromArgb(26, 34, 40), suave = os ? Color.FromArgb(160, 172, 180) : Color.FromArgb(80, 94, 104), viva = os ? Color.FromArgb(102, 194, 187) : Color.FromArgb(15, 116, 109), filo = os ? Color.FromArgb(30, 255, 255, 255) : Color.FromArgb(40, 20, 30, 40);
-        if (Flota) using (GraphicsPath p = Redondo(new RectangleF(.5f, .5f, W - 1, H - 1), 13 * e)) { using (SolidBrush q = new SolidBrush(fondo)) g.FillPath(q, p); using (Pen l = new Pen(filo, 1)) g.DrawPath(l, p); }
-        else { using (SolidBrush q = new SolidBrush(fondo)) g.FillRectangle(q, 0, 0, W, H); using (Pen l = new Pen(filo, 1)) { g.DrawLine(l, 0, .5f, W, .5f); if (Ajusta) { g.DrawLine(l, .5f, 0, .5f, H); g.DrawLine(l, W - .5f, 0, W - .5f, H); } } }
+        if (Junto >= 0) {
+            // una sola pieza con Solapita: la esquina de adentro es una curva, y el final queda debajo de ella
+            float j = W - 12 * e, c = 14 * e, r = 13 * e; using (GraphicsPath p = new GraphicsPath()) using (GraphicsPath l = new GraphicsPath()) {
+                if (Flota) { p.AddArc(.5f, .5f, 2 * r, 2 * r, 180, 90); l.AddArc(.5f, .5f, 2 * r, 2 * r, 180, 90); } else { p.AddLine(0, .5f, 1, .5f); l.AddLine(0, .5f, 1, .5f); } p.AddArc(j - 2 * c, .5f - 2 * c, 2 * c, 2 * c, 90, -90); l.AddArc(j - 2 * c, .5f - 2 * c, 2 * c, 2 * c, 90, -90);
+                p.AddLine(W, -c, W, H - .5f); if (Flota) p.AddArc(.5f, H - .5f - 2 * r, 2 * r, 2 * r, 90, 90); else p.AddLine(0, H, 0, 1); p.CloseFigure(); using (SolidBrush q = new SolidBrush(fondo)) g.FillPath(q, p); using (Pen q = new Pen(filo, 1)) g.DrawPath(q, l);
+            }
+        }
+        else if (Flota) using (GraphicsPath p = Redondo(new RectangleF(.5f, .5f, W - 1, H - 1), 13 * e)) { using (SolidBrush q = new SolidBrush(fondo)) g.FillPath(q, p); using (Pen l = new Pen(filo, 1)) g.DrawPath(l, p); }
+        else { using (SolidBrush q = new SolidBrush(fondo)) g.FillRectangle(q, 0, 0, W, H); using (Pen l = new Pen(filo, 1)) { g.DrawLine(l, 0, .5f, W, .5f); if (Ancho < 100) { g.DrawLine(l, .5f, 0, .5f, H); g.DrawLine(l, W - .5f, 0, W - .5f, H); } } }
         using (Font nu = new Font("Segoe UI", 12.5f * e, FontStyle.Regular, GraphicsUnit.Pixel)) using (Font ho = new Font("Segoe UI Semibold", 13 * e, FontStyle.Regular, GraphicsUnit.Pixel)) using (Font fe = new Font("Segoe UI", 11.5f * e, FontStyle.Regular, GraphicsUnit.Pixel)) using (SolidBrush ti = new SolidBrush(tinta)) using (SolidBrush su = new SolidBrush(suave)) using (SolidBrush vi = new SolidBrush(viva))
         using (StringFormat der = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap }) using (StringFormat izq = new StringFormat(StringFormat.GenericTypographic) { LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
         for (int i = 0; i < piezas.Count; i++) {
@@ -261,7 +269,8 @@ class Inferior : Form {
         }
     }
 
-    public void Foto(string f) { int W = lugar.Width, H = lugar.Height; using (Bitmap b = new Bitmap(W, H + 20)) using (Graphics g = Graphics.FromImage(b)) { g.Clear(Color.FromArgb(40, 84, 100)); using (Bitmap c = new Bitmap(W, H)) { using (Graphics x = Graphics.FromImage(c)) { DateTime y = DateTime.Now; Dibujar(x, W, H, Solapita.Oscuro(), Idi.Hora(y), Fecha(y)); } g.DrawImage(c, 0, 10, W, H); } b.Save(f); } }
+    public Rectangle Lugar { get { return lugar; } }
+    public void Foto(string f) { int W = lugar.Width, H = lugar.Height; using (Bitmap b = new Bitmap(W, H + 20)) using (Graphics g = Graphics.FromImage(b)) { if (Junto < 0) g.Clear(Color.FromArgb(40, 84, 100)); using (Bitmap c = new Bitmap(W, H + 20)) { using (Graphics x = Graphics.FromImage(c)) { DateTime y = DateTime.Now; x.TranslateTransform(0, 20); Dibujar(x, W, H, Solapita.Oscuro(), Idi.Hora(y), Fecha(y)); } g.DrawImage(c, 0, Junto < 0 ? -10 : 0, W, H + 20); } b.Save(f); } }
     public void FotoCarpeta(string f) { if (abierta != null) using (Bitmap b = abierta.Dibujo()) b.Save(f); }
     public Point Encima(string q) { foreach (Pieza p in piezas) if (p.que == q) return new Point(lugar.X + (int)(p.r.X + p.r.Width / 2), lugar.Y); return new Point(lugar.X + lugar.Width / 2, lugar.Y); }
     public List<Lanzador.Cosa> Abiertas() { List<Lanzador.Cosa> r = new List<Lanzador.Cosa>(); foreach (Grupo g in Plano(grupos)) foreach (IntPtr h0 in g.v) { IntPtr h = h0; r.Add(new Lanzador.Cosa { n = Titulo(h), h = h, abre = delegate { Traer(h); } }); } return r; }
@@ -416,11 +425,15 @@ partial class Solapita {
         if (inf == null) return; bool real = !inf.DePrueba; if (ocultos != null) ocultos.Close(); if (lanzador != null) lanzador.Close(); if (bandejaW != null) { bandejaW.Dispose(); bandejaW = null; } inf.Close(); inf = null; asomaDesde = DateTime.MaxValue; if (!real) return; BarraWindows.Volver(estadoWindows == "" ? "0" : estadoWindows); try { File.Delete(Path.Combine(datos, "barrawindows.txt")); } catch (IOException) { } if (!cerrando) HoraWindows();
     }
     void DatosInferior() {
-        inf.Flota = general["flota"]; inf.Ajusta = general["ajusta"]; inf.Buscar = general["bbuscar"]; inf.Sonido = general["bsonido"]; inf.Avisos = general["bavisos"]; inf.Bandeja = general["bbandeja"]; inf.Hora = general["bhora"]; inf.Ram = general["ram"]; inf.Cpu = general["cpu"]; inf.Red = general["red"];
+        inf.Flota = general["flota"]; inf.Ancho = anchoAbajo; inf.Junto = general["une"] && seVeCostado && !chat ? sitio.X - Programa.Corrida : -1; inf.Buscar = general["bbuscar"]; inf.Sonido = general["bsonido"]; inf.Avisos = general["bavisos"]; inf.Bandeja = general["bbandeja"]; inf.Hora = general["bhora"]; inf.Ram = general["ram"]; inf.Cpu = general["cpu"]; inf.Red = general["red"];
         inf.UsoRam = usoRam; inf.UsoCpu = usoCpu; inf.TextoRed = redInf; inf.NivelRed = nivelInf; inf.Alfa = (byte)(255 * (100 - claraBarra) / 100); inf.Repite = !seVeCostado; inf.Centro = general["bcentro"]; inf.Luna = general["luz"]; inf.LunaOn = luz.on && luzPuesta > 0;
     }
     // ¿Solapita está a la vista al costado? Un instante tapada no cuenta, para que los datos no parpadeen
     bool costadoAhora; DateTime costadoDesde;
+    // cuando la que se mueve es Solapita no hace falta esperar: la barra se acomoda junto con ella
+    void CostadoYa(bool v) { if (inf == null || v && !arriba) return; costadoAhora = seVeCostado = v; costadoDesde = DateTime.UtcNow; miradaSeVe = DateTime.UtcNow.AddMilliseconds(400); DatosInferior(); inf.Pintar(); }
+    int anchoAbajo = 100; void LeerAnchoAbajo() { string f = Path.Combine(datos, "anchoabajo.txt"); int v; try { if (File.Exists(f) && int.TryParse(File.ReadAllText(f), out v)) anchoAbajo = Math.Max(0, Math.Min(100, v)); else if (general["ajusta"]) anchoAbajo = 0; } catch (IOException x) { Registrar(x); } }
+    void AnchoAbajo(string t) { int v; if (!int.TryParse(t, out v)) return; anchoAbajo = Math.Max(0, Math.Min(100, v)); Escribir("anchoabajo.txt", Encoding.UTF8.GetBytes(anchoAbajo.ToString())); if (inf != null) { DatosInferior(); inf.Pintar(); } }
     void MirarCostado() {
         if (DateTime.UtcNow < miradaSeVe) return; miradaSeVe = DateTime.UtcNow.AddMilliseconds(300);
         // las notificaciones, los ajustes rápidos o Inicio lo tapan un momento: no cuenta, así la barra no cambia de forma
