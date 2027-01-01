@@ -1,0 +1,330 @@
+// Barra de abajo: reemplaza a la de Windows si la persona lo elige. Programas fijados, ventanas abiertas, estado y hora
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+// la barra de Windows no se borra: se esconde, y vuelve siempre, aunque Solapita se cierre mal
+static class BarraWindows {
+    [StructLayout(LayoutKind.Sequential)] public struct Dato { public int cb; public IntPtr h; public uint mensaje, borde; public int l, t, r, b; public IntPtr p; }
+    [DllImport("shell32.dll")] public static extern IntPtr SHAppBarMessage(uint m, ref Dato d);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string t);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int n);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    public static IntPtr Ventana { get { return FindWindow("Shell_TrayWnd", null); } }
+    public static bool SeVe { get { IntPtr h = Ventana; return h != IntPtr.Zero && IsWindowVisible(h); } }
+    public static int Estado() { Dato d = new Dato(); d.cb = Marshal.SizeOf(d); return (int)SHAppBarMessage(4, ref d); }
+    static void PonerEstado(int v) { Dato d = new Dato(); d.cb = Marshal.SizeOf(d); d.h = Ventana; d.p = new IntPtr(v); SHAppBarMessage(10, ref d); }
+    // en ocultar automáticamente no reserva lugar; además se esconde la ventana
+    public static void Sacar() { if ((Estado() & 1) == 0) PonerEstado(1); Tapar(); }
+    public static void Tapar() { IntPtr h = Ventana; if (h != IntPtr.Zero) ShowWindow(h, 0); }
+    public static void Asomar() { IntPtr h = Ventana; if (h != IntPtr.Zero) ShowWindow(h, 5); }
+    public static void Volver(int estado) { Asomar(); PonerEstado(estado); }
+    // otra copia chiquita de Solapita que solo espera: si la principal se cierra de golpe, devuelve la barra de Windows y termina
+    [DllImport("kernel32.dll")] static extern bool SetProcessWorkingSetSize(IntPtr p, IntPtr a, IntPtr b);
+    public static void Guardia(string[] a) {
+        int pid, estado; if (a.Length < 3 || !int.TryParse(a[1], out pid) || !int.TryParse(a[2], out estado)) return;
+        // se abre otra vez a sí misma y termina: así no cuelga de Solapita, y sigue viva aunque cierren todo el árbol de procesos
+        if (a.Length < 4) { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--guardia " + pid + " " + estado + " sola") { UseShellExecute = false }).Dispose(); return; }
+        SetProcessWorkingSetSize(new IntPtr(-1), new IntPtr(-1), new IntPtr(-1)); // solo espera: suelta la memoria que usó para arrancar
+        try { using (Process p = Process.GetProcessById(pid)) p.WaitForExit(); } catch (ArgumentException) { } catch (InvalidOperationException) { }
+        if (!SeVe || Estado() != estado) Volver(estado);
+    }
+}
+
+class Inferior : Form {
+    public class Fijo { public string n = "", ruta = "", exe = "", id = ""; }
+    class Grupo { public string clave = "", exe = "", id = "", n = ""; public Fijo fijo; public List<IntPtr> v = new List<IntPtr>(); }
+    class Pieza { public RectangleF r; public string que; public Grupo g; public string dice; }
+    public bool Flota = true, Ajusta, Buscar = true, Sonido = true, Avisos = true, Bandeja = true, Hora = true, Ram = true, Cpu = true, Red = true, Repite = true; public bool DePrueba;
+    public int UsoRam = -1, UsoCpu = -1; public string TextoRed = "", NivelRed = ""; public byte Alfa = 255;
+    public Action<string, Point> Toca; public Action<Exception> Registra; public Action Guarda; public List<Fijo> Fijos = new List<Fijo>();
+    readonly float e; readonly uint yo = (uint)Process.GetCurrentProcess().Id; readonly ToolTip ayuda = new ToolTip { InitialDelay = 400, ReshowDelay = 100 };
+    List<Grupo> grupos = new List<Grupo>(); List<Pieza> piezas = new List<Pieza>(); int sobre = -1; string dibujada = ""; IntPtr activa; Dictionary<IntPtr, string[]> quien = new Dictionary<IntPtr, string[]>(); readonly Dictionary<string, Bitmap> iconos = new Dictionary<string, Bitmap>();
+    Rectangle lugar; const int Alto = 48, Margen = 6; bool registrada; readonly uint aviso = RegisterWindowMessage("SolapitaBarra"), nace = RegisterWindowMessage("TaskbarCreated"); public bool SeReinicio;
+
+    public Inferior() {
+        FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; Text = "Solapita, barra"; AutoScaleMode = AutoScaleMode.None;
+        using (Graphics g = CreateGraphics()) e = g.DpiX / 96f;
+        MouseMove += delegate(object o, MouseEventArgs m) { Sobre(Cual(m.Location)); }; MouseLeave += delegate { Sobre(-1); }; MouseUp += Solto; MouseWheel += delegate(object o, MouseEventArgs m) { int i = Cual(m.Location); if (i >= 0 && piezas[i].que == "sonido") Tecla(m.Delta > 0 ? (byte)0xAF : (byte)0xAE); };
+    }
+    protected override bool ShowWithoutActivation { get { return true; } }
+    protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x08080088; return c; } }
+
+    // ---- lugar: se anota como barra del sistema, así las ventanas maximizadas no la tapan
+    int AltoTotal { get { return (int)((Flota ? Alto + 2 * Margen : Alto) * e); } }
+    public void Registrar(bool si) {
+        if (DePrueba || si == registrada) return; BarraWindows.Dato d = new BarraWindows.Dato(); d.cb = Marshal.SizeOf(d); d.h = Handle; d.mensaje = aviso; BarraWindows.SHAppBarMessage(si ? 0u : 1u, ref d); registrada = si; if (si) Reservar();
+    }
+    void Reservar() {
+        if (!registrada) return; Rectangle s = Screen.PrimaryScreen.Bounds; BarraWindows.Dato d = new BarraWindows.Dato(); d.cb = Marshal.SizeOf(d); d.h = Handle; d.borde = 3; d.l = s.Left; d.r = s.Right; d.b = s.Bottom; d.t = s.Bottom - AltoTotal;
+        BarraWindows.SHAppBarMessage(2, ref d); d.b = s.Bottom; d.t = s.Bottom - AltoTotal; BarraWindows.SHAppBarMessage(3, ref d);
+    }
+    public void CambioForma() { Reservar(); dibujada = ""; Pintar(); }
+    public void Repintar() { dibujada = ""; Pintar(); }
+    protected override void WndProc(ref Message m) {
+        if (m.Msg == 0x21) { m.Result = new IntPtr(3); return; } // tocarla no le saca el foco a la ventana que se usa
+        if (m.Msg == nace && nace != 0) { registrada = false; SeReinicio = true; } else if (m.Msg == aviso && aviso != 0 && (int)m.WParam == 1) { dibujada = ""; }
+        base.WndProc(ref m);
+    }
+    protected override void OnFormClosed(FormClosedEventArgs a) { Registrar(false); foreach (Bitmap b in iconos.Values) if (b != null) b.Dispose(); ayuda.Dispose(); base.OnFormClosed(a); }
+
+    // ---- ventanas abiertas
+    public void Mirar() {
+        List<IntPtr> l = new List<IntPtr>(); EnumWindows(delegate(IntPtr h, IntPtr x) { if (Cuenta(h)) l.Add(h); return true; }, IntPtr.Zero);
+        IntPtr f = GetForegroundWindow(); uint pf; GetWindowThreadProcessId(f, out pf); if (pf != yo) activa = GetAncestor(f, 3) != IntPtr.Zero && !l.Contains(f) ? GetAncestor(f, 3) : f;
+        Dictionary<IntPtr, string[]> q = new Dictionary<IntPtr, string[]>(); foreach (IntPtr h in l) { string[] d; q[h] = quien.TryGetValue(h, out d) ? d : Quien(h); } quien = q;
+        List<Grupo> n = new List<Grupo>(); foreach (Fijo x in Fijos) n.Add(new Grupo { fijo = x, exe = x.exe, id = x.id, n = x.n, clave = x.ruta });
+        // el orden de las que no están fijadas es el de llegada: no saltan al cambiar de ventana
+        foreach (Grupo g in grupos) if (g.fijo == null && g.v.Exists(l.Contains)) n.Add(new Grupo { clave = g.clave, exe = g.exe, id = g.id, n = g.n });
+        foreach (Grupo g in grupos) foreach (IntPtr h in g.v) if (l.Contains(h)) { Meter(n, h, q[h]); l.Remove(h); }
+        foreach (IntPtr h in l) Meter(n, h, q[h]); n.RemoveAll(g => g.fijo == null && g.v.Count == 0); grupos = n; Pintar();
+    }
+    static bool Pwa(string id) { return id.IndexOf("_crx_", StringComparison.OrdinalIgnoreCase) >= 0; }
+    static void Meter(List<Grupo> n, IntPtr h, string[] d) {
+        string exe = d[0], id = d[1]; Grupo g = id == "" ? null : n.Find(x => string.Equals(x.id, id, StringComparison.OrdinalIgnoreCase));
+        if (g == null && exe != "" && !Pwa(id)) g = n.Find(x => !Pwa(x.id) && string.Equals(x.exe, exe, StringComparison.OrdinalIgnoreCase));
+        if (g == null) { g = new Grupo { exe = exe, id = id, n = d[2], clave = id != "" ? id : exe != "" ? exe : h.ToString() }; n.Add(g); } g.v.Add(h);
+    }
+    bool Cuenta(IntPtr h) {
+        if (!IsWindowVisible(h) || GetWindowTextLength(h) == 0) return false; int x = GetWindowLong(h, -20); if ((x & 0x80) != 0 || (x & 0x08000000) != 0 && (x & 0x40000) == 0) return false;
+        if (GetWindow(h, 4) != IntPtr.Zero && (x & 0x40000) == 0) return false; int c; if (DwmGetWindowAttribute(h, 14, out c, 4) == 0 && c != 0) return false; uint p; GetWindowThreadProcessId(h, out p); if (p == yo) return false;
+        StringBuilder b = new StringBuilder(60); GetClassName(h, b, 60); string k = b.ToString(); return k != "Progman" && k != "WorkerW" && k != "Shell_TrayWnd";
+    }
+    string[] Quien(IntPtr h) {
+        uint p; GetWindowThreadProcessId(h, out p); string exe = ""; IntPtr q = OpenProcess(0x1000, false, p); if (q != IntPtr.Zero) { StringBuilder b = new StringBuilder(1024); int n = 1024; if (QueryFullProcessImageName(q, 0, b, ref n)) exe = b.ToString(); CloseHandle(q); }
+        string id = Id(h), nom = ""; if (exe != "") try { nom = FileVersionInfo.GetVersionInfo(exe).FileDescription ?? ""; } catch (IOException) { } if (nom == "" || id.IndexOf('!') > 0) nom = Titulo(h); return new[] { exe, id, nom };
+    }
+    static string Titulo(IntPtr h) { StringBuilder b = new StringBuilder(300); GetWindowText(h, b, 300); return b.ToString(); }
+    [StructLayout(LayoutKind.Sequential, Pack = 4)] struct Clave { public Guid g; public int n; }
+    [StructLayout(LayoutKind.Sequential)] struct Valor { public ushort tipo, a, b, c; public IntPtr p, q; }
+    [ComImport, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IPropiedades { void Cuantas(out uint n); void Cual(uint i, out Clave k); void Dar(ref Clave k, out Valor v); void Poner(ref Clave k, ref Valor v); void Listo(); }
+    [DllImport("shell32.dll")] static extern int SHGetPropertyStoreForWindow(IntPtr h, ref Guid i, [MarshalAs(UnmanagedType.Interface)] out IPropiedades p);
+    [DllImport("ole32.dll")] static extern int PropVariantClear(ref Valor v);
+    static string Id(IntPtr h) {
+        Guid i = new Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"); IPropiedades s; if (SHGetPropertyStoreForWindow(h, ref i, out s) != 0 || s == null) return "";
+        try { Clave k = new Clave { g = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), n = 5 }; Valor v; s.Dar(ref k, out v); string t = v.tipo == 31 ? Marshal.PtrToStringUni(v.p) : ""; PropVariantClear(ref v); return t ?? ""; } catch (COMException) { return ""; } finally { Marshal.ReleaseComObject(s); }
+    }
+
+    // ---- programas fijados: la primera vez, los que ya estaban en la barra de Windows y en el mismo orden
+    public static List<Fijo> DeWindows(Action<Exception> registra) {
+        List<Fijo> l = new List<Fijo>(); string d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"); if (!Directory.Exists(d)) return l;
+        // Windows guarda el orden en un bloque binario: los nombres pueden empezar en byte par o impar
+        string[] orden = { "", "" }; using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband")) { byte[] b = k == null ? null : k.GetValue("Favorites") as byte[]; if (b != null && b.Length > 2) { orden[0] = Encoding.Unicode.GetString(b); orden[1] = Encoding.Unicode.GetString(b, 1, b.Length - 1); } }
+        Dictionary<Fijo, int> lugar = new Dictionary<Fijo, int>();
+        foreach (string f in Directory.GetFiles(d, "*.lnk")) try { int p = int.MaxValue; foreach (string o in orden) { int i = o.IndexOf(Path.GetFileName(f), StringComparison.OrdinalIgnoreCase); if (i >= 0 && i < p) p = i; } Fijo x = DeAcceso(f); lugar[x] = p; l.Add(x); } catch (Exception x) { registra(x); }
+        if (l.Exists(x => lugar[x] < int.MaxValue)) l.RemoveAll(x => lugar[x] == int.MaxValue); // accesos viejos, que ya no están en la barra
+        // las apps de la Store no tienen acceso: solo su identificador
+        foreach (string o in orden) foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(o, @"[A-Za-z0-9.\-]{3,50}_[a-z0-9]{13}![A-Za-z0-9._\-]{1,64}")) try { Fijo x = DeTienda(m.Value) ?? DeTienda(m.Value.Substring(0, m.Value.Length - 1)); if (x != null && !l.Exists(y => y.id == x.id)) { lugar[x] = m.Index; l.Add(x); } } catch (Exception x) { registra(x); }
+        List<Fijo> antes = new List<Fijo>(l); l.Sort((a, b) => { int c = lugar[a].CompareTo(lugar[b]); return c != 0 ? c : antes.IndexOf(a).CompareTo(antes.IndexOf(b)); }); return l;
+    }
+    static Fijo DeTienda(string id) {
+        object ap = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")), ca = Pide(ap, "NameSpace", BindingFlags.InvokeMethod, "shell:AppsFolder"), it = ca == null ? null : Pide(ca, "ParseName", BindingFlags.InvokeMethod, id);
+        return it == null ? null : new Fijo { id = id, ruta = "shell:AppsFolder\\" + id, n = Pide(it, "Name", BindingFlags.GetProperty) as string ?? id };
+    }
+    static object Pide(object o, string m, BindingFlags b, params object[] a) { return o.GetType().InvokeMember(m, b, null, o, a); }
+    static Fijo DeAcceso(string f) {
+        Fijo x = new Fijo { ruta = f, n = Path.GetFileNameWithoutExtension(f) };
+        object sh = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")), a = Pide(sh, "CreateShortcut", BindingFlags.InvokeMethod, f); x.exe = Pide(a, "TargetPath", BindingFlags.GetProperty) as string ?? "";
+        object ap = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")), ca = Pide(ap, "NameSpace", BindingFlags.InvokeMethod, Path.GetDirectoryName(f)), it = ca == null ? null : Pide(ca, "ParseName", BindingFlags.InvokeMethod, Path.GetFileName(f));
+        if (it != null) x.id = Pide(it, "ExtendedProperty", BindingFlags.InvokeMethod, "System.AppUserModel.ID") as string ?? "";
+        if (x.id.Equals("Microsoft.Windows.Explorer", StringComparison.OrdinalIgnoreCase)) { x.exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"); x.id = ""; } return x;
+    }
+
+    // ---- íconos
+    [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IImagen { [PreserveSig] int Dar(Size t, int f, out IntPtr b); }
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = true)] static extern int SHCreateItemFromParsingName(string n, IntPtr c, ref Guid i, [MarshalAs(UnmanagedType.Interface)] out IImagen o);
+    Bitmap Icono(Grupo g) {
+        string k = g.fijo != null ? g.fijo.ruta : g.clave; Bitmap r; if (iconos.TryGetValue(k, out r)) return r; int t = (int)Math.Round(28 * e);
+        foreach (string n in new[] { g.fijo != null ? g.fijo.ruta : "", g.id == "" ? "" : "shell:AppsFolder\\" + g.id, g.exe }) if (n != "" && (r = DeWindows(n, t)) != null) break;
+        if (r == null && g.v.Count > 0) { IntPtr h = SendMessageTimeout(g.v[0], 0x7f, new IntPtr(1), IntPtr.Zero, 2, 200); if (h == IntPtr.Zero) h = GetClassLongPtr(g.v[0], -14); if (h != IntPtr.Zero) try { using (Icon i = Icon.FromHandle(h)) r = new Bitmap(i.ToBitmap(), t, t); } catch (ArgumentException) { } }
+        return iconos[k] = r;
+    }
+    static Bitmap DeWindows(string n, int t) {
+        Guid i = new Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"); IImagen o; if (SHCreateItemFromParsingName(n, IntPtr.Zero, ref i, out o) != 0 || o == null) return null; IntPtr h = IntPtr.Zero;
+        try {
+            if (o.Dar(new Size(t, t), 4, out h) != 0 || h == IntPtr.Zero) return null;
+            using (Bitmap b = Image.FromHbitmap(h)) { if (Image.GetPixelFormatSize(b.PixelFormat) < 32) return new Bitmap(b); System.Drawing.Imaging.BitmapData d = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), System.Drawing.Imaging.ImageLockMode.ReadOnly, b.PixelFormat); try { using (Bitmap c = new Bitmap(d.Width, d.Height, d.Stride, System.Drawing.Imaging.PixelFormat.Format32bppPArgb, d.Scan0)) return new Bitmap(c); } finally { b.UnlockBits(d); } }
+        } finally { if (h != IntPtr.Zero) DeleteObject(h); Marshal.ReleaseComObject(o); }
+    }
+
+    // ---- dibujo
+    int Cual(Point p) { for (int i = 0; i < piezas.Count; i++) if (piezas[i].r.Contains(p)) return i; return -1; }
+    void Sobre(int n) { if (n == sobre) return; sobre = n; Cursor = n < 0 ? Cursors.Default : Cursors.Hand; if (n < 0) ayuda.Hide(this); else { string t = Dice(piezas[n]); if (t == "") ayuda.Hide(this); else ayuda.Show(t, this, (int)piezas[n].r.X, -(int)(30 * e), 4000); } Pintar(); }
+    static string Corto(string t) { return t.Length > 70 ? t.Substring(0, 69) + "..." : t; }
+    string Dice(Pieza p) { if (p.g == null) return p.dice ?? ""; return p.g.v.Count == 1 ? Corto(Titulo(p.g.v[0])) : p.g.v.Count > 1 ? p.g.n + " (" + p.g.v.Count + ")" : p.g.n; }
+    Pieza P(string q, float an, string dice) { return new Pieza { que = q, r = new RectangleF(0, 0, an * e, 0), dice = dice }; }
+    static string Fecha(DateTime d) { return d.ToString("ddd d MMM", new System.Globalization.CultureInfo(Idi.Cultura)).Replace(".", "").Replace(",", "").Replace(" de ", " "); }
+    public void Pintar() {
+        if (!IsHandleCreated || !Visible) return; bool os = Solapita.Oscuro(); Rectangle s = Screen.PrimaryScreen.Bounds;
+        DateTime ya = DateTime.Now; string hora = Idi.Hora(ya), fecha = Fecha(ya);
+        // lo que se ve en Solapita al costado no se repite
+        List<Pieza> iz = new List<Pieza> { P("inicio", 40, Idi.T("Inicio")) }, ce = new List<Pieza>(), de = new List<Pieza>(); if (Buscar) iz.Add(P("buscar", 40, Idi.T("Buscar")));
+        foreach (Grupo g in grupos) ce.Add(new Pieza { que = "app", g = g, r = new RectangleF(0, 0, 44 * e, 0) });
+        if (Bandeja) de.Add(P("bandeja", 28, Idi.T("Íconos ocultos: muestra la barra de Windows un momento")));
+        if (Repite && Ram && UsoRam >= 0) de.Add(P("ram", 66, Idi.T("Memoria"))); if (Repite && Cpu && UsoCpu >= 0) de.Add(P("cpu", 66, Idi.T("Procesador")));
+        if (Repite && Red) de.Add(P("red", 34, TextoRed)); if (Sonido) de.Add(P("sonido", 34, Idi.T("Sonido y ajustes rápidos"))); if (Repite && Hora) de.Add(P("hora", Idi.H12 ? 78 : 70, ya.ToString("D", new System.Globalization.CultureInfo(Idi.Cultura)))); if (Avisos) de.Add(P("avisos", 36, Idi.T("Notificaciones")));
+        StringBuilder f = new StringBuilder(); f.Append(os).Append(s).Append(hora).Append(fecha).Append(Flota).Append(Ajusta).Append(sobre).Append(UsoRam).Append('|').Append(UsoCpu).Append(NivelRed).Append(TextoRed).Append(Alfa).Append(activa).Append(Idi.Codigo); foreach (Pieza p in iz) f.Append(p.que); foreach (Pieza p in de) f.Append(p.que); foreach (Grupo g in grupos) f.Append(g.clave).Append(g.v.Count).Append(g.v.Contains(activa)).Append(',');
+        if (f.ToString() == dibujada) return; dibujada = f.ToString();
+        Func<List<Pieza>, float> suma = l => { float a = 0; foreach (Pieza p in l) a += p.r.Width; return a; }; float lado = 8 * e, hueco = 14 * e, m = Flota ? 12 * e : 0, max = s.Width - 2 * m, libre = max - 2 * lado - 2 * hueco - suma(iz) - suma(de);
+        if (ce.Count > 0 && suma(ce) > libre) { float c = Math.Max(26 * e, libre / ce.Count); foreach (Pieza p in ce) p.r.Width = c; while (ce.Count > 1 && suma(ce) > libre) ce.RemoveAt(ce.Count - 1); }
+        float an = Ajusta ? Math.Min(max, 2 * lado + 2 * hueco + suma(iz) + suma(ce) + suma(de)) : max; int W = (int)an, H = (int)(Alto * e), X = s.Left + (s.Width - W) / 2, Y = s.Bottom - H - (Flota ? (int)(Margen * e) : 0);
+        float x = lado; foreach (Pieza p in iz) { p.r.X = x; x += p.r.Width; } float finIz = x; x = W - lado; for (int i = de.Count - 1; i >= 0; i--) { x -= de[i].r.Width; de[i].r.X = x; } float iniDe = x;
+        float w = suma(ce); x = Math.Max(finIz + hueco / 2, Math.Min((W - w) / 2, iniDe - hueco / 2 - w)); foreach (Pieza p in ce) { p.r.X = x; x += p.r.Width; }
+        lugar = new Rectangle(X + Programa.Corrida, Y, W, H); List<Pieza> t = new List<Pieza>(iz); t.AddRange(ce); t.AddRange(de); foreach (Pieza p in t) p.r.Height = H; piezas = t;
+        using (Bitmap b = new Bitmap(W, H, System.Drawing.Imaging.PixelFormat.Format32bppPArgb)) { using (Graphics g = Graphics.FromImage(b)) Dibujar(g, W, H, os, hora, fecha); Pestana.Subir(Handle, b, new Point(X + Programa.Corrida, Y), Alfa); }
+    }
+    static GraphicsPath Redondo(RectangleF z, float r) { GraphicsPath p = new GraphicsPath(); p.AddArc(z.X, z.Y, 2 * r, 2 * r, 180, 90); p.AddArc(z.Right - 2 * r, z.Y, 2 * r, 2 * r, 270, 90); p.AddArc(z.Right - 2 * r, z.Bottom - 2 * r, 2 * r, 2 * r, 0, 90); p.AddArc(z.X, z.Bottom - 2 * r, 2 * r, 2 * r, 90, 90); p.CloseFigure(); return p; }
+    void Dibujar(Graphics g, int W, int H, bool os, string hora, string fecha) {
+        g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
+        Color fondo = os ? Color.FromArgb(27, 33, 38) : Color.FromArgb(238, 242, 245), pasa = os ? Color.FromArgb(46, 56, 63) : Color.FromArgb(217, 226, 231), prende = os ? Color.FromArgb(40, 49, 55) : Color.White, tinta = os ? Color.FromArgb(233, 237, 239) : Color.FromArgb(26, 34, 40), suave = os ? Color.FromArgb(160, 172, 180) : Color.FromArgb(80, 94, 104), viva = os ? Color.FromArgb(102, 194, 187) : Color.FromArgb(15, 116, 109), filo = os ? Color.FromArgb(30, 255, 255, 255) : Color.FromArgb(40, 20, 30, 40);
+        if (Flota) using (GraphicsPath p = Redondo(new RectangleF(.5f, .5f, W - 1, H - 1), 13 * e)) { using (SolidBrush q = new SolidBrush(fondo)) g.FillPath(q, p); using (Pen l = new Pen(filo, 1)) g.DrawPath(l, p); }
+        else { using (SolidBrush q = new SolidBrush(fondo)) g.FillRectangle(q, 0, 0, W, H); using (Pen l = new Pen(filo, 1)) { g.DrawLine(l, 0, .5f, W, .5f); if (Ajusta) { g.DrawLine(l, .5f, 0, .5f, H); g.DrawLine(l, W - .5f, 0, W - .5f, H); } } }
+        using (Font nu = new Font("Segoe UI", 12.5f * e, FontStyle.Regular, GraphicsUnit.Pixel)) using (Font ho = new Font("Segoe UI Semibold", 13 * e, FontStyle.Regular, GraphicsUnit.Pixel)) using (Font fe = new Font("Segoe UI", 11.5f * e, FontStyle.Regular, GraphicsUnit.Pixel)) using (SolidBrush ti = new SolidBrush(tinta)) using (SolidBrush su = new SolidBrush(suave)) using (SolidBrush vi = new SolidBrush(viva))
+        using (StringFormat der = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap }) using (StringFormat izq = new StringFormat(StringFormat.GenericTypographic) { LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
+        for (int i = 0; i < piezas.Count; i++) {
+            Pieza p = piezas[i]; RectangleF r = p.r; bool act = p.g != null && p.g.v.Contains(activa); RectangleF z = new RectangleF(r.X + 2 * e, 4 * e, r.Width - 4 * e, H - 8 * e);
+            if (i == sobre || act) using (GraphicsPath q = Redondo(z, 8 * e)) using (SolidBrush c = new SolidBrush(i == sobre ? pasa : prende)) g.FillPath(c, q);
+            float cx = r.X + r.Width / 2, cy = H / 2f;
+            if (p.que == "app") {
+                float t = Math.Min(28 * e, r.Width - 6 * e); Bitmap ic = Icono(p.g); RectangleF d = new RectangleF((float)Math.Round(cx - t / 2), (float)Math.Round(cy - t / 2 - 1 * e), t, t);
+                if (ic != null) g.DrawImage(ic, d); else { using (GraphicsPath q = Redondo(d, 7 * e)) g.FillPath(vi, q); using (StringFormat c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) using (SolidBrush q = new SolidBrush(fondo)) g.DrawString(p.g.n == "" ? "?" : p.g.n.Substring(0, 1).ToUpper(), ho, q, d, c); }
+                if (p.g.v.Count > 0) { float a = act ? 16 * e : p.g.v.Count > 1 ? 10 * e : 5 * e; using (GraphicsPath q = Redondo(new RectangleF(cx - a / 2, H - 7 * e, a, 3 * e), 1.5f * e)) g.FillPath(act ? vi : su, q); }
+                continue;
+            }
+            Color col = p.que == "inicio" ? viva : p.que == "red" && NivelRed != "" ? (NivelRed == "mal" ? (os ? Color.FromArgb(224, 138, 114) : Color.FromArgb(179, 55, 46)) : (os ? Color.FromArgb(217, 180, 95) : Color.FromArgb(154, 106, 0))) : suave;
+            if (p.que == "hora") { g.DrawString(hora, ho, ti, new RectangleF(r.X, 6 * e, r.Width - 8 * e, 19 * e), der); g.DrawString(fecha, fe, su, new RectangleF(r.X, 24 * e, r.Width - 8 * e, 17 * e), der); continue; }
+            bool num = p.que == "ram" || p.que == "cpu"; float lado = (p.que == "inicio" ? 22 : 18) * e; GraphicsState est = g.Save(); g.TranslateTransform(num ? r.X + 8 * e : cx - lado / 2, cy - lado / 2); g.ScaleTransform(lado / 24, lado / 24); Simbolo(g, p.que, col); g.Restore(est);
+            if (num) g.DrawString((p.que == "ram" ? UsoRam : UsoCpu) + " %", nu, su, new RectangleF(r.X + 30 * e, 0, r.Width - 30 * e, H), izq);
+        }
+    }
+    static void Caja(Graphics g, Pen p, float x, float y, float w, float h, float r) { using (GraphicsPath c = Redondo(new RectangleF(x, y, w, h), r)) g.DrawPath(p, c); }
+    static PointF[] Puntos(params float[] v) { PointF[] r = new PointF[v.Length / 2]; for (int i = 0; i < r.Length; i++) r[i] = new PointF(v[2 * i], v[2 * i + 1]); return r; }
+    static void Simbolo(Graphics g, string q, Color c) {
+        using (Pen p = new Pen(c, 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) switch (q) {
+            case "inicio": using (SolidBrush b = new SolidBrush(c)) foreach (PointF o in Puntos(3, 3, 12.7f, 3, 3, 12.7f, 12.7f, 12.7f)) using (GraphicsPath t = Redondo(new RectangleF(o.X, o.Y, 8.3f, 8.3f), 1.8f)) g.FillPath(b, t); break;
+            case "buscar": g.DrawEllipse(p, 4.5f, 4.5f, 13, 13); g.DrawLine(p, 16, 16, 20.5f, 20.5f); break;
+            case "bandeja": g.DrawLines(p, Puntos(6, 14.5f, 12, 9, 18, 14.5f)); break;
+            case "ram": g.DrawRectangle(p, 3, 7, 18, 10); g.DrawLine(p, 8, 10.5f, 8, 13.5f); g.DrawLine(p, 12, 10.5f, 12, 13.5f); g.DrawLine(p, 16, 10.5f, 16, 13.5f); break;
+            case "cpu": Caja(g, p, 6, 6, 12, 12, 2); g.DrawRectangle(p, 10, 10, 4, 4); foreach (float k in new[] { 9f, 15f }) { g.DrawLine(p, k, 3, k, 6); g.DrawLine(p, k, 18, k, 21); g.DrawLine(p, 3, k, 6, k); g.DrawLine(p, 18, k, 21, k); } break;
+            case "red": g.DrawLines(p, Puntos(5, 4, 19, 4, 19, 16, 16, 16, 16, 20, 8, 20, 8, 16, 5, 16, 5, 4)); g.DrawLine(p, 9, 4, 9, 8); g.DrawLine(p, 12, 4, 12, 8); g.DrawLine(p, 15, 4, 15, 8); break;
+            case "sonido": g.DrawLines(p, Puntos(4, 9.5f, 4, 14.5f, 7.5f, 14.5f, 12, 18.5f, 12, 5.5f, 7.5f, 9.5f, 4, 9.5f)); g.DrawArc(p, 11, 8, 8, 8, -50, 100); g.DrawArc(p, 8, 5, 14, 14, -45, 90); break;
+            case "avisos": g.DrawArc(p, 6, 5, 12, 12, 180, 180); g.DrawLines(p, Puntos(6, 11, 6, 16, 4.5f, 18, 19.5f, 18, 18, 16, 18, 11)); g.DrawLine(p, 10.5f, 21, 13.5f, 21); break;
+        }
+    }
+
+    public void Foto(string f) { int W = lugar.Width, H = lugar.Height; using (Bitmap b = new Bitmap(W, H + 20)) using (Graphics g = Graphics.FromImage(b)) { g.Clear(Color.FromArgb(40, 84, 100)); using (Bitmap c = new Bitmap(W, H)) { using (Graphics x = Graphics.FromImage(c)) { DateTime y = DateTime.Now; Dibujar(x, W, H, Solapita.Oscuro(), Idi.Hora(y), Fecha(y)); } g.DrawImage(c, 0, 10, W, H); } b.Save(f); } }
+    // para las pruebas: qué hay y dónde
+    public string Describir() { StringBuilder b = new StringBuilder(); foreach (Pieza p in piezas) b.Append(p.que).Append(';').Append((int)(p.r.X + p.r.Width / 2)).Append(';').Append(p.g == null ? "" : p.g.n + ";" + p.g.v.Count + ";" + (p.g.fijo != null) + ";" + p.g.v.Contains(activa) + ";" + (Icono(p.g) != null)).Append('\n'); return b.ToString(); }
+
+    // ---- toques
+    static void Tecla(params byte[] t) { foreach (byte k in t) keybd_event(k, 0, 0, UIntPtr.Zero); for (int i = t.Length - 1; i >= 0; i--) keybd_event(t[i], 0, 2, UIntPtr.Zero); }
+    void Solto(object o, MouseEventArgs m) {
+        int i = Cual(m.Location); ayuda.Hide(this); if (m.Button == MouseButtons.Right) { if (i >= 0 && piezas[i].g != null) MenuDe(piezas[i]); else Toca("menu", Cursor.Position); return; } if (i < 0) return; Pieza p = piezas[i];
+        if (p.g != null) { if (m.Button == MouseButtons.Middle || p.g.v.Count == 0) Abrir(p.g); else if (m.Button == MouseButtons.Left) { if (p.g.v.Count == 1) Alternar(p.g.v[0]); else MenuDe(p); } return; }
+        if (m.Button != MouseButtons.Left) return; if (DePrueba) { Toca(p.que, Cursor.Position); return; }
+        switch (p.que) { case "inicio": Tecla(0x5B); break; case "buscar": Tecla(0x5B, 0x53); break; case "sonido": Tecla(0x5B, 0x41); break; case "avisos": Tecla(0x5B, Programa.Compilado >= 22000 ? (byte)0x4E : (byte)0x41); break; default: Toca(p.que, Cursor.Position); break; }
+    }
+    void Alternar(IntPtr h) { if (h == activa && !IsIconic(h)) { ShowWindowAsync(h, 6); return; } Traer(h); }
+    static void Traer(IntPtr h) { if (IsIconic(h)) ShowWindowAsync(h, 9); SetForegroundWindow(h); }
+    void Abrir(Grupo g) { string r = g.fijo != null && g.fijo.ruta != "" ? g.fijo.ruta : g.id.IndexOf('!') > 0 ? "shell:AppsFolder\\" + g.id : g.exe; if (r == "") return; try { Process.Start(new ProcessStartInfo(r) { UseShellExecute = true }); } catch (System.ComponentModel.Win32Exception x) { if (x.NativeErrorCode != 1223) Registra(x); } catch (FileNotFoundException x) { Registra(x); } }
+    void MenuDe(Pieza p) {
+        Grupo g = p.g; ContextMenuStrip c = Menu(); foreach (IntPtr h0 in g.v) { IntPtr h = h0; c.Items.Add(Corto(Titulo(h)).Replace("&", "&&"), null, delegate { Traer(h); }); } if (g.v.Count > 0) c.Items.Add(new ToolStripSeparator());
+        c.Items.Add(g.v.Count > 0 ? Idi.T("Abrir otra") : Idi.T("Abrir"), null, delegate { Abrir(g); });
+        if (g.fijo != null) { int k = Fijos.IndexOf(g.fijo); if (k > 0) c.Items.Add(Idi.T("Mover a la izquierda"), null, delegate { Cambiar(k, k - 1); }); if (k < Fijos.Count - 1) c.Items.Add(Idi.T("Mover a la derecha"), null, delegate { Cambiar(k, k + 1); }); c.Items.Add(Idi.T("Desfijar de la barra"), null, delegate { Fijos.Remove(g.fijo); Guarda(); Mirar(); }); }
+        else c.Items.Add(Idi.T("Fijar a la barra"), null, delegate { Fijos.Add(new Fijo { n = g.n, exe = g.exe, id = g.id, ruta = g.id.IndexOf('!') > 0 ? "shell:AppsFolder\\" + g.id : g.exe }); Guarda(); Mirar(); });
+        if (g.v.Count > 0) c.Items.Add(g.v.Count == 1 ? Idi.T("Cerrar la ventana") : Idi.T("Cerrar todas las ventanas"), null, delegate { foreach (IntPtr h in g.v.ToArray()) PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); });
+        Mostrar(c, (int)(lugar.X + p.r.X));
+    }
+    void Cambiar(int a, int b) { Fijo x = Fijos[a]; Fijos[a] = Fijos[b]; Fijos[b] = x; Guarda(); Mirar(); }
+    class Colores : ProfessionalColorTable {
+        static Color F { get { return Solapita.Oscuro() ? Color.FromArgb(36, 44, 50) : Color.White; } } static Color S { get { return Solapita.Oscuro() ? Color.FromArgb(54, 66, 74) : Color.FromArgb(226, 232, 236); } }
+        public override Color ToolStripDropDownBackground { get { return F; } } public override Color ImageMarginGradientBegin { get { return F; } } public override Color ImageMarginGradientMiddle { get { return F; } } public override Color ImageMarginGradientEnd { get { return F; } }
+        public override Color MenuItemSelected { get { return S; } } public override Color MenuItemSelectedGradientBegin { get { return S; } } public override Color MenuItemSelectedGradientEnd { get { return S; } } public override Color MenuItemBorder { get { return S; } } public override Color MenuBorder { get { return S; } } public override Color SeparatorDark { get { return S; } } public override Color SeparatorLight { get { return F; } }
+    }
+    public static new ContextMenuStrip Menu() { return new ContextMenuStrip { Renderer = new ToolStripProfessionalRenderer(new Colores()) { RoundedEdges = false }, ShowImageMargin = false, Font = new Font("Segoe UI", 9.5f), ForeColor = Solapita.Oscuro() ? Color.FromArgb(233, 237, 239) : Color.FromArgb(26, 34, 40) }; }
+    public void Mostrar(ContextMenuStrip c, int x) { foreach (ToolStripItem i in c.Items) { i.ForeColor = c.ForeColor; i.Padding = new Padding(4, 4, 10, 4); } c.Closed += delegate { BeginInvoke((Action)c.Dispose); }; SetForegroundWindow(Handle); c.HandleCreated += delegate { int r = 2; DwmSetWindowAttribute(c.Handle, 33, ref r, 4); }; c.Show(new Point(x, lugar.Y - (int)(6 * e)), ToolStripDropDownDirection.AboveRight); }
+
+    delegate bool Recorre(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Recorre f, IntPtr l);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] static extern int GetWindowTextLength(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder b, int n);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder b, int n);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int n);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint n);
+    [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint n);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr h, int n);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [DllImport("user32.dll", EntryPoint = "SendMessageTimeoutW")] static extern IntPtr SendMessageTimeoutW(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
+    static IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t) { IntPtr r; return SendMessageTimeoutW(h, m, w, l, f, t, out r) == IntPtr.Zero ? IntPtr.Zero : r; }
+    [DllImport("user32.dll", EntryPoint = "GetClassLongPtrW")] static extern IntPtr GetClassLongPtr(IntPtr h, int n);
+    [DllImport("user32.dll")] static extern void keybd_event(byte k, byte s, uint f, UIntPtr x);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint RegisterWindowMessage(string s);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int n);
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int n);
+    [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint a, bool h, uint p);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr p, int f, StringBuilder b, ref int n);
+}
+
+partial class Solapita {
+    Inferior inf; int estadoWindows = -1; DateTime asomaDesde = DateTime.MaxValue, miradaInf, miradaSeVe; bool seVeCostado; int usoRam = -1, usoCpu = -1; string redInf = "", nivelInf = "";
+    string ArchivoBarra { get { return Path.Combine(datos, "barra.json"); } }
+    bool Reemplaza { get { return general["reemplaza"] && !Tienda.Es; } }
+    void PonerInferior() {
+        if (!Reemplaza) { SacarInferior(); return; } if (inf == null) {
+            inf = new Inferior { DePrueba = callada && !Programa.BarraReal, Registra = Registrar, Toca = TocoInferior }; inf.Guarda = delegate { Escribir("barra.json", Encoding.UTF8.GetBytes(js.Serialize(inf.Fijos))); };
+            try { if (File.Exists(ArchivoBarra)) inf.Fijos = js.Deserialize<List<Inferior.Fijo>>(File.ReadAllText(ArchivoBarra)); else { inf.Fijos = Inferior.DeWindows(Registrar); inf.Guarda(); } } catch (Exception x) { Registrar(x); }
+            if (!inf.DePrueba) {
+                // el estado que tenía antes queda anotado: si la PC se apaga de golpe, la próxima vez se devuelve el verdadero
+                string f = Path.Combine(datos, "barrawindows.txt"); int v; if (!(File.Exists(f) && int.TryParse(File.ReadAllText(f), out v))) { v = BarraWindows.Estado(); Escribir("barrawindows.txt", Encoding.UTF8.GetBytes(v.ToString())); } estadoWindows = v;
+                try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--guardia " + Process.GetCurrentProcess().Id + " " + v) { UseShellExecute = false }).Dispose(); } catch (System.ComponentModel.Win32Exception x) { Registrar(x); }
+                BarraWindows.Sacar(); if (!callada && !Arranca()) Arrancar(true);
+            }
+            inf.Show(); inf.Registrar(true);
+        }
+        DatosInferior(); inf.CambioForma(); inf.Mirar(); HoraWindows();
+    }
+    void SacarInferior() {
+        if (inf == null) return; bool real = !inf.DePrueba; inf.Close(); inf = null; asomaDesde = DateTime.MaxValue; if (!real) return; BarraWindows.Volver(estadoWindows < 0 ? 0 : estadoWindows); try { File.Delete(Path.Combine(datos, "barrawindows.txt")); } catch (IOException) { } if (!cerrando) HoraWindows();
+    }
+    void DatosInferior() {
+        inf.Flota = general["flota"]; inf.Ajusta = general["ajusta"]; inf.Buscar = general["bbuscar"]; inf.Sonido = general["bsonido"]; inf.Avisos = general["bavisos"]; inf.Bandeja = general["bbandeja"]; inf.Hora = general["bhora"]; inf.Ram = general["ram"]; inf.Cpu = general["cpu"]; inf.Red = general["red"];
+        inf.UsoRam = usoRam; inf.UsoCpu = usoCpu; inf.TextoRed = redInf; inf.NivelRed = nivelInf; inf.Alfa = (byte)(255 * (100 - claraBarra) / 100); inf.Repite = !seVeCostado;
+    }
+    // ¿Solapita está a la vista al costado? Un instante tapada no cuenta, para que los datos no parpadeen
+    bool costadoAhora; DateTime costadoDesde;
+    void MirarCostado() {
+        if (DateTime.UtcNow < miradaSeVe) return; miradaSeVe = DateTime.UtcNow.AddMilliseconds(300); bool v = Visible && !yendose && !chat && (arriba || Programa.Corrida != 0 || GetAncestor(WindowFromPoint(new Point(Left + Width / 4, Top + Math.Min(Height / 4, 130))), 2) == Handle);
+        if (v != costadoAhora) { costadoAhora = v; costadoDesde = DateTime.UtcNow; } if (v != seVeCostado && DateTime.UtcNow - costadoDesde >= TimeSpan.FromMilliseconds(500)) seVeCostado = v;
+    }
+    void PulsoInferior() {
+        if (inf == null) return;
+        if (inf.SeReinicio) { inf.SeReinicio = false; if (!inf.DePrueba) { BarraWindows.Sacar(); inf.Registrar(true); } } // Windows reinició el Explorador
+        if (asomaDesde != DateTime.MaxValue) { Point p = Cursor.Position; Rectangle s = Screen.PrimaryScreen.Bounds; TimeSpan t = DateTime.UtcNow - asomaDesde; if (p.Y > s.Bottom - s.Height / 3 && p.X > s.Right - s.Width / 2 && t < TimeSpan.FromSeconds(30) || t < TimeSpan.FromSeconds(3)) return; asomaDesde = DateTime.MaxValue; BarraWindows.Tapar(); inf.Show(); inf.Repintar(); }
+        if (!inf.DePrueba && BarraWindows.SeVe) BarraWindows.Tapar(); // Windows la vuelve a mostrar sola a veces, por ejemplo al abrir Inicio
+        bool completa = PantallaCompleta() || Tapada(); if (inf.Visible == completa) { inf.Visible = !completa; if (!completa) inf.Repintar(); } if (completa) return;
+        MirarCostado(); if (DateTime.UtcNow < miradaInf) return; miradaInf = DateTime.UtcNow.AddMilliseconds(300); DatosInferior(); inf.Mirar();
+    }
+    void TocoInferior(string q, Point p) {
+        if (callada) Mandar(new { op = "jtoco", q = q });
+        if (q == "hora" || q == "ram" || q == "cpu") Traer(true); else if (q == "red") Abrir("ms-settings:network-status");
+        else if (q == "bandeja") { if (inf.DePrueba) return; asomaDesde = DateTime.UtcNow; inf.Hide(); BarraWindows.Asomar(); SetForegroundWindow(BarraWindows.Ventana); }
+        else if (q == "menu") { ContextMenuStrip c = Inferior.Menu(); c.Items.Add(Idi.T("Configuración"), null, delegate { AbrirConfiguracion(); }); c.Items.Add(Idi.T("Administrador de tareas"), null, delegate { Abrir("taskmgr.exe"); }); c.Items.Add(new ToolStripSeparator()); c.Items.Add(Idi.T("Volver a la barra de Windows"), null, delegate { general["reemplaza"] = false; GuardarGeneral(); AvisarGeneral(); PonerInferior(); }); inf.Mostrar(c, p.X); }
+    }
+    void AbrirConfiguracion() { if (GetForegroundWindow() != Handle) Traer(true); Mandar(new { op = "solapa", n = 0 }); Mandar(new { op = "config" }); }
+    void GuardarGeneral() { Escribir("general.json", Encoding.UTF8.GetBytes(js.Serialize(general))); }
+}

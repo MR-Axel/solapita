@@ -75,7 +75,7 @@ partial class Solapita {
     DateTime proximaRam; bool mirandoUsos; readonly Dictionary<string, string> nombresDe = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     void Ram() {
         double usada, total; int uso, cpu = Equipo.Cpu(); proximaRam = DateTime.UtcNow.AddSeconds(cpu < 0 ? 1 : 3);
-        if (Equipo.Memoria(out usada, out total, out uso)) Mandar(new { op = "ram", usada = usada, total = total, uso = uso, cpu = cpu });
+        if (cpu >= 0) usoCpu = cpu; if (!Equipo.Memoria(out usada, out total, out uso)) return; usoRam = uso; if (Visible) Mandar(new { op = "ram", usada = usada, total = total, uso = uso, cpu = cpu });
     }
     // solo se pide con el desplegable abierto
     async void Usos() {
