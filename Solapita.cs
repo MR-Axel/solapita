@@ -150,7 +150,7 @@ partial class Solapita : Form {
         Ubicar();
         evento = AlCambiar;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        bandeja.Icon = Icon; bandeja.Text = "Solapita"; bandeja.Visible = true;
+        bandeja.Icon = Icon; bandeja.Text = "Solapita"; bandeja.Visible = !callada; // las copias de prueba no se anotan en la lista de íconos de Windows
         ArmarMenu();
         bandeja.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Traer(true); };
         reloj.Tick += delegate { Pulso(); };
