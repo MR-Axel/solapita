@@ -683,7 +683,7 @@ partial class Solapita : Form {
     static string Clase(IntPtr h) { StringBuilder b = new StringBuilder(80); GetClassName(h, b, 80); return b.ToString(); }
     static bool EsEscritorio(IntPtr h) { string k = Clase(h); return k == "Progman" || k == "WorkerW"; }
     // los recortadores de pantalla y los paneles de Windows ocupan todo, pero no son un juego ni un video
-    static readonly HashSet<string> DePaso = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SnippingTool", "ScreenClippingHost", "ScreenSketch", "ShareX", "Lightshot", "Greenshot", "Flameshot", "StartMenuExperienceHost", "SearchHost", "ShellExperienceHost", "TextInputHost" };
+    static readonly HashSet<string> DePaso = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SnippingTool", "ScreenClippingHost", "ScreenSketch", "ShareX", "Lightshot", "Greenshot", "Flameshot", "StartMenuExperienceHost", "SearchHost", "ShellExperienceHost", "ShellHost", "TextInputHost" };
     static readonly HashSet<string> Recortadores = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SnippingTool", "ScreenClippingHost", "ScreenSketch", "ShareX", "Lightshot", "Greenshot", "Flameshot" };
     static bool EsRecortador(IntPtr h) { uint p; GetWindowThreadProcessId(h, out p); try { using (Process q = Process.GetProcessById((int)p)) return Recortadores.Contains(q.ProcessName); } catch (Exception) { return false; } }
     IntPtr miradaDePaso; bool esDePaso;
