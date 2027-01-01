@@ -74,7 +74,34 @@ def cultura(env=None):
 def guion():
     """Lo que la interfaz necesita antes de cargar."""
     t = {} if codigo() == 'es' else {k: T(k) for k in textos()}
-    return 'window.IDI=' + json.dumps({'l': codigo(), 'c': cultura(), 't': t}, ensure_ascii=False)
+    return 'window.IDI=' + json.dumps({'l': codigo(), 'c': cultura(), 'h12': h12(), 't': t}, ensure_ascii=False)
+
+
+_reloj = []
+
+
+def reloj():
+    """Los ajustes de GNOME donde está el formato de la hora, o None."""
+    if not _reloj:
+        try:
+            from gi.repository import Gio
+            fuente = Gio.SettingsSchemaSource.get_default()
+            e = fuente and fuente.lookup('org.gnome.desktop.interface', True)
+            _reloj.append(Gio.Settings.new('org.gnome.desktop.interface') if e and e.has_key('clock-format') else None)
+        except (ImportError, ValueError):
+            _reloj.append(None)
+    return _reloj[0]
+
+
+def h12():
+    """La hora, de 24 horas o con am y pm, como esté en GNOME."""
+    return bool(reloj()) and reloj().get_string('clock-format') == '12h'
+
+
+def hora(d, doce=None):
+    if h12() if doce is None else doce:
+        return '%d:%02d %s' % (d.hour % 12 or 12, d.minute, 'am' if d.hour < 12 else 'pm')
+    return '%02d:%02d' % (d.hour, d.minute)
 
 
 def orden(s):

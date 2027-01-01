@@ -1,4 +1,5 @@
 """Idiomas y cuentas para acompañar al juego, sin pantalla."""
+import datetime
 import ast
 import re
 import sys
@@ -23,6 +24,8 @@ class Idiomas(unittest.TestCase):
 
     def test_textos(self):
         self.assertEqual(idiomas.T('Cerrar'), 'Cerrar')
+        for h, m, doce, t in ((0, 5, True, '12:05 am'), (12, 0, True, '12:00 pm'), (18, 30, True, '6:30 pm'), (0, 5, False, '00:05')):
+            self.assertEqual(idiomas.hora(datetime.time(h, m), doce), t)
         idiomas.poner('en')
         self.assertEqual(idiomas.T('Cerrar'), 'Close')
         self.assertEqual(idiomas.T('no existe'), 'no existe')

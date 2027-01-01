@@ -2,6 +2,7 @@
 
 Arriba no se importa gi: lo puro se prueba en cualquier máquina.
 """
+import datetime
 import json
 import os
 import re
@@ -342,10 +343,12 @@ def iniciar(n):
         claraBarra, claraPanel = claras(n.leer_texto('transparencia.txt'))
         ias = n.compartido.get('ias')
         # once=False: la interfaz esconde lo que es de Windows 11
-        n.mandar(dict(general, op='gen', once=False, arranque=arranca(n), combo='Ctrl+Alt+', ancho=ancho_de(n.leer_texto('ancho.txt')), claraBarra=claraBarra,
+        n.mandar(dict(general, op='gen', once=False, h12=idiomas.h12(), arranque=arranca(n), combo='Ctrl+Alt+', ancho=ancho_de(n.leer_texto('ancho.txt')), claraBarra=claraBarra,
                       claraPanel=claraPanel, ias=list(ias()) if ias else []))
 
     n.compartido['avisar_general'] = avisar_general
+    if idiomas.reloj():
+        idiomas.reloj().connect('changed::clock-format', lambda *_: avisar_general())
 
     def avisar_version():
         n.mandar({'op': 'version', 'esta': corta(version()), 'nueva': estado['nueva']})
@@ -447,7 +450,7 @@ def iniciar(n):
                 v.nivel(True)
             ventana(traer)
             n.mandar({'op': 'fin'})
-        notificar(T('Terminó el temporizador'), T('Son las ') + time.strftime('%H:%M') + '.', urgente=True)
+        notificar(T('Terminó el temporizador'), T('Son las ') + idiomas.hora(datetime.datetime.now()) + '.', urgente=True)
         sonar()
 
     # versión nueva: se consulta una vez por día y solo se muestra el cartel que abre la página

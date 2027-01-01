@@ -10,7 +10,7 @@ import time
 import traceback
 import urllib.request
 
-from .idiomas import T
+from .idiomas import T, hora
 from .servicios_comun import AGENTE, Estado, texto
 
 DESTINOS = ('1.1.1.1', '8.8.8.8')
@@ -393,7 +393,7 @@ class Red:
             del m['baja'][:-40]
             del m['sube'][:-40]
             d = datetime.datetime.now()
-            m['cuando'], m['ultima'] = '%d/%d %s' % (d.day, d.month, d.strftime('%H:%M')), ahora
+            m['cuando'], m['ultima'] = '%d/%d %s' % (d.day, d.month, hora(d)), ahora
             self.n.escribir('red.json', m)
         # si salió baja, se repite en 10 minutos para confirmar
         floja = (len(m['baja']) >= 3 and b < normal(m['baja']) * .5) or (s > 0 and len(m['sube']) >= 3 and s < normal(m['sube']) * .5)

@@ -129,7 +129,9 @@ h2{display:flex;justify-content:space-between;align-items:center;font-size:12.5p
 #jc .ho{display:block;margin:8px 0 2px;padding:5px 11px;font-size:12.5px;color:var(--s);background:var(--n)}#jc .ho:hover{color:var(--t);background:var(--h)}
 /* memoria, fechas, hechos y version */
 #pie{justify-content:space-between!important}#ram[hidden]~#red{margin-left:auto}
-.f .fe{flex:none;font-size:12px;color:var(--v);background:var(--n);border-radius:7px;padding:2px 7px;white-space:nowrap}.f:hover .fe{background:var(--b)}.f .fe.ya{color:#e08a72}
+.f .fe{flex:none;font-size:12px;color:var(--v);background:var(--n);border-radius:7px;padding:2px 7px;white-space:nowrap;font-variant-numeric:tabular-nums}.fe i{font-style:normal}.fe b{font-weight:inherit}.f .fe.dos{display:flex;flex-direction:column-reverse;text-align:right;line-height:1.3;padding:3px 7px;margin:-1px 0 -1px -4px;gap:0}.fe.dos b{font-weight:600;font-size:12.5px}.fe.dos i{font-size:11.5px;opacity:.85}
+/* con aviso, la X no reserva lugar: aparece en la esquina al pasar el mouse */
+.f:has(>.fe)>.eq{position:absolute;right:0;top:0;width:15px;height:15px;padding:0;line-height:12px;font-size:13px;text-align:center;border-radius:16px;background:var(--f);border:1px solid var(--b)}.f:has(>.fe)>.eq:hover{color:var(--t);background:var(--b)}#hora:after{content:attr(data-s);font-size:.4em;font-weight:400;letter-spacing:0;color:var(--s);margin-left:5px}.f:hover .fe{background:var(--b)}.f .fe.ya{color:#e08a72}
 .he{display:flex;justify-content:space-between;padding:4px 0 2px}.he button{font-size:12.5px;color:var(--s);padding:5px 8px}
 #ve{display:block;margin:16px auto 0;font-size:12.5px;color:var(--s);padding:6px 12px}#ve:disabled{background:none;cursor:default}#ve.nv{color:var(--v)}#cf{position:relative}#cf.nv:after{content:"";position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:7px;background:var(--v)}
 /* pantallas de 1080p y mas bajas */

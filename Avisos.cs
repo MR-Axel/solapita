@@ -25,7 +25,7 @@ class Cartel : Form {
         DateTime nacio = DateTime.Now; int visto = 0, libre = 0; string corto = System.Text.RegularExpressions.Regex.Replace(detalle, @"^((En|In|Em) \d+ min|Ahora|Now|Agora) · ", "");
         t.Interval = 500; t.Tick += delegate {
             bool j = Completa != null && Completa(); libre = j ? 0 : libre + 1;
-            if (guardado) { if (libre < 2) return; int hace = (int)(DateTime.Now - nacio).TotalMinutes; guardado = false; det.Text = hace < 1 ? Idi.T("{0} · te avisé recién", corto) : hace < 60 ? Idi.T("{0} · te avisé hace {1} min", corto, hace) : Idi.T("{0} · te avisé a las {1}", corto, nacio.ToString("HH:mm")); visto = 0; Visible = true; Apilar(); Subir(); return; }
+            if (guardado) { if (libre < 2) return; int hace = (int)(DateTime.Now - nacio).TotalMinutes; guardado = false; det.Text = hace < 1 ? Idi.T("{0} · te avisé recién", corto) : hace < 60 ? Idi.T("{0} · te avisé hace {1} min", corto, hace) : Idi.T("{0} · te avisé a las {1}", corto, Idi.Hora(nacio)); visto = 0; Visible = true; Apilar(); Subir(); return; }
             if (++visto >= 2 * (j ? Math.Min(segundos, 25) : segundos)) { if (j && vuelve) { guardado = true; Visible = false; Apilar(); } else Close(); return; }
             if (Tapado()) Subir();
         }; t.Start();

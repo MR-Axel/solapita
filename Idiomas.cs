@@ -22,11 +22,15 @@ static class Idi {
     public static bool Poner(string c) { if (Array.IndexOf(Codigos, c) < 0 || c == Codigo) return false; Codigo = c; return true; }
     // para fechas y números. En inglés, el mes va primero solo si Windows está con la región de Estados Unidos
     public static string Cultura { get { string r = CultureInfo.CurrentCulture.Name; return Codigo == "es" ? "es-AR" : Codigo == "pt" ? r == "pt-PT" ? r : "pt-BR" : r.EndsWith("-US") ? "en-US" : "en-GB"; } }
+    // la hora, de 24 horas o con am y pm, como esté en Windows. --h12 en pruebas
+    public static int H12DePrueba = -1;
+    public static bool H12 { get { if (H12DePrueba >= 0) return H12DePrueba == 1; using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\International")) { string p = k == null ? null : k.GetValue("sShortTime") as string; return (p ?? CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern).IndexOf('H') < 0; } } }
+    public static string Hora(DateTime d) { return H12 ? d.ToString("h:mm", CultureInfo.InvariantCulture) + (d.Hour < 12 ? " am" : " pm") : d.ToString("HH:mm", CultureInfo.InvariantCulture); }
     public static string T(string s) { string[] t; return Codigo != "es" && s != null && textos.TryGetValue(s, out t) ? t[Codigo == "en" ? 0 : 1] : s; }
     public static string T(string s, params object[] a) { return string.Format(T(s), a); }
     public static string Guion() {
         Dictionary<string, string> d = new Dictionary<string, string>(); if (Codigo != "es") foreach (string k in textos.Keys) d[k] = T(k);
-        return "window.IDI=" + new JavaScriptSerializer { MaxJsonLength = 4000000 }.Serialize(new { l = Codigo, c = Cultura, t = d });
+        return "window.IDI=" + new JavaScriptSerializer { MaxJsonLength = 4000000 }.Serialize(new { l = Codigo, c = Cultura, h12 = H12, t = d });
     }
     // las instrucciones para la IA quedan en español; cambia el idioma en que contesta
     public static string Orden(string s) {

@@ -9,6 +9,7 @@ import urllib.request
 from urllib.parse import unquote, urlsplit
 
 from .servicios_comun import Estado, pedir, texto
+from solapita import idiomas
 from solapita.idiomas import T
 
 COLORES = ('#5b9bd5', '#8f7fe0', '#4db6ac', '#d98a5f', '#6fae6f', '#d9b45f', '#d5738f', '#7fb3c8', '#b58a6b', '#a3b45f')
@@ -177,7 +178,7 @@ class Calendarios:
 
     def mandar_agenda(self):
         self.n.mandar({'op': 'ics', 'datos': [{'color': c['color'], 'texto': c['texto']} for c in self.cals if c['texto'] is not None],
-                       'hora': datetime.datetime.now().strftime('%H:%M')})
+                       'hora': idiomas.hora(datetime.datetime.now())})
 
     # ---- lectura
     def pulso(self, *a):
