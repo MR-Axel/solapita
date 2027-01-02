@@ -251,3 +251,8 @@ label.fi[hidden]{display:none}
 
 #mbl>.gt:first-child{padding-top:20px}
 #kxinf[hidden],#kxsup[hidden],#gfo[hidden]{display:none}
+/* Inicio, Buscar y los programas en el panel */
+#pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:4px;padding-top:14px}#pg[hidden]{display:none}#pg button{position:relative;height:42px;padding:0;display:grid;place-items:center;border-radius:10px;font-weight:600}#pg button:hover{background:var(--h)}#pg img{width:26px;height:26px;object-fit:contain}#pg svg{width:20px;height:20px}#pg .in svg{width:22px;height:22px;stroke:var(--v)}#pg .in.ll svg{fill:var(--v);stroke:none}#pg .ab::after{content:'';position:absolute;bottom:2px;left:50%;width:5px;height:3px;margin-left:-2.5px;border-radius:2px;background:var(--s)}#pg .ac{background:var(--n)}#pg .ac::after{width:14px;margin-left:-7px;background:var(--v)}
+#mca .fi,#moc .fi{background:none;border-radius:0;width:100%;text-align:left}#mca .fi>span,#moc .fi>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#mca[hidden],#mcn[hidden],#gme[hidden],#gab[hidden]{display:none}#mcn{display:flex;gap:8px;padding:10px 0}#mcn input{flex:1;min-width:0;height:36px;padding:0 10px;border-radius:9px;background:var(--f)}#mcn button{height:36px;padding:0 12px;border-radius:9px;background:var(--h)}.bj{color:var(--v);padding:4px 8px;font-size:13px;flex:none}#mov0{color:var(--s);font-size:13px;line-height:1.45;padding:12px 0;margin:0}#gab>.gb:first-child{margin-top:12px}
+.ancho:not(.hr) #vp>#pg{grid-column:1/-1;grid-row:1;margin-top:52px}
+#gme>.gt:first-child{padding-top:20px}

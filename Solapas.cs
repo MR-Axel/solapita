@@ -6,10 +6,10 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 // Las solapas de Configuración: salen de atrás de la barra hacia la izquierda y se guardan al volver
 class Solapas : Form {
-    static readonly string[] Nombres = { "Panel lateral", "General", "Fijar", "Accesos", "Calendarios", "Juegos", "Barra superior", "Barra inferior" };
-    int[] Orden = { 1, 0, 4, 2, 5 }; public bool Barras { set { if (value == (Orden.Length > 5)) return; Orden = value ? new[] { 1, 0, 7, 6, 4, 2, 5 } : new[] { 1, 0, 4, 2, 5 }; if (Visible) { ticks = 99; t.Start(); } } } // en qué orden se ven; el número es el de la sección
+    static readonly string[] Nombres = { "Panel lateral", "General", "Fijar", "Accesos", "Calendarios", "Juegos", "Barra superior", "Barra inferior", "Menú de Inicio" };
+    int[] Orden = { 1, 0, 4, 2, 5 }; public bool Barras { set { if (value == (Orden.Length > 5)) return; Orden = value ? new[] { 1, 0, 7, 6, 8, 4, 2, 5 } : new[] { 1, 0, 4, 2, 5 }; if (Visible) { ticks = 99; t.Start(); } } } // en qué orden se ven; el número es el de la sección
     const int Alto = 44, Paso = 50, Lleno = 166, Pad = 12; // en puntos de 96 por pulgada
-    readonly float e; readonly double[] ancho = new double[8]; readonly Timer t = new Timer { Interval = 15 };
+    readonly float e; readonly double[] ancho = new double[9]; readonly Timer t = new Timer { Interval = 15 };
     bool abierta; int elegida, sobre = -1, ticks; Point esquina; byte alfa = 255;
     public bool Der; public Action<int> Eligio; public static string Foto = ""; // solo en pruebas
     public Solapas() {
@@ -33,15 +33,15 @@ class Solapas : Form {
         if (ver && !abierta) ticks = 0; abierta = ver; elegida = n; esquina = punto; alfa = a;
         if (ver && !Visible) Show();
         bool anima = true; if (!SystemParametersInfo(0x1042, 0, ref anima, 0)) anima = true;
-        if (!anima) for (int i = 0; i < 8; i++) ancho[i] = Meta(i);
+        if (!anima) for (int i = 0; i < 9; i++) ancho[i] = Meta(i);
         if (cambia) t.Start(); else if (Visible) Pintar();
     }
     // se va junto con la barra, sin animación propia
-    public void Esconder() { t.Stop(); abierta = false; sobre = -1; for (int i = 0; i < 8; i++) ancho[i] = 0; if (Visible) Hide(); }
+    public void Esconder() { t.Stop(); abierta = false; sobre = -1; for (int i = 0; i < 9; i++) ancho[i] = 0; if (Visible) Hide(); }
     public void Repintar() { if (Visible) Pintar(); }
     void Avanzar() {
         bool quieta = true; ticks++;
-        for (int i = 0; i < 8; i++) { if (abierta && ticks <= Array.IndexOf(Orden, i) * 2) { quieta = false; continue; } double d = Meta(i) - ancho[i]; if (Math.Abs(d) < .6) ancho[i] = Meta(i); else { ancho[i] += d * .26; quieta = false; } }
+        for (int i = 0; i < 9; i++) { if (abierta && ticks <= Array.IndexOf(Orden, i) * 2) { quieta = false; continue; } double d = Meta(i) - ancho[i]; if (Math.Abs(d) < .6) ancho[i] = Meta(i); else { ancho[i] += d * .26; quieta = false; } }
         if (quieta) { t.Stop(); if (!abierta) { Hide(); return; } } Pintar();
     }
     void Pintar() {
@@ -79,6 +79,7 @@ class Solapas : Form {
             case 4: Caja(g, p, 4, 5.5f, 16, 14.5f, 2.5f); g.DrawLine(p, 4, 10, 20, 10); g.DrawLine(p, 8.5f, 3.5f, 8.5f, 7.5f); g.DrawLine(p, 15.5f, 3.5f, 15.5f, 7.5f); break;
             case 6: Caja(g, p, 3, 4, 18, 16, 3); g.DrawLine(p, 3, 8.5f, 21, 8.5f); break;
             case 7: Caja(g, p, 3, 4, 18, 16, 3); g.DrawLine(p, 3, 15.5f, 21, 15.5f); break;
+            case 8: foreach (float a in new[] { 5f, 12f, 19f }) foreach (float b in new[] { 5f, 12f, 19f }) g.DrawEllipse(p, a - 1, b - 1, 2, 2); break;
             case 5: Caja(g, p, 2, 7, 20, 11, 5); g.DrawLine(p, 7.5f, 10.5f, 7.5f, 14.5f); g.DrawLine(p, 5.5f, 12.5f, 9.5f, 12.5f); g.DrawLine(p, 15, 13.8f, 15.05f, 13.8f); g.DrawLine(p, 18, 11.2f, 18.05f, 11.2f); break;
         }
     }

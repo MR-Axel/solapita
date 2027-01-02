@@ -41,7 +41,7 @@ partial class Solapita {
     void AvisarSeguro() { if (seguro) new Cartel(Idi.T("Te dejé la barra de Windows"), Idi.T("Solapita se cerró mal dos veces al abrir. Tocá para usar la suya de nuevo"), Idi.T("Probar"), 30, delegate { seguro = false; PonerInferior(); Ubicar(); AvisarGeneral(); }).Show(); }
     // algo salió mal con la barra: se saca todo y vuelve la de Windows, sin importar qué haya fallado
     void Soltar(Exception x) {
-        if (x != null) Registrar(x); seguro = true; try { SacarInferior(); } catch (Exception k) { Registrar(k); foreach (Inferior b in Barras) try { b.Close(); } catch { } inf = tope = toco = null; if (!callada || Programa.BarraReal) try { BarraWindows.Volver(estadoWindows == "" ? "0" : estadoWindows); } catch { } }
+        if (x != null) Registrar(x); seguro = true; try { SacarInferior(); } catch (Exception k) { Registrar(k); foreach (Inferior b in Todas) try { b.Close(); } catch { } inf = tope = toco = null; if (!callada || Programa.BarraReal) try { BarraWindows.Volver(estadoWindows == "" ? "0" : estadoWindows); } catch { } }
         try { Ubicar(); AvisarGeneral(); new Cartel(Idi.T("Te dejé la barra de Windows"), Idi.T("La de Solapita tuvo un problema. Tocá para probarla de nuevo"), Idi.T("Probar"), 30, delegate { seguro = false; PonerInferior(); Ubicar(); AvisarGeneral(); }).Show(); } catch (Exception k) { Registrar(k); }
     }
     void PonerInferior() { try { ArmarInferior(); } catch (Exception x) { Soltar(x); } }

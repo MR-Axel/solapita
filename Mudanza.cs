@@ -33,7 +33,7 @@ partial class Solapita {
             fin(); if (!movio) { if (que != 0) Mandar(new { op = "config", n = que }); } else if (va >= 0) { if (que == 0) PonerLado(Bordes[va]); else PonerBorde(Bordes[va]); }
         }; muda.Start();
     }
-    bool Ocupa(int que, int b) { return que == 0 ? inf != null && BordeDe == b : !Compacta && b == LadoPanel; }
+    bool Ocupa(int que, int b) { return que == 0 ? inf != null && !SinInf && BordeDe == b : !Compacta && b == LadoPanel; }
     int MasCerca(Point p, int que) {
         Rectangle s = Screen.PrimaryScreen.Bounds; double x = (p.X - s.X) / (double)s.Width, y = (p.Y - s.Y) / (double)s.Height; if (que == 0) return x < .5 ? 0 : 2; double[] d = { x, tope != null ? 9 : y, 1 - x, 1 - y }; int m = 3; for (int i = 0; i < 4; i++) if (d[i] < d[m]) m = i; return m;
     }
