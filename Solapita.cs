@@ -330,7 +330,7 @@ partial class Solapita : Form {
         if (Programa.RedDePrueba != "") try { string z = File.ReadAllText(Programa.RedDePrueba).Trim(); if (z != "") e2 = z; } catch (IOException) { }
         MirarCorte(e2, a, s);
         nivelInf = e2 == "bien" ? "" : e2 == "cable" || e2 == "internet" || e2 == "dns" ? "mal" : "medio"; redInf = e2 == "cable" ? Idi.T("Sin conexión a la red") : e2 == "internet" ? Idi.T("Sin internet") : (wifi && redWifi != "" ? redWifi : Idi.T(wifi ? "Wifi" : "Cable")) + (Actual(muestras) > 0 ? " · " + Actual(muestras) + " ms" : "");
-        if (Visible) Mandar(new { op = "red", estado = e2, baja = vb, sube = vu, ms = Actual(muestras), @base = memoria.ms.Count < 6 ? 0 : bl, ruido = Ruido(muestras), ruidoBase = br, perdida = Perdida(muestras), vd = ult, vu = memoria.sube.Count > 0 ? memoria.sube[memoria.sube.Count - 1] : 0, vb = memoria.baja.Count < 2 ? 0 : nb, vbs = memoria.sube.Count < 2 ? 0 : Normal(memoria.sube), wifi = wifi, nombre = redWifi, enlace = enlace, probando = probando, fallo = noMidio, cuando = memoria.cuando });
+        if (Visible || MiraW) Mandar(new { op = "red", estado = e2, baja = vb, sube = vu, ms = Actual(muestras), @base = memoria.ms.Count < 6 ? 0 : bl, ruido = Ruido(muestras), ruidoBase = br, perdida = Perdida(muestras), vd = ult, vu = memoria.sube.Count > 0 ? memoria.sube[memoria.sube.Count - 1] : 0, vb = memoria.baja.Count < 2 ? 0 : nb, vbs = memoria.sube.Count < 2 ? 0 : Normal(memoria.sube), wifi = wifi, nombre = redWifi, enlace = enlace, probando = probando, fallo = noMidio, cuando = memoria.cuando });
     }
     // lo que la barra aprendió de esta conexión
     public class Memoria { public List<int> ms = new List<int>(); public List<int> ruido = new List<int>(); public List<double> baja = new List<double>(); public List<double> sube = new List<double>(); public double enlace; public string cuando = ""; public long ultima; }
@@ -620,7 +620,7 @@ partial class Solapita : Form {
         Nivel(fijada ? !Ocupada() || f == Handle : f == Handle || solapas != null && f == solapas.Handle || EsEscritorio(f));
     }
     void Terminar() {
-        if (general["temporizador"] && !PantallaCompleta() && HoraArriba) { if (horaW == null || !horaW.Visible) AbrirHora(false); }
+        if (general["temporizador"] && !PantallaCompleta() && HoraArriba) { if (!MiraW || parteW != "hora") AbrirParte("hora", tope ?? inf, false); }
         else if (general["temporizador"] && !PantallaCompleta()) {
             // queda al frente hasta que se toque la barra o se cambie de ventana
             Asoma();

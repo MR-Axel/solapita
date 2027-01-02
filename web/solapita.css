@@ -211,7 +211,7 @@ h2{display:flex;justify-content:space-between;align-items:center;font-size:12.5p
 @media(prefers-color-scheme:light){.pn>button{background:var(--f)}#pie .medio,#pr .medio,#pq .medio,#pt .ojo b{--c:#9a6a00}#pie .medio,#pr #pe1.medio b,#pt .ojo b{color:#9a6a00}#pie .mal,.pn .mal{--c:#b3372e}}
 #pe>[hidden]{display:none}
 .gt b{font-weight:600;color:var(--t);font-size:13.5px}.gt small{display:inline;font-size:12px;margin-left:8px;color:var(--s)}.ap{padding:14px 0}.ap>span{display:block;margin-bottom:10px}#kin .gb .sw.an{background:var(--f)}
-.hr #vp{height:auto!important;display:flow-root}.hr #vp>*{display:none}.hr #vp>#rel{display:block;padding-top:0}.hr #vp>#ab{display:block;padding-top:12px}.hr #ab>:not(#ag){display:none!important}.hr #ev{height:150px!important}.hr.sinagenda #vp>#ab,.sinagenda #ab>#ag,.sinhora #vp>#rel{display:none}.sinhora #vp>.acc{padding-top:16px}
+.hr #vp{height:auto!important;display:flow-root}.hr #vp>*{display:none}.hr[data-parte=hora] #vp>#rel{display:block;padding-top:0}.hr[data-parte=hora] #vp>#ab{display:block;padding-top:12px}.hr:is([data-parte=ram],[data-parte=cpu],[data-parte=red]) #vp>#ab{display:block;padding:0;margin:0}.hr #vp .pn:not([hidden]){display:block;position:static;border:0;box-shadow:none;padding:0;background:none}.hr #ab>:not(#ag):not(.pn){display:none!important}.hr:not([data-parte=hora]) #ab>#ag{display:none}.hr #ev{height:150px!important}.hr.sinagenda[data-parte=hora] #vp>#ab,.sinagenda #ab>#ag,.sinhora #vp>#rel{display:none}.sinhora #vp>.acc{padding-top:16px}
 
 .hr:focus{outline:0}
 .hr:not(.tecla) button:focus-visible{outline:0}
@@ -230,3 +230,4 @@ h2{display:flex;justify-content:space-between;align-items:center;font-size:12.5p
 .ap small:empty{display:none}.ap small{display:block;color:var(--s);font-size:12.5px;margin-top:9px}#klu[hidden]{display:none}.tit #tn{flex:1}.tit{display:flex;align-items:center}#mov{cursor:grab;color:var(--v);background:var(--n)}#mov svg{stroke:var(--v)}#mov[hidden]{display:none}#mov:active{cursor:grabbing}.izq #esc svg{transform:scaleX(-1)}
 
 .gb>[hidden]:first-child+*{border-top:0}
+.hr .pn>button{margin-top:10px}
