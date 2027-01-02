@@ -49,6 +49,13 @@ class Destino : Form {
     readonly float e; public Destino() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; Text = "Solapita, destino"; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f; }
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x080800A8; return c; } } // sin foco y el mouse la atraviesa
+    // un cartelito al lado del mouse: qué se lleva y dónde cae
+    public void Cartelito(Point p, string dice, bool bien) {
+        if (!Visible) Show(); bool os = Solapita.Oscuro(); Color viva = os ? Color.FromArgb(102, 194, 187) : Color.FromArgb(15, 116, 109); using (Font f = new Font("Segoe UI Semibold", 13 * e, FontStyle.Regular, GraphicsUnit.Pixel)) {
+            Size t = TextRenderer.MeasureText(dice, f); int w = t.Width + (int)(22 * e), h = (int)(32 * e); using (Bitmap b = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppPArgb)) { using (Graphics g = Graphics.FromImage(b)) using (GraphicsPath c = Inferior.Redondo(new RectangleF(1, 1, w - 2, h - 2), 10 * e)) using (SolidBrush q = new SolidBrush(bien ? viva : os ? Color.FromArgb(54, 66, 74) : Color.FromArgb(200, 210, 216))) using (SolidBrush k = new SolidBrush(bien ? os ? Color.FromArgb(20, 28, 32) : Color.White : os ? Color.FromArgb(233, 237, 239) : Color.FromArgb(26, 34, 40))) using (StringFormat m = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) { g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; g.FillPath(q, c); g.DrawString(dice, f, k, new RectangleF(0, 0, w, h), m); }
+                Rectangle s = Screen.PrimaryScreen.Bounds; Pestana.Subir(Handle, b, new Point(Math.Max(s.X, Math.Min(p.X + (int)(14 * e), s.Right - w)) + Programa.Corrida, Math.Max(s.Y, Math.Min(p.Y + (int)(18 * e), s.Bottom - h - (int)(60 * e)))), 255); }
+        }
+    }
     public void Poner(Rectangle r, string dice) {
         if (!Visible) Show(); bool os = Solapita.Oscuro(); Color viva = os ? Color.FromArgb(102, 194, 187) : Color.FromArgb(15, 116, 109);
         using (Bitmap b = new Bitmap(r.Width, r.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb)) {

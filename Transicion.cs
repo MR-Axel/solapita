@@ -116,7 +116,7 @@ partial class Solapita {
         Rectangle a = Libre(), s = Screen.PrimaryScreen.Bounds; float e = Escala(); int n = (int)(332 * anchoBarra / 100.0 * e), m = Pegada ? 0 : (int)(12 * e), b = Abajo(a, s, e); if (IsHandleCreated) Esquinas();
         sitioDe = a + "|" + b + Pegada + Arriba0(e); sitio = new Rectangle((Izq ? a.Left + m : a.Right - n - m) + Programa.Corrida, a.Top + Arriba0(e), n, a.Height - Arriba0(e) - b); if (Compacta) {
             // desde su ícono se abre a lo ancho, en dos columnas; Configuración sigue siendo una lista y va parada
-            sitioDe = "compacta" + n; int an = configurando ? n : Math.Min((int)(660 * e), a.Width - 2 * m), al = Math.Min((int)((configurando ? 780 : 400) * e), a.Height - 2 * m); sitio = (tope ?? inf).Panel("panel", an, al);
+            sitioDe = "compacta" + n; int an = configurando ? n : Math.Min((int)(660 * e), a.Width - 2 * m), al = Math.Min((int)((configurando ? 780 : 400) * e), a.Height - 2 * m); sitio = BarraDe("panel").Panel("panel", an, al);
         } Corre(); SolapasAlDia();
     }
     void RevisarLugar() {

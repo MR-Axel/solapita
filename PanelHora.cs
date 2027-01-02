@@ -15,8 +15,10 @@ partial class Solapita {
     static readonly Regex Dicho = new Regex("^\\{\"op\":\"(clima|ciudad|ics|gen|reloj|ram|usos|luz|red|bateria)\"", RegexOptions.CultureInvariant);
     // lo último que se le contó a la página, para que la otra arranque igual
     void Anotar(string j) { System.Text.RegularExpressions.Match m = Dicho.Match(j); if (!m.Success) return; dicho[m.Groups[1].Value] = j; if (horaW != null) horaW.Decir(j); }
-    bool HoraArriba { get { return inf != null && (tope != null || Compacta || Elegido("hora") == "barra") && DondeVa("hora") == "barra"; } }
-    bool AgendaArriba { get { string v; return HoraArriba && !(dondes.TryGetValue("agenda", out v) && v == "costado"); } }
+    bool HoraArriba { get { return inf != null && (tope != null || Compacta || EsBarra(Elegido("hora"))) && DondeVa("hora") == "barra"; } }
+    // el calendario sale siempre al tocar la hora; en el panel además queda fijo, salvo que se apague o que el panel sea un ícono
+    bool AgendaArriba { get { string v = dondes.ContainsKey("agenda") ? dondes["agenda"] : "auto"; return v == "no" || Compacta && HoraArriba && v != "costado"; } }
+    bool Crono { get { return dondes.ContainsKey("crono") && dondes["crono"] == "costado"; } }
     int climaT = int.MinValue, climaCod; bool climaDia = true;
     string ClimaBarra { get { return climaT == int.MinValue || !general["clima"] ? "" : (Idi.Cultura == "en-US" ? (int)Math.Round(climaT * 9 / 5.0 + 32) : climaT) + "°"; } }
     // parte: hora, ram, cpu, luz o red. Cada una se despliega pegada a lo que se tocó en la barra

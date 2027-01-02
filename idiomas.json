@@ -722,5 +722,19 @@
 "No mostrar nunca":["Never show", "Nunca mostrar"],
 "Descargas, .tmp, D:\\Viejo":["Downloads, .tmp, D:\\Old", "Downloads, .tmp, D:\\Antigo"],
 "Carpetas o extensiones, separadas por coma":["Folders or extensions, separated by commas", "Pastas ou extensões, separadas por vírgula"],
-"Usa el índice de Windows, que mira tu carpeta de usuario. Nada sale de esta PC.":["It uses the Windows index, which covers your user folder. Nothing leaves this PC.", "Usa o índice do Windows, que olha sua pasta de usuário. Nada sai deste PC."]
+"Usa el índice de Windows, que mira tu carpeta de usuario. Nada sale de esta PC.":["It uses the Windows index, which covers your user folder. Nothing leaves this PC.", "Usa o índice do Windows, que olha sua pasta de usuário. Nada sai deste PC."],
+"Secciones":["Sections", "Seções"],
+"Arrastralas para ordenarlas":["Drag to reorder", "Arraste para ordenar"],
+"Al pie":["At the bottom", "No rodapé"],
+"Detalles":["Details", "Detalhes"],
+"Con esta página abierta, arrastrá los íconos en las barras: cambian de orden, pasan de una a otra o van al panel.":["With this page open, drag the icons on the bars: change their order, move them to the other bar or to the panel.", "Com esta página aberta, arraste os ícones nas barras: mudam de ordem, passam de uma para outra ou vão para o painel."],
+"Cronómetro y temporizador":["Stopwatch and timer", "Cronômetro e temporizador"],
+"También sale al tocar la hora":["It also opens from the clock", "Também abre ao tocar na hora"],
+"Capturas, fijados y música":["Screenshots, pins and music", "Capturas, fixados e música"],
+"Arrastralo para ordenar":["Drag to reorder", "Arraste para ordenar"],
+"soltalo en una barra o en el panel":["drop it on a bar or on the panel", "solte em uma barra ou no painel"],
+"soltalo en una barra":["drop it on a bar", "solte em uma barra"],
+"al panel lateral":["to the side panel", "para o painel lateral"],
+"barra superior":["top bar", "barra superior"],
+"barra inferior":["bottom bar", "barra inferior"]
 }
