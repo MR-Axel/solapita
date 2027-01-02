@@ -675,5 +675,12 @@
 "Ahora en la barra inferior":["Now on the bottom bar", "Agora na barra inferior"],
 "Ahora en el panel lateral":["Now in the side panel", "Agora no painel lateral"],
 "Ahora se abre tocando la hora":["Now it opens from the clock", "Agora abre ao tocar na hora"],
-"Reloj y temporizador":["Clock and timer", "Relógio e temporizador"]
+"Reloj y temporizador":["Clock and timer", "Relógio e temporizador"],
+"Seguir hasta el panel lateral":["Extend to the side panel", "Seguir até o painel lateral"],
+"La barra y el panel quedan en una sola pieza":["The bar and the panel become one piece", "A barra e o painel ficam em uma só peça"],
+"Llenar el ancho":["Fill the width", "Preencher a largura"],
+"Cuando hay una ventana maximizada":["When a window is maximized", "Quando há uma janela maximizada"],
+"Borde de la pantalla":["Edge of the screen", "Borda da tela"],
+"Separadas":["Apart", "Separadas"],
+"Al ras":["Flush", "Rente"]
 }
