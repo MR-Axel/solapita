@@ -779,5 +779,11 @@
 "Guardar tu configuración":["Save your setup", "Salvar sua configuração"],
 "Mi Solapita":["My Solapita", "Meu Solapita"],
 "Listo: {0}":["Done: {0}", "Pronto: {0}"],
-"Elegí una configuración de Solapita":["Choose a Solapita setup", "Escolha uma configuração do Solapita"]
+"Elegí una configuración de Solapita":["Choose a Solapita setup", "Escolha uma configuração do Solapita"],
+"Con una ventana maximizada":["With a maximized window", "Com uma janela maximizada"],
+"Nada":["Nothing", "Nada"],
+"Llenar":["Fill", "Preencher"],
+"Ocultar":["Hide", "Ocultar"],
+"Apariencia":["Look", "Aparência"],
+"Vale para el panel y las barras":["For the panel and the bars", "Vale para o painel e as barras"]
 }

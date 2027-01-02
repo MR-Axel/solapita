@@ -130,7 +130,7 @@ class Inferior : Form {
     // ---- ventanas abiertas
     public void Mirar() {
         if (arrastra) return; // mientras se arrastra, la lista no cambia
-        if (Tope) { Pintar(); return; }
+        if (Tope) { if (!sinPintar) Pintar(); return; }
         List<IntPtr> l = new List<IntPtr>(); EnumWindows(delegate(IntPtr h, IntPtr x) { if (Cuenta(h)) l.Add(h); return true; }, IntPtr.Zero);
         IntPtr f = Programa.FrenteDePrueba ?? GetForegroundWindow(); uint pf; GetWindowThreadProcessId(f, out pf); if (pf != yo) activa = GetAncestor(f, 3) != IntPtr.Zero && !l.Contains(f) ? GetAncestor(f, 3) : f;
         HayMaxima = l.Exists(Maxima);
@@ -140,8 +140,9 @@ class Inferior : Form {
         // el orden de las que no están fijadas es el de llegada: no saltan al cambiar de ventana
         foreach (Grupo g in grupos) if (g.fijo == null && g.v.Exists(l.Contains)) { Grupo c = new Grupo { clave = g.clave, exe = g.exe, id = g.id, n = g.n }; n.Add(c); plano.Add(c); }
         foreach (Grupo g in viejos) foreach (IntPtr h in g.v) if (l.Contains(h)) { Meter(n, plano, h, q[h]); l.Remove(h); }
-        foreach (IntPtr h in l) Meter(n, plano, h, q[h]); n.RemoveAll(g => g.fijo == null && g.v.Count == 0); grupos = n; Pintar(); if (abierta != null) abierta.AlDia();
+        foreach (IntPtr h in l) Meter(n, plano, h, q[h]); n.RemoveAll(g => g.fijo == null && g.v.Count == 0); grupos = n; if (!sinPintar) Pintar(); if (abierta != null) abierta.AlDia();
     }
+    bool sinPintar; public void Contar() { sinPintar = true; try { Mirar(); } finally { sinPintar = false; } } public IntPtr Activa { get { return activa; } }
     static bool Pwa(string id) { return id.IndexOf("_crx_", StringComparison.OrdinalIgnoreCase) >= 0; }
     static List<Grupo> Plano(List<Grupo> l) { List<Grupo> r = new List<Grupo>(); foreach (Grupo g in l) if (g.dentro == null) r.Add(g); else r.AddRange(g.dentro); return r; }
     static void Meter(List<Grupo> n, List<Grupo> plano, IntPtr h, string[] d) {
@@ -431,7 +432,7 @@ class Inferior : Form {
         if (m.Button != MouseButtons.Left) return; if (DePrueba) { Toca(p.que, Cursor.Position); return; }
         switch (p.que) { case "inicio": if (!Propio) Tecla(0x5B); else Toca("inicio", Cursor.Position); break; case "avisos": Tecla(0x5B, Programa.Compilado >= 22000 ? (byte)0x4E : (byte)0x41); break; default: Toca(p.que, Cursor.Position); break; }
     }
-    void Alternar(IntPtr h) { if (h == activa && !IsIconic(h)) { ShowWindowAsync(h, 6); return; } Traer(h); }
+    void Alternar(IntPtr h) { if (h == activa && !IsIconic(h)) { ShowWindowAsync(h, 6); activa = IntPtr.Zero; Repintar(); return; } Traer(h); activa = h; Repintar(); } // se marca ya, sin esperar a que Windows confirme
     static void Traer(IntPtr h) { if (IsIconic(h)) ShowWindowAsync(h, 9); SetForegroundWindow(h); }
     void Abrir(Grupo g) { string r = g.fijo != null && g.fijo.ruta != "" ? g.fijo.ruta : g.id.IndexOf('!') > 0 ? "shell:AppsFolder\\" + g.id : g.exe; if (r == "") return; try { Process.Start(new ProcessStartInfo(r) { UseShellExecute = true }); } catch (System.ComponentModel.Win32Exception x) { if (x.NativeErrorCode != 1223) Registra(x); } catch (FileNotFoundException x) { Registra(x); } }
     void MenuDe(Grupo g, int x, int y) {
@@ -491,7 +492,7 @@ partial class Solapita {
     static readonly string[] Bordes = { "izquierda", "arriba", "derecha", "abajo" }; int borde = 3; readonly Dictionary<string, string> dondes = new Dictionary<string, string>();
     int BordeDe { get { return general["tope"] && borde == 1 ? 3 : borde; } } // con la barra de arriba puesta, la otra no puede ir en el mismo borde
     void LeerBarras() {
-        LeerAnchoAbajo(); try { string f = Path.Combine(datos, "posicion.txt"); if (File.Exists(f)) { int i = Array.IndexOf(Bordes, File.ReadAllText(f).Trim()); if (i >= 0) borde = i; } f = Path.Combine(datos, "donde.json"); if (File.Exists(f)) foreach (KeyValuePair<string, string> v in js.Deserialize<Dictionary<string, string>>(File.ReadAllText(f))) dondes[v.Key] = v.Value; } catch (Exception x) { Registrar(x); } LeerLado(); LeerOrden();
+        LeerAnchoAbajo(); try { string f = Path.Combine(datos, "posicion.txt"); if (File.Exists(f)) { int i = Array.IndexOf(Bordes, File.ReadAllText(f).Trim()); if (i >= 0) borde = i; } f = Path.Combine(datos, "donde.json"); if (File.Exists(f)) foreach (KeyValuePair<string, string> v in js.Deserialize<Dictionary<string, string>>(File.ReadAllText(f))) dondes[v.Key] = v.Value; } catch (Exception x) { Registrar(x); } LeerLado(); LeerOrden(); LeerMaxi();
     }
     void PonerBorde(string v) { int i = Array.IndexOf(Bordes, v); if (i < 0) return; borde = i; if (!general["compacta"] && i == LadoPanel) { izq = i == 2; GuardarLado(); Pestana.Izq = Izq; sitioDe = ""; if (tira != null) { tira.Dispose(); tira = null; } } Escribir("posicion.txt", Encoding.UTF8.GetBytes(v)); PonerInferior(); Ubicar(); AvisarGeneral(); }
     // ---- dónde va cada dato: auto, barra, costado o no
@@ -542,7 +543,7 @@ partial class Solapita {
     void DatosInferior() {
         bool cerca = general["une"] && !general["auto"] && !general["autoinf"] && seVeCostado && !chat && BordeDe == 3 && !Compacta;
         foreach (Inferior b in Barras) {
-            b.Auto = general[b.Tope ? "autotope" : "autoinf"]; b.Llena = general["llena"] && !b.Auto && inf.HayMaxima && (b.Tope || !seVeCostado || Unida || general["auto"]); b.Propio = Propio; b.Flota = general["flota"]; b.Ancho = anchoAbajo; b.Borde = b.Tope ? 1 : BordeDe; b.Junto = cerca && !b.Tope ? (Izq ? sitio.Right : sitio.X) - Programa.Corrida : -1; b.JuntoIzq = Izq; b.Edita = Editando; b.Elegida = solapa == (b.Tope ? 6 : 7) ? 1 : 0; RepartirEn(b); b.Quita = tope == null || b.Tope ? 0 : tope.Total;
+            string mx = Maxi(b.Tope ? "sup" : "inf"); bool au = general[b.Tope ? "autotope" : "autoinf"] || mx == "ocultar" && inf.HayMaxima && !Editando; if (au != b.Auto) { b.Auto = au; if (b.IsHandleCreated && b.Lugar.Width > 0) b.Registrar(!au); } b.Llena = mx == "llenar" && !b.Auto && inf.HayMaxima && (b.Tope || !seVeCostado || Unida || general["auto"]); b.Propio = Propio; b.Flota = general["flota"]; b.Ancho = anchoAbajo; b.Borde = b.Tope ? 1 : BordeDe; b.Junto = cerca && !b.Tope ? (Izq ? sitio.Right : sitio.X) - Programa.Corrida : -1; b.JuntoIzq = Izq; b.Edita = Editando; b.Elegida = solapa == (b.Tope ? 6 : 7) ? 1 : 0; RepartirEn(b); b.Quita = tope == null || b.Tope ? 0 : tope.Total;
             b.UsoRam = usoRam; b.UsoCpu = usoCpu; b.Bateria = bateria; b.Carga = cargando; b.DiceBateria = bateriaDice; b.TextoRed = redInf; b.NivelRed = nivelInf; b.Alfa = (byte)(255 * (100 - claraBarra) / 100); b.Centro = general["bcentro"]; b.LunaOn = luz.on && luzPuesta > 0; b.Clima = b.Tope ? ClimaBarra : ""; b.Cielo = Cielo(climaCod, climaDia); b.Dia = climaDia; b.Falta = b.Tope ? Falta() : "";
         }
     }
@@ -552,19 +553,28 @@ partial class Solapita {
     void CostadoYa(bool v) { if (inf == null || Compacta || v && !arriba) return; costadoAhora = seVeCostado = v; costadoDesde = DateTime.UtcNow; miradaSeVe = DateTime.UtcNow.AddMilliseconds(400); DatosInferior(); foreach (Inferior b in Barras) b.Pintar(); AvisarPie(); }
     int anchoAbajo = 100; void LeerAnchoAbajo() { string f = Path.Combine(datos, "anchoabajo.txt"); int v; try { if (File.Exists(f) && int.TryParse(File.ReadAllText(f), out v)) anchoAbajo = Math.Max(0, Math.Min(100, v)); else if (general["ajusta"]) anchoAbajo = 0; } catch (IOException x) { Registrar(x); } }
     void AnchoAbajo(string t) { int v; if (!int.TryParse(t, out v)) return; anchoAbajo = Math.Max(0, Math.Min(100, v)); Escribir("anchoabajo.txt", Encoding.UTF8.GetBytes(anchoAbajo.ToString())); if (inf != null) { DatosInferior(); inf.Pintar(); AvisarPie(); AvisarGeneral(); } }
-    void MirarCostado() {
-        if (Compacta) { costadoAhora = seVeCostado = false; return; } if (DateTime.UtcNow < miradaSeVe) return; miradaSeVe = DateTime.UtcNow.AddMilliseconds(300);
+    // ya: cambió la ventana de adelante, así que se cree lo que se ve sin esperar a que se quede quieto
+    void MirarCostado(bool ya) {
+        if (Compacta) { costadoAhora = seVeCostado = false; return; } if (!ya && DateTime.UtcNow < miradaSeVe) return; miradaSeVe = DateTime.UtcNow.AddMilliseconds(300);
         // las notificaciones, los ajustes rápidos o Inicio lo tapan un momento: no cuenta, así la barra no cambia de forma
         if (EsDePaso(Programa.FrenteDePrueba ?? GetForegroundWindow()) || Visible && !arriba && EsDePaso(GetAncestor(WindowFromPoint(new Point(Left + Width / 4, Top + Math.Min(Height / 4, 130))), 2))) { costadoDesde = DateTime.UtcNow; return; } bool v = Visible && !yendose && !chat && (arriba || Programa.Corrida != 0 || GetAncestor(WindowFromPoint(new Point(Left + Width / 4, Top + Math.Min(Height / 4, 130))), 2) == Handle);
-        if (v != costadoAhora) { costadoAhora = v; costadoDesde = DateTime.UtcNow; } if (v != seVeCostado && DateTime.UtcNow - costadoDesde >= TimeSpan.FromMilliseconds(500)) seVeCostado = v;
+        if (v != costadoAhora) { costadoAhora = v; costadoDesde = DateTime.UtcNow; } if (v != seVeCostado && (ya || DateTime.UtcNow - costadoDesde >= TimeSpan.FromMilliseconds(500))) seVeCostado = v;
     }
+    // Windows avisa cuando se abre, se cierra o cambia una ventana: se mira en el momento, y el repaso de cada segundo queda por las dudas
+    string comoEsta = ""; bool enseguida; static readonly uint CascaraW = RegisterWindowMessage("SHELLHOOK"); [DllImport("user32.dll")] static extern bool RegisterShellHookWindow(IntPtr h);
+    void Enseguida() { if (inf == null || enseguida || !IsHandleCreated) return; enseguida = true; BeginInvoke((Action)delegate { enseguida = false; if (inf == null || cerrando) return; miradaInf = DateTime.MinValue; try { PulsoInferior(); } catch (Exception x) { Resguardo.Error(x); } }); }
+    // qué hace cada barra con una ventana maximizada: nada, llenar u ocultar
+    readonly Dictionary<string, string> maxi = new Dictionary<string, string>(); string Maxi(string k) { string v; return maxi.TryGetValue(k, out v) ? v : general["llena"] ? "llenar" : "nada"; }
+    void LeerMaxi() { try { string f = Path.Combine(datos, "maxima.txt"); if (File.Exists(f)) foreach (string x in File.ReadAllText(f).Split(',')) { string[] p = x.Trim().Split(':'); if (p.Length == 2) AnotarMaxi(p[0], p[1]); } } catch (IOException x) { Registrar(x); } }
+    bool AnotarMaxi(string k, string v) { if (k != "inf" && k != "sup" || v != "nada" && v != "llenar" && v != "ocultar") return false; maxi[k] = v; return true; }
+    void PonerMaxi(string k, string v) { if (!AnotarMaxi(k, v)) return; Escribir("maxima.txt", Encoding.UTF8.GetBytes("inf:" + Maxi("inf") + ",sup:" + Maxi("sup"))); if (inf != null) { inf.Contar(); DatosInferior(); foreach (Inferior b in Barras) b.CambioForma(); } AvisarGeneral(); }
     void PulsoInferior() {
         if (Array.IndexOf(Environment.GetCommandLineArgs(), "--falla") > 0 && File.Exists(Path.Combine(datos, "fallar.txt"))) throw new Exception("falla de prueba"); if (inf == null) return; bool reinicio = false; foreach (Inferior b in Barras) if (b.SeReinicio) { b.SeReinicio = false; reinicio = true; }
         if (reinicio && !inf.DePrueba) { BarraWindows.Sacar(); foreach (Inferior b in Barras) b.Registrar(!b.Auto); } // Windows reinició el Explorador
         if (asomaDesde != DateTime.MaxValue) { Point p = Cursor.Position; Rectangle s = Screen.PrimaryScreen.Bounds; TimeSpan t = DateTime.UtcNow - asomaDesde; if (p.Y > s.Bottom - s.Height / 3 && p.X > s.Right - s.Width / 2 && t < TimeSpan.FromSeconds(30) || t < TimeSpan.FromSeconds(3)) return; asomaDesde = DateTime.MaxValue; BarraWindows.Tapar(); inf.Show(); inf.Repintar(); }
         if (bandejaW != null) bandejaW.Adelante(); if (!inf.DePrueba && BarraWindows.SeVe) BarraWindows.Tapar(); // Windows la vuelve a mostrar sola a veces, por ejemplo al abrir Inicio
         bool completa = PantallaCompleta() || Tapada(); foreach (Inferior b in Barras) { bool va = !completa && !b.Guardada; if (b.Visible != va) { b.Visible = va; if (va) b.Repintar(); } } if (!completa) { bool paneles = lanzador != null || sonido != null || ocultos != null || horaW != null && horaW.Visible; foreach (Inferior b in Barras) b.Vigilar(Programa.MouseDePrueba ?? Cursor.Position, paneles && toco == b, Fluidez.Hay); } PonerTeclas(!completa); if (completa) return;
-        MirarCostado(); if (DateTime.UtcNow < miradaInf) return; miradaInf = DateTime.UtcNow.AddMilliseconds(300); DatosInferior(); foreach (Inferior b in Barras) b.Mirar(); AvisarPie();
+        IntPtr fa = Programa.FrenteDePrueba ?? GetForegroundWindow(); string como = fa + (IsZoomed(fa) ? "z" : "") + (IsIconic(fa) ? "i" : ""); bool cambio = como != comoEsta, antesSeVe = seVeCostado; comoEsta = como; MirarCostado(cambio); if (cambio || antesSeVe != seVeCostado) miradaInf = DateTime.MinValue; if (DateTime.UtcNow < miradaInf) return; miradaInf = DateTime.UtcNow.AddMilliseconds(fin > 0 ? 500 : 1000); inf.Contar(); DatosInferior(); foreach (Inferior b in Barras) b.Pintar(); AvisarPie();
     }
     // los paneles se pegan a lo que se tocó: en una barra, o en el pie de Solapita
     float pieX; Func<int, int, Rectangle> Ancla(string q) {

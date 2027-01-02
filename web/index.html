@@ -45,7 +45,7 @@
 <label class="fi" id="kb1" hidden><span>Batería</span><input type="checkbox" class="pal" data-k="bateria"></label>
 <label class="fi"><span>Luz nocturna</span><input type="checkbox" class="pal" data-k="luz"></label>
 <label class="fi"><span>Estado de la red</span><input type="checkbox" class="pal" data-k="red"></label></div></div>
-<h3 class="gt">Aspecto</h3><div class="gb"><div class="ra"><label for="t1">Transparencia</label><span id="n1"></span><input type="range" id="t1" min="0" max="40" step="1"></div>
+<h3 class="gt">Aspecto</h3><div class="gb">
 <div class="ra"><label for="t3">Ancho</label><span><button id="an3" hidden>Volver al original</button><span id="n3"></span></span><input type="range" id="t3" min="90" max="150" step="5"></div>
 
 
@@ -56,7 +56,8 @@
 </section>
 
 <section id="p6" hidden><div class="gb"><label class="fi"><span>Mostrar la barra superior</span><input type="checkbox" class="pal" data-k="tope"></label>
-<label class="fi" id="kat"><span>Ocultar automáticamente<small>Aparece al llevar el mouse al borde</small></span><input type="checkbox" class="pal" data-k="autotope"></label></div>
+<label class="fi" id="kat"><span>Ocultar automáticamente<small>Aparece al llevar el mouse al borde</small></span><input type="checkbox" class="pal" data-k="autotope"></label>
+<div class="ap" id="kxsup"><span>Con una ventana maximizada</span><div class="sw an" data-x="sup"><button data-v="nada">Nada</button><button data-v="llenar">Llenar</button><button data-v="ocultar">Ocultar</button></div></div></div>
 <div id="gqs"><h3 class="gt">Qué muestra</h3><div class="gb"><div id="kqs"></div><button type="button" class="mas kqa">Volver a lo automático</button></div><p class="gn">Con esta página abierta, arrastrá los íconos en las barras: cambian de orden, pasan de una a otra o van al panel.</p></div>
 <div id="gini"><h3 class="gt">Inicio y buscar</h3><div class="gb"><div class="fi" id="kpr"><span>Menú de inicio<small>También con la tecla Windows</small></span><div class="sw" data-dos="propio"><button>Solapita</button><button>Windows</button></div></div>
 <div class="fi" id="kce"><span>Inicio<small>El menú se abre ahí</small></span><div class="sw" data-dos="bcentro"><button>Al centro</button><button>A un lado</button></div></div>
@@ -66,7 +67,7 @@
 <section id="p7" hidden><div class="gb"><div class="ap"><span>Posición</span><div class="sw an" id="lad"><button data-v="abajo">Abajo</button><button data-v="arriba">Arriba</button><button data-v="izquierda">Izquierda</button><button data-v="derecha">Derecha</button></div><small id="lan"></small></div>
 <div class="ra"><label for="t4">Largo</label><span id="n4"></span><input type="range" id="t4" min="0" max="100" step="5"></div>
 <label class="fi" id="kun"><span>Seguir hasta el panel lateral<small>La barra y el panel quedan en una sola pieza</small></span><input type="checkbox" class="pal" data-k="une"></label>
-<label class="fi" id="kll"><span>Llenar el ancho<small>Cuando hay una ventana maximizada</small></span><input type="checkbox" class="pal" data-k="llena"></label>
+<div class="ap" id="kxinf"><span>Con una ventana maximizada</span><div class="sw an" data-x="inf"><button data-v="nada">Nada</button><button data-v="llenar">Llenar</button><button data-v="ocultar">Ocultar</button></div></div>
 <label class="fi"><span>Ocultar automáticamente<small>Aparece al llevar el mouse al borde</small></span><input type="checkbox" class="pal" data-k="autoinf"></label></div><div id="gqb"><h3 class="gt">Qué muestra</h3><div class="gb"><div id="kqb"></div><button type="button" class="mas kqa">Volver a lo automático</button></div><p class="gn">Con esta página abierta, arrastrá los íconos en las barras: cambian de orden, pasan de una a otra o van al panel.</p></div></section>
 <section id="p8" hidden><h3 class="gt">Mostrar</h3><div class="gb"><label class="fi"><span>Programas</span><input type="checkbox" class="pal" data-b="programas"></label>
 <label class="fi"><span>Ajustes de Windows</span><input type="checkbox" class="pal" data-b="ajustes"></label>
@@ -85,7 +86,8 @@
 <div id="gwi"><h3 class="gt">Barra de Windows</h3><div class="gb"><label class="fi" id="kre"><span>Reemplazar la barra de Windows<small>Suma las pestañas Barra inferior y Barra superior</small></span><input type="checkbox" class="pal" data-k="reemplaza"></label>
 <label class="fi"><span>Ocultar la hora de Windows<small>Mientras el panel se ve</small></span><input type="checkbox" class="pal" data-k="hora"></label>
 <label class="fi"><span>Ocultar el clima de Windows<small>Se apaga en Widgets</small></span><input type="checkbox" class="pal" id="kw"></label></div></div>
-<div id="gfo" hidden><h3 class="gt">Borde de la pantalla</h3><div class="gb"><div class="fi"><span>Barras y panel</span><div class="sw" data-dos="flota"><button>Separadas</button><button>Al ras</button></div></div></div></div>
+<h3 class="gt">Apariencia<small>Vale para el panel y las barras</small></h3><div class="gb"><div class="ra"><label for="t1">Transparencia</label><span id="n1"></span><input type="range" id="t1" min="0" max="40" step="1"></div>
+<div class="fi" id="gfo" hidden><span>Borde de la pantalla</span><div class="sw" data-dos="flota"><button>Separadas</button><button>Al ras</button></div></div></div>
 <h3 class="gt">Avisos</h3><div class="gb"><label class="fi"><span>Antes de un evento<small>Cinco minutos antes</small></span><input type="checkbox" class="pal" data-k="reuniones"></label>
 <label class="fi"><span>Fin del temporizador<small>Trae el panel al frente</small></span><input type="checkbox" class="pal" data-k="temporizador"></label>
 <label class="fi" id="kco"><span>Se corta internet<small>Y también cuando vuelve</small></span><input type="checkbox" class="pal" data-k="corte"></label></div>

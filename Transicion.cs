@@ -93,7 +93,7 @@ partial class Solapita {
     bool Sola { get { return (general["auto"] || Compacta) && !fijada; } }
     // con Configuración abierta espera: si no, se iría en medio de un cambio
     bool Oculta { get { return (escondida || Sola) && !(configurando && Visible && !yendose); } }
-    protected override void OnVisibleChanged(EventArgs a) { base.OnVisibleChanged(a); if (!Visible && solapas != null) solapas.Esconder(); }
+    protected override void OnVisibleChanged(EventArgs a) { base.OnVisibleChanged(a); try { if (web.CoreWebView2 != null) web.CoreWebView2.MemoryUsageTargetLevel = Visible ? Microsoft.Web.WebView2.Core.CoreWebView2MemoryUsageTargetLevel.Normal : Microsoft.Web.WebView2.Core.CoreWebView2MemoryUsageTargetLevel.Low; } catch (Exception x) { Registrar(x); } if (!Visible && solapas != null) solapas.Esconder(); }
     float Escala() { using (Graphics g = CreateGraphics()) return g.DpiX / 96f; }
 
     // ---- lugar: si la barra de Windows está escondida se aprovecha todo el alto, y cuando asoma se le deja lugar

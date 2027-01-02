@@ -24,7 +24,8 @@ static class Idi {
     public static string Cultura { get { string r = CultureInfo.CurrentCulture.Name; return Codigo == "es" ? "es-AR" : Codigo == "pt" ? r == "pt-PT" ? r : "pt-BR" : r.EndsWith("-US") ? "en-US" : "en-GB"; } }
     // la hora, de 24 horas o con am y pm, como esté en Windows. --h12 en pruebas
     public static int H12DePrueba = -1;
-    public static bool H12 { get { if (H12DePrueba >= 0) return H12DePrueba == 1; using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\International")) { string p = k == null ? null : k.GetValue("sShortTime") as string; return (p ?? CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern).IndexOf('H') < 0; } } }
+    static bool h12; static DateTime miradaH12; public static bool H12 { get { if (H12DePrueba >= 0) return H12DePrueba == 1; DateTime a = DateTime.UtcNow; if (a < miradaH12 && a > miradaH12.AddSeconds(-10)) return h12; miradaH12 = a.AddSeconds(4); return h12 = LeerH12(); } }
+    static bool LeerH12() { using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\International")) { string p = k == null ? null : k.GetValue("sShortTime") as string; return (p ?? CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern).IndexOf('H') < 0; } }
     public static string Hora(DateTime d) { return H12 ? d.ToString("h:mm", CultureInfo.InvariantCulture) + (d.Hour < 12 ? " am" : " pm") : d.ToString("HH:mm", CultureInfo.InvariantCulture); }
     public static string T(string s) { string[] t; return Codigo != "es" && s != null && textos.TryGetValue(s, out t) ? t[Codigo == "en" ? 0 : 1] : s; }
     public static string T(string s, params object[] a) { return string.Format(T(s), a); }

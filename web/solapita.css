@@ -250,3 +250,4 @@ label.fi[hidden]{display:none}
 #mbl[hidden],#mfo[hidden],#mcl[hidden],#mpl[hidden],#mde[hidden]{display:none}#mfo{padding:0 0 14px}#mfo .fi{padding:12px 0}#mno{font-size:12.5px;color:var(--s);margin:0 0 10px;line-height:1.45}#mcl{display:grid;gap:8px;margin-bottom:6px}#mcl input{font:inherit;font-size:14px;color:inherit;background:var(--f);border:0;border-radius:9px;padding:9px 11px;outline:0;width:100%}#mcl input:focus-visible{outline:2px solid var(--v)}#mgu{width:100%;background:var(--v);color:var(--w);border-radius:10px;padding:10px;font-weight:600;font-size:14px;margin-top:4px}#mst:empty{display:none}#mst.er{color:#e08a72}
 
 #mbl>.gt:first-child{padding-top:20px}
+#kxinf[hidden],#kxsup[hidden],#gfo[hidden]{display:none}
