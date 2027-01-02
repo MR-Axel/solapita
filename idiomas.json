@@ -844,7 +844,7 @@
 "Volver a las automáticas":["Back to automatic", "Voltar às automáticas"],
 "Ordenando… tarda un minuto":["Sorting… takes a minute", "Ordenando… leva um minuto"],
 "Ordenar con {0}":["Sort with {0}", "Ordenar com {0}"],
-"Le manda solo los nombres de tus programas. No cambia nada hasta que lo aceptes.":["It only gets the names of your apps. Nothing changes until you accept.", "Envia só os nomes dos seus programas. Nada muda até você aceitar."],
+"Le manda solo nombres de programas, nunca archivos, fotos ni videos. No cambia nada hasta que lo aceptes.":["It only gets app names, never files, photos or videos. Nothing changes until you accept.", "Envia só nomes de programas, nunca arquivos, fotos nem vídeos. Nada muda até você aceitar."],
 "Con Claude Code, Codex o Antigravity instalado, tu IA las ordena por vos.":["With Claude Code, Codex or Antigravity installed, your AI sorts them for you.", "Com Claude Code, Codex ou Antigravity instalado, a sua IA as ordena para você."],
 "{0} pestañas. Cambian de lugar {1} programas.":["{0} tabs. {1} apps move.", "{0} abas. {1} programas mudam de lugar."],
 "No pude ordenarlas. Probá de nuevo en un rato.":["I couldn't sort them. Try again in a while.", "Não consegui ordenar. Tente de novo daqui a pouco."],
@@ -866,5 +866,7 @@
 "Compras":["Shopping", "Compras"],
 "Nube":["Cloud", "Nuvem"],
 "Candado":["Lock", "Cadeado"],
-"Casa":["Home", "Casa"]
+"Casa":["Home", "Casa"],
+"Fotos":["Photos", "Fotos"],
+"Videos":["Videos", "Vídeos"]
 }
