@@ -231,3 +231,5 @@ h2{display:flex;justify-content:space-between;align-items:center;font-size:12.5p
 
 .gb>[hidden]:first-child+*{border-top:0}
 .hr .pn>button{margin-top:10px}
+/* el título y volver quedan fijos al bajar */
+#vc>.tit,#p5.dentro .jt{position:sticky;top:0;z-index:6;background:var(--f);margin:-16px -14px 0;padding:16px 14px 10px}#p5.dentro .jt{margin:-16px -14px 0}#vc .tit+#td{margin-top:-4px}.baja #vc>.tit,.baja #p5.dentro .jt{box-shadow:0 1px 0 var(--b)}#vc section{scroll-margin-top:64px}
