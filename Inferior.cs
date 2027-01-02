@@ -499,20 +499,22 @@ partial class Solapita {
     string Elegido(string k) { string v; return !general[Llaves[k]] ? "no" : dondes.TryGetValue(k, out v) ? v : "auto"; }
     void PonerDonde(string k, string v) {
         if (k == "todo") { dondes.Clear(); orden.Clear(); Completar(); GuardarOrden(); foreach (string x in Llaves.Values) general[x] = true; GuardarGeneral(); Escribir("donde.json", Encoding.UTF8.GetBytes("{}")); AvisarGeneral(); PonerInferior(); return; }
-        if ((k == "agenda" || k == "crono") && (v == "auto" || v == "costado" || v == "no")) { dondes[k] = v; Escribir("donde.json", Encoding.UTF8.GetBytes(js.Serialize(dondes))); AvisarGeneral(); return; }
-        if (!Llaves.ContainsKey(k) || Array.IndexOf(new[] { "auto", "barra", "sup", "inf", "costado", "no" }, v) < 0) return; general[Llaves[k]] = v != "no"; if (v != "no") dondes[k] = v; GuardarGeneral(); Escribir("donde.json", Encoding.UTF8.GetBytes(js.Serialize(dondes))); AvisarGeneral(); PonerInferior();
+        if (k == "agenda" && (v == "auto" || v == "costado" || v == "no")) { dondes[k] = v; Escribir("donde.json", Encoding.UTF8.GetBytes(js.Serialize(dondes))); AvisarGeneral(); return; }
+        if (!Llaves.ContainsKey(k)) return; foreach (string x in v.Split(',')) if (Array.IndexOf(new[] { "auto", "barra", "sup", "inf", "costado", "no" }, x) < 0) return; general[Llaves[k]] = v != "no"; if (v != "no") dondes[k] = v; GuardarGeneral(); Escribir("donde.json", Encoding.UTF8.GetBytes(js.Serialize(dondes))); AvisarGeneral(); PonerInferior();
     }
-    string DondeVa(string k) {
-        string v = Elegido(k); if (v != "auto") return EsBarra(v) ? "barra" : v; if (!seVeCostado || tope != null || Compacta || general["auto"]) return "barra"; // si Solapita aparece y se va, la barra no cambia cada vez
-        // sonido, avisos e íconos ocultos quedan en la barra solo si ocupa todo el ancho: en una angosta estorban
-        return k == "sonido" || k == "avisos" || k == "bandeja" ? anchoAbajo < 100 ? "costado" : "barra" : "costado";
+    // dónde se ve cada cosa: puede ser en más de un lugar. Separado por comas: sup, inf, costado
+    string Automatico(string k, bool costado) { return !costado || tope != null || Compacta || general["auto"] ? Propia : k == "sonido" || k == "avisos" || k == "bandeja" ? anchoAbajo < 100 ? "costado" : Propia : "costado"; } // sonido, avisos e íconos ocultos estorban en una barra angosta
+    List<string> LugaresDe(string k, bool costado) {
+        List<string> r = new List<string>(); string v = Elegido(k); if (v == "no") return r; if (v == "auto") { r.Add(Automatico(k, costado)); return r; }
+        foreach (string x0 in v.Split(',')) { string x = x0 == "barra" ? Propia : x0 == "sup" && tope == null ? "inf" : x0; if ((x == "sup" || x == "inf" || x == "costado") && !r.Contains(x)) r.Add(x); } return r;
     }
-    // lo mismo, pero sin mirar si el panel se ve en este momento: es lo que muestra Configuración
-    string Reparto(string k) { string v = Elegido(k); if (v == "auto") v = tope != null || Compacta || general["auto"] ? "barra" : k == "sonido" || k == "avisos" || k == "bandeja" ? anchoAbajo < 100 ? "costado" : "barra" : "costado"; return v == "barra" ? Propia : v == "sup" && tope == null ? "inf" : v; }
-    Dictionary<string, string> Repartido() { Dictionary<string, string> d = new Dictionary<string, string>(); foreach (string k in Llaves.Keys) d[k] = Reparto(k); d["inicio"] = BarraDe("inicio") == tope && tope != null ? "sup" : "inf"; return d; }
+    List<string> LugaresDe(string k) { return LugaresDe(k, seVeCostado); } // si el panel aparece y se va, lo elegido a mano no cambia
+    // prender o apagar algo en un lugar no toca los demás
+    void PonerLugar(string k, string en, bool si) { if (!Llaves.ContainsKey(k) || Array.IndexOf(new[] { "sup", "inf", "costado" }, en) < 0) return; List<string> l = LugaresDe(k, true); l.Remove(en); if (si) l.Add(en); PonerDonde(k, l.Count == 0 ? "no" : string.Join(",", l)); }
+    Dictionary<string, string> Repartido() { Dictionary<string, string> d = new Dictionary<string, string>(); foreach (string k in Llaves.Keys) d[k] = string.Join(",", LugaresDe(k, true)); d["inicio"] = BarraDe("inicio") == tope && tope != null ? "sup" : "inf"; return d; }
     bool Movido { get { foreach (string k in Llaves.Keys) if (Elegido(k) != "auto") return true; foreach (KeyValuePair<string, string> x in DeBase) if (orden.ContainsKey(x.Key) && string.Join(",", orden[x.Key]) != x.Value) return true; return dondes.Count > 0 && new List<string>(dondes.Values).Exists(x => x != "auto"); } }
     string pieDicho = "";
-    void AvisarPie() { Dictionary<string, object> d = new Dictionary<string, object> { { "op", "pie" }, { "hay", inf != null } }; string s = (inf != null).ToString(); foreach (string k in Llaves.Keys) { bool v = inf != null && DondeVa(k) == "costado"; d[k] = v; s += v; } if (s == pieDicho || !lista) return; pieDicho = s; Mandar(d); }
+    void AvisarPie() { Dictionary<string, object> d = new Dictionary<string, object> { { "op", "pie" }, { "hay", inf != null } }; string s = (inf != null).ToString(); foreach (string k in Llaves.Keys) { bool v = inf != null && LugaresDe(k).Contains("costado"); d[k] = v; s += v; } if (s == pieDicho || !lista) return; pieDicho = s; Mandar(d); }
 
     bool[] repartida = { false, false };
     void PonerInferior() {

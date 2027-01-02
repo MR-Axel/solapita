@@ -669,11 +669,6 @@
 "Inicio y buscar":["Start and search", "Iniciar e busca"],
 "Suma las pestañas Barra inferior y Barra superior":["Adds the Bottom bar and Top bar tabs", "Soma as abas Barra inferior e Barra superior"],
 "Barras y panel":["Bars and panel", "Barras e painel"],
-"Ahora en la barra superior":["Now on the top bar", "Agora na barra superior"],
-"Ahora en la barra inferior":["Now on the bottom bar", "Agora na barra inferior"],
-"Ahora en el panel lateral":["Now in the side panel", "Agora no painel lateral"],
-"Ahora se abre tocando la hora":["Now it opens from the clock", "Agora abre ao tocar na hora"],
-"Reloj y temporizador":["Clock and timer", "Relógio e temporizador"],
 "Seguir hasta el panel lateral":["Extend to the side panel", "Seguir até o painel lateral"],
 "La barra y el panel quedan en una sola pieza":["The bar and the panel become one piece", "A barra e o painel ficam em uma só peça"],
 "Llenar el ancho":["Fill the width", "Preencher a largura"],
@@ -728,7 +723,6 @@
 "Al pie":["At the bottom", "No rodapé"],
 "Detalles":["Details", "Detalhes"],
 "Con esta página abierta, arrastrá los íconos en las barras: cambian de orden, pasan de una a otra o van al panel.":["With this page open, drag the icons on the bars: change their order, move them to the other bar or to the panel.", "Com esta página aberta, arraste os ícones nas barras: mudam de ordem, passam de uma para outra ou vão para o painel."],
-"Cronómetro y temporizador":["Stopwatch and timer", "Cronômetro e temporizador"],
 "También sale al tocar la hora":["It also opens from the clock", "Também abre ao tocar na hora"],
 "Capturas, fijados y música":["Screenshots, pins and music", "Capturas, fixados e música"],
 "Arrastralo para ordenar":["Drag to reorder", "Arraste para ordenar"],
@@ -736,5 +730,12 @@
 "soltalo en una barra":["drop it on a bar", "solte em uma barra"],
 "al panel lateral":["to the side panel", "para o painel lateral"],
 "barra superior":["top bar", "barra superior"],
-"barra inferior":["bottom bar", "barra inferior"]
+"barra inferior":["bottom bar", "barra inferior"],
+"Hora y temporizador":["Clock and timer", "Hora e temporizador"],
+"la barra superior":["the top bar", "na barra superior"],
+"la barra inferior":["the bottom bar", "na barra inferior"],
+"el panel lateral":["the side panel", "no painel lateral"],
+"También en {0}":["Also on {0}", "Também {0}"],
+"Está en {0}":["It's on {0}", "Está {0}"],
+" y en ":[" and ", " e "]
 }
