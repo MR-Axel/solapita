@@ -34,7 +34,7 @@ static class Programa {
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     static void Empezar(string[] a) {
         ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; ServicePointManager.DefaultConnectionLimit = 16;
-        Application.EnableVisualStyles();
+        Application.EnableVisualStyles(); Resguardo.Atajar();
         if (a.Length > 0 && a[0] == "--guardia") { BarraWindows.Guardia(a); return; }
         if (a.Length > 0 && a[0] == "--desinstalar") { Desinstalar(); return; }
         string datos = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Solapita");
@@ -42,12 +42,19 @@ static class Programa {
         bool prueba = a.Length > 1 && a[0] == "--datos";
         if (prueba) { datos = a[1]; if (Array.IndexOf(a, "--visible") < 0) Corrida = 6000; int jp = Array.IndexOf(a, "--juego"); if (jp > 0 && jp + 1 < a.Length) int.TryParse(a[jp + 1], out JuegoDePrueba); int ep = Array.IndexOf(a, "--espera"); if (ep > 0 && ep + 1 < a.Length) int.TryParse(a[ep + 1], out EsperaDePrueba); AdelanteDePrueba = Array.IndexOf(a, "--adelante") > 0; if (Array.IndexOf(a, "--w10") > 0) Compilado = 19045; int ip = Array.IndexOf(a, "--ias"); if (ip > 0 && ip + 1 < a.Length) IAsDePrueba = a[ip + 1]; int vp = Array.IndexOf(a, "--version"); if (vp > 0 && vp + 1 < a.Length) VersionDePrueba = a[vp + 1]; int rp = Array.IndexOf(a, "--red"); if (rp > 0 && rp + 1 < a.Length) RedDePrueba = a[rp + 1]; BarraReal = Array.IndexOf(a, "--barrareal") > 0; int hp = Array.IndexOf(a, "--h12"); if (hp > 0 && hp + 1 < a.Length) int.TryParse(a[hp + 1], out Idi.H12DePrueba); int fp = Array.IndexOf(a, "--fluido"); if (fp > 0 && fp + 1 < a.Length) int.TryParse(a[fp + 1], out Fluidez.DePrueba); }
         bool nuevo;
-        using (new Mutex(true, prueba ? "SolapitaPrueba" : "SolapitaUnica", out nuevo)) {
-            if (!nuevo) return;
+        string conf = !prueba && !Tienda.Es && a.Length > 0 && a[0].EndsWith(Mochila.Extension, StringComparison.OrdinalIgnoreCase) && File.Exists(a[0]) ? Path.GetFullPath(a[0]) : "", sigue = ""; bool trae = a.Length > 0 && a[0] == "--traer";
+        using (Mutex unica = new Mutex(true, prueba ? "SolapitaPrueba" : "SolapitaUnica", out nuevo)) {
+            if (!nuevo && trae) try { nuevo = unica.WaitOne(15000); } catch (AbandonedMutexException) { nuevo = true; }
+            if (!nuevo) { if (conf != "") { File.WriteAllText(Path.Combine(datos, "llega.txt"), conf); PostMessage(new IntPtr(0xffff), Solapita.LlegaConfig, IntPtr.Zero, IntPtr.Zero); } return; }
             Directory.CreateDirectory(datos); int di = Array.IndexOf(a, "--idioma"); Idi.Elegir(datos, !prueba ? null : di > 0 && di + 1 < a.Length ? a[di + 1] : "es");
-            Application.Run(new Solapita(datos, prueba));
+            // en una PC nueva, la configuración puede venir al lado del programa
+            if (conf == "" && !prueba && !Tienda.Es && !File.Exists(Path.Combine(datos, "general.json")) && File.Exists(Path.Combine(Application.StartupPath, Mochila.Junto))) conf = Path.Combine(Application.StartupPath, Mochila.Junto);
+            if (conf != "") try { using (Importador i = Importador.Abrir(conf, !Mochila.YaInstalada)) if (i.ShowDialog() == DialogResult.OK) { Mochila.Dejar(datos, i.Trae); if (i.Instala) { sigue = Mochila.Instalar(); Mochila.Asociar(sigue); } } } catch (Exception x) { MessageBox.Show(x.Message, "Solapita"); }
+            if (sigue == "") { Mochila.Tomar(datos, x => { try { File.AppendAllText(Path.Combine(datos, "errores.txt"), DateTime.Now.ToString("s") + " " + x.GetType().Name + ": " + x.Message + "\r\n"); } catch (IOException) { } }); if (trae || conf != "") Idi.Elegir(datos, null); Application.Run(new Solapita(datos, prueba)); }
         }
+        if (sigue != "") Process.Start(new ProcessStartInfo(sigue, "--traer") { UseShellExecute = false }).Dispose();
     }
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
     static void Desinstalar() {
         if (MessageBox.Show(Idi.T("¿Desinstalar Solapita?\n\nTus notas quedan guardadas en AppData\\Local\\Solapita."), "Solapita", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
         string yo = Application.ExecutablePath;
@@ -56,7 +63,7 @@ static class Programa {
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Correr, true)) if (k != null) k.DeleteValue("Solapita", false);
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", true)) if (k != null) k.DeleteValue("Solapita", false);
         Solapita.PonerHora(true, true); { string bw = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Solapita\barrawindows.txt"); if (File.Exists(bw)) { BarraWindows.Volver(File.ReadAllText(bw)); File.Delete(bw); } }
-        Registry.CurrentUser.DeleteSubKeyTree(Quitar, false);
+        Mochila.Desasociar(); Registry.CurrentUser.DeleteSubKeyTree(Quitar, false);
         File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Solapita.lnk"));
         // solo los archivos que puso el instalador, no la carpeta entera
         string d = Path.GetDirectoryName(yo);
@@ -103,9 +110,9 @@ partial class Solapita : Form {
         ArmarMenu();
         bandeja.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Traer(true); };
         reloj.Tick += delegate { Pulso(); };
-        SystemEvents.DisplaySettingsChanged += Pantalla; SystemEvents.UserPreferenceChanged += Tema;
+        Resguardo.Anota = Registrar; Resguardo.Muchos = delegate { Soltar(null); }; SystemEvents.SessionEnding += AlApagar; SystemEvents.DisplaySettingsChanged += Pantalla; SystemEvents.UserPreferenceChanged += Tema;
         Load += async delegate { try { await Iniciar(); } catch (Exception x) { Registrar(x); MessageBox.Show(Idi.T("Solapita no pudo arrancar:\n") + x.Message, "Solapita"); Close(); } };
-        FormClosing += delegate { foreach (Partida j in partidas.Values) if (j.pid != 0) GuardarMesa(j.clave); cerrandoMesa = true; }; FormClosed += delegate { reloj.Stop(); cerrando = true; SacarInferior(); if (luz.on) ApagarLuz(true); HoraWindows(); UnhookWinEvent(gancho); UnregisterHotKey(Handle, 1); UnregisterHotKey(Handle, 2); UnregisterHotKey(Handle, 3); UnregisterHotKey(Handle, 4); UnregisterHotKey(Handle, 5); UnregisterHotKey(Handle, 6); Soltar(); Cortar(); bandeja.Visible = false; bandeja.Dispose(); SystemEvents.DisplaySettingsChanged -= Pantalla; SystemEvents.UserPreferenceChanged -= Tema; };
+        FormClosing += delegate { foreach (Partida j in partidas.Values) if (j.pid != 0) GuardarMesa(j.clave); cerrandoMesa = true; }; FormClosed += delegate { SystemEvents.SessionEnding -= AlApagar; SalirBien(); reloj.Stop(); cerrando = true; SacarInferior(); if (luz.on) ApagarLuz(true); HoraWindows(); UnhookWinEvent(gancho); UnregisterHotKey(Handle, 1); UnregisterHotKey(Handle, 2); UnregisterHotKey(Handle, 3); UnregisterHotKey(Handle, 4); UnregisterHotKey(Handle, 5); UnregisterHotKey(Handle, 6); Soltar(); Cortar(); bandeja.Visible = false; bandeja.Dispose(); SystemEvents.DisplaySettingsChanged -= Pantalla; SystemEvents.UserPreferenceChanged -= Tema; };
     }
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x80; return c; } }
     protected override bool ShowWithoutActivation { get { return true; } }
@@ -119,7 +126,7 @@ partial class Solapita : Form {
     }
     void Marco() { int o = Oscuro() ? 1 : 0; DwmSetWindowAttribute(Handle, 20, ref o, 4); }
     public static bool Oscuro() { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")) return k != null && 0.Equals(k.GetValue("AppsUseLightTheme")); }
-    void Pantalla(object s, EventArgs e) { if (IsHandleCreated) BeginInvoke((Action)Ubicar); }
+    void Pantalla(object s, EventArgs e) { if (IsHandleCreated) BeginInvoke((Action)delegate { Ubicar(); foreach (Inferior b in Barras) b.CambioForma(); }); }
     void Tema(object s, UserPreferenceChangedEventArgs e) { if (e.Category == UserPreferenceCategory.Locale && IsHandleCreated) BeginInvoke((Action)delegate { if (lista) { AvisarGeneral(); MandarAgenda(); } }); if (e.Category == UserPreferenceCategory.General && IsHandleCreated) BeginInvoke((Action)delegate { BackColor = Oscuro() ? Color.FromArgb(27, 33, 38) : Color.FromArgb(238, 242, 245); web.DefaultBackgroundColor = BackColor; Marco(); Esquinas(); if (tira != null && tira.Visible) tira.Pintar(); if (solapas != null) solapas.Repintar(); }); }
     int anchoBarra = 100; // en % del original
     void LeerAncho() { string f = Path.Combine(datos, "ancho.txt"); int v; if (File.Exists(f) && int.TryParse(File.ReadAllText(f), out v)) anchoBarra = Math.Max(90, Math.Min(150, v)); }
@@ -177,7 +184,7 @@ partial class Solapita : Form {
         gancho = SetWinEventHook(3, 3, IntPtr.Zero, evento, 0, 0, 0);
         reloj.Start();
         if (Oculta) { arriba = false; Visible = false; } else Acomodar();
-        LeerBarras(); PonerInferior(); HoraWindows(); Tirador(); AtajoJuego(); AtajosFijas(); AvisarGeneral(); if (!callada || Array.IndexOf(Environment.GetCommandLineArgs(), "--copia") > 0) AddClipboardFormatListener(Handle);
+        EntrarConCuidado(); LeerBarras(); PonerInferior(); AvisarSeguro(); HoraWindows(); Tirador(); AtajoJuego(); AtajosFijas(); AvisarGeneral(); if (!callada || Array.IndexOf(Environment.GetCommandLineArgs(), "--copia") > 0) AddClipboardFormatListener(Handle);
     }
     static readonly System.Text.RegularExpressions.Regex Video = new System.Text.RegularExpressions.Regex(@"^(meet\.google\.com|([\w-]+\.)*zoom\.us|teams\.(microsoft|live)\.com|([\w-]+\.)*webex\.com|whereby\.com)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     static readonly Dictionary<string, string> Buscadores = new Dictionary<string, string> {
@@ -200,9 +207,9 @@ partial class Solapita : Form {
             case "idioma": CambiarIdioma(T(m, "v")); break;
             case "ancho": Ensanchar(T(m, "v")); break;
             case "buscar": { string b; if (Buscadores.TryGetValue(T(m, "m"), out b)) Abrir(b.Replace("//es.", "//" + Idi.Codigo + ".") + Uri.EscapeDataString(T(m, "q"))); break; }
-            case "luz": TocoLuz(m); break; case "logo": ElegirLogo(T(m, "v")); break; case "anchoabajo": AnchoAbajo(T(m, "v")); break; case "busca": TocoFiltro(m); break; case "lugar": PonerLugar(T(m, "k"), T(m, "en"), T(m, "v") == "True"); break; case "orden": PonerOrden(T(m, "z"), T(m, "l")); break; case "lado": PonerLado(T(m, "v")); break; case "mudar": Mudar(0); break; case "posicion": PonerBorde(T(m, "v")); break; case "donde": PonerDonde(T(m, "k"), T(m, "v")); break; case "pie": TocoPie(T(m, "q"), T(m, "x")); break;
+            case "luz": TocoLuz(m); break; case "logo": ElegirLogo(T(m, "v")); break; case "anchoabajo": AnchoAbajo(T(m, "v")); break; case "busca": TocoFiltro(m); break; case "lugar": PonerLugar(T(m, "k"), T(m, "en"), T(m, "v") == "True"); break; case "mochila": TocoMochila(m); break; case "orden": PonerOrden(T(m, "z"), T(m, "l")); break; case "lado": PonerLado(T(m, "v")); break; case "mudar": Mudar(0); break; case "posicion": PonerBorde(T(m, "v")); break; case "donde": PonerDonde(T(m, "k"), T(m, "v")); break; case "pie": TocoPie(T(m, "q"), T(m, "x")); break;
             case "red": if (T(m, "m") == "medir") Medir(); else Abrir("ms-settings:network-status"); break;
-            case "gen": { string i = T(m, "k"); if (general.ContainsKey(i)) { general[i] = !general[i]; Escribir("general.json", Encoding.UTF8.GetBytes(js.Serialize(general))); AtajosFijas(); AvisarGeneral(); AvisarFijas(); HoraWindows(); AtajoJuego(); if (i == "reemplaza" || inf != null) { PonerInferior(); if (!chat && Visible) Ubicar(); } if (i == "auto" || i == "compacta" || i == "reemplaza" && general["compacta"]) { if (!general["auto"] && !escondida) Asoma(); Acomodar(); } } break; }
+            case "gen": { string i = T(m, "k"); if (general.ContainsKey(i)) { if (i == "reemplaza" && seguro) { seguro = false; general[i] = false; } general[i] = !general[i]; Escribir("general.json", Encoding.UTF8.GetBytes(js.Serialize(general))); AtajosFijas(); AvisarGeneral(); AvisarFijas(); HoraWindows(); AtajoJuego(); if (i == "reemplaza" || inf != null) { PonerInferior(); if (!chat && Visible) Ubicar(); } if (i == "auto" || i == "compacta" || i == "reemplaza" && general["compacta"]) { if (!general["auto"] && !escondida) Asoma(); Acomodar(); } } break; }
             case "pref": Escribir("buscador.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
             case "evento": if (System.Text.RegularExpressions.Regex.IsMatch(T(m, "f"), @"^\d{8}T\d{6}/\d{8}T\d{6}$")) { Abrir("https://calendar.google.com/calendar/render?action=TEMPLATE&dates=" + T(m, "f")); apuro = DateTime.Now.AddMinutes(6); proxima = DateTime.Now.AddMinutes(1); } break;
             case "musica": Mover(T(m, "m")); break;
@@ -251,7 +258,7 @@ partial class Solapita : Form {
 
     // hora de Windows y red
     readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "cpu", true }, { "reuniones", true }, { "capturas", true }, { "alcopiar", false }, { "anuncios", true }, { "pista", true }, { "fijas", true }, { "corte", true }, { "auto", false }, { "borde", true }, { "reemplaza", false }, { "flota", true }, { "ajusta", false }, { "une", true }, { "compacta", false }, { "tope", false }, { "bbuscar", true }, { "bsonido", true }, { "bavisos", true }, { "bbandeja", true }, { "bhora", true }, { "bcentro", true }, { "propio", true }, { "bateria", true }, { "autoinf", false }, { "autotope", false }, { "llena", true }, { "luz", true }, { "botonia", true } };
-    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, h12 = Idi.H12, hora = general["hora"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], cpu = general["cpu"], bateria = general["bateria"], conBateria = bateria >= 0, reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], botonia = general["botonia"], fijas = general["fijas"], corte = general["corte"], auto = general["auto"], borde = general["borde"], puede = !Tienda.Es, reemplaza = Reemplaza, flota = general["flota"], une = general["une"], anchoAbajo = anchoAbajo, compacta = general["compacta"], tope = general["tope"], lado = Bordes[BordeDe], donde = new { hora = Elegido("hora"), ram = Elegido("ram"), cpu = Elegido("cpu"), red = Elegido("red"), luz = Elegido("luz"), sonido = Elegido("sonido"), avisos = Elegido("avisos"), bandeja = Elegido("bandeja"), bateria = Elegido("bateria"), agenda = dondes.ContainsKey("agenda") ? dondes["agenda"] : "auto" }, va = Repartido(), movido = Movido, filtro = Filtro.Actual, ladoPanel = Compacta ? "hora" : Izq ? "izquierda" : "derecha", horaArriba = HoraArriba, agendaArriba = AgendaArriba, horaPanel = HoraPanel, orden = string.Join(",", orden.ContainsKey("panel") ? orden["panel"] : new List<string>()), bbuscar = general["bbuscar"], bsonido = general["bsonido"], bavisos = general["bavisos"], bbandeja = general["bbandeja"], bhora = general["bhora"], bcentro = general["bcentro"], propio = general["propio"], autoinf = general["autoinf"], autotope = general["autotope"], llena = general["llena"], luz = general["luz"], logo = logo, combo = Fijas.Combo, arranque = Arranca(), ancho = anchoBarra, solapas = true, claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
+    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, h12 = Idi.H12, hora = general["hora"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], cpu = general["cpu"], bateria = general["bateria"], conBateria = bateria >= 0, reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], botonia = general["botonia"], fijas = general["fijas"], corte = general["corte"], auto = general["auto"], borde = general["borde"], puede = !Tienda.Es, reemplaza = Reemplaza, flota = general["flota"], une = general["une"], anchoAbajo = anchoAbajo, compacta = general["compacta"], tope = general["tope"], lado = Bordes[BordeDe], donde = new { hora = Elegido("hora"), ram = Elegido("ram"), cpu = Elegido("cpu"), red = Elegido("red"), luz = Elegido("luz"), sonido = Elegido("sonido"), avisos = Elegido("avisos"), bandeja = Elegido("bandeja"), bateria = Elegido("bateria"), agenda = dondes.ContainsKey("agenda") ? dondes["agenda"] : "auto" }, va = Repartido(), movido = Movido, lleva = true, llevaProg = !Tienda.Es, copia = Mochila.HayCopia(datos), filtro = Filtro.Actual, ladoPanel = Compacta ? "hora" : Izq ? "izquierda" : "derecha", horaArriba = HoraArriba, agendaArriba = AgendaArriba, horaPanel = HoraPanel, orden = string.Join(",", orden.ContainsKey("panel") ? orden["panel"] : new List<string>()), bbuscar = general["bbuscar"], bsonido = general["bsonido"], bavisos = general["bavisos"], bbandeja = general["bbandeja"], bhora = general["bhora"], bcentro = general["bcentro"], propio = general["propio"], autoinf = general["autoinf"], autotope = general["autotope"], llena = general["llena"], luz = general["luz"], logo = logo, combo = Fijas.Combo, arranque = Arranca(), ancho = anchoBarra, solapas = true, claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
     // el apagado se anota donde lo anota Windows: así una actualización no lo vuelve a prender
     const string Aprobados = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; string Clave { get { return callada ? "SolapitaPrueba" : "Solapita"; } }
     bool Arranca() {
@@ -572,7 +579,7 @@ partial class Solapita : Form {
         if (a >= proxima && lista && !Jugando) Agenda();
         if (configurando || solapas != null) SolapasAlDia();
         PulsoInferior(); PulsoLuz(); if (dialogo) return; RevisarLugar();
-        if (tira != null) Tirador(); PulsoBateria();
+        if (tira != null) Tirador(); PulsoBateria(); PulsoResguardo();
         if (general["juego"]) { MirarJuegos(); if (teclado != null && DateTime.UtcNow - ultimaTecla > TimeSpan.FromSeconds(60)) Soltar(); if (!chat && a >= proximoVistazo) { proximoVistazo = a.AddSeconds(2); Partida j = JuegoActivo(); if (j != null) actual = j; } }
         if (general["juego"] || botonIA != null) BotonIA(); if (general["juego"] || teclasMacro.Count > 0) PulsoMacros(); if (avisosIA.Count > 0) PulsoAvisos();
         // mientras se juega no se consulta nada: ni red, ni calendario, ni música
@@ -709,7 +716,7 @@ partial class Solapita : Form {
     }
     protected override void WndProc(ref Message m) {
         if (m.Msg == 0x21 && chat && actual.pid != 0 && !IsIconic(actual.ventana)) { m.Result = new IntPtr(3); return; } // el clic en el panel no activa la ventana
-        if (m.Msg == 0x31D) Copiaron();
+        if (m.Msg == 0x31D) Copiaron(); if (m.Msg == LlegaConfig && LlegaConfig != 0 && !callada) BeginInvoke((Action)LlegoConfig);
         if (m.Msg == 0x312) { if ((int)m.WParam > DesdeMacros) TeclaMacro((int)m.WParam - DesdeMacros); else if ((int)m.WParam > DesdeFijas) AlternarFija(((int)m.WParam - DesdeFijas) % 10); else if ((int)m.WParam == 7) TocoTecla("inicio"); else if ((int)m.WParam == 8) TocoTecla("buscar"); else if ((int)m.WParam >= 5) Recortar(); else if ((int)m.WParam == 2 || (int)m.WParam == 3) AbrirJuego(); else Traer(true); } base.WndProc(ref m); }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);

@@ -31,6 +31,12 @@ Como en cualquier conexión, esos servicios ven tu dirección IP.
 
 Solapita usa la IA que ya tenés instalada, con tu cuenta. Cuando apretás Enter, esa IA recibe la pregunta, la captura si la adjuntaste, la ficha del juego y lo que tengas fijado. Arriba del cuadro ves qué se incluye y lo podés sacar. Vale la política de privacidad de la IA que elijas. La charla se borra de Solapita al cerrar el juego.
 
+## Exportar tu configuración
+
+- El archivo para compartir lleva apariencia, barras, orden, atajos de juegos y mods. No lleva notas, calendarios, accesos ni tu nombre de usuario.
+- Si incluís datos privados, el archivo va cifrado con la contraseña que elijas (AES-256). Solapita no la guarda ni la puede recuperar.
+- El archivo lo guardás vos donde quieras: no se sube a ningún lado.
+
 ## Capturas y teclado
 
 - Las capturas se sacan cuando vos usás un atajo o copiás una imagen. Quedan en memoria. Si fijás una mientras jugás, se guarda en tu PC para volver a mostrarla con ese juego.

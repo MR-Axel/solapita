@@ -40,7 +40,7 @@ static class BarraWindows {
         // se abre otra vez a sí misma y termina: así no cuelga de Solapita, y sigue viva aunque cierren todo el árbol de procesos
         if (a.Length < 4) { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--guardia " + pid + " " + estado + " sola") { UseShellExecute = false }).Dispose(); return; }
         SetProcessWorkingSetSize(new IntPtr(-1), new IntPtr(-1), new IntPtr(-1)); // solo espera: suelta la memoria que usó para arrancar
-        try { using (Process p = Process.GetProcessById(pid)) p.WaitForExit(); } catch (ArgumentException) { } catch (InvalidOperationException) { }
+        try { using (Process p = Process.GetProcessById(pid)) Resguardo.Vigilar(p, estado, Volver, () => SeVe, () => Resguardo.Sana(pid), 1500, 3); } catch (ArgumentException) { } catch (InvalidOperationException) { }
         if (!SeVe || Recuerdo() != estado) Volver(estado);
     }
 }
@@ -484,7 +484,7 @@ partial class Solapita {
     // inf es la barra de los programas; tope, la fina de arriba, si se eligió
     Inferior inf, tope, toco; string estadoWindows = ""; DateTime asomaDesde = DateTime.MaxValue, miradaInf, miradaSeVe; bool seVeCostado; int usoRam = -1, usoCpu = -1; string redInf = "", nivelInf = "";
     string ArchivoBarra { get { return Path.Combine(datos, "barra.json"); } }
-    bool Reemplaza { get { return general["reemplaza"] && !Tienda.Es; } }
+    bool Reemplaza { get { return general["reemplaza"] && !seguro && !Tienda.Es; } }
     // Solapita guardada adentro de la barra: se abre desde la hora, pegada a ella
     bool Compacta { get { return inf != null && general["compacta"]; } }
     List<Inferior> Barras { get { List<Inferior> l = new List<Inferior>(); if (inf != null) l.Add(inf); if (tope != null) l.Add(tope); return l; } }
@@ -517,22 +517,22 @@ partial class Solapita {
     void AvisarPie() { Dictionary<string, object> d = new Dictionary<string, object> { { "op", "pie" }, { "hay", inf != null } }; string s = (inf != null).ToString(); foreach (string k in Llaves.Keys) { bool v = inf != null && LugaresDe(k).Contains("costado"); d[k] = v; s += v; } if (s == pieDicho || !lista) return; pieDicho = s; Mandar(d); }
 
     bool[] repartida = { false, false };
-    void PonerInferior() {
+    void ArmarInferior() {
         if (!Reemplaza) { SacarInferior(); return; } bool nueva = inf == null; if (nueva) {
             inf = NuevaBarra(false); inf.Guarda = delegate { Escribir("barra.json", Encoding.UTF8.GetBytes(js.Serialize(inf.Fijos))); };
             try { if (File.Exists(ArchivoBarra)) inf.Fijos = js.Deserialize<List<Inferior.Fijo>>(File.ReadAllText(ArchivoBarra)); else { inf.Fijos = Inferior.DeWindows(Registrar); inf.Guarda(); } } catch (Exception x) { Registrar(x); }
             if (!inf.DePrueba) {
                 // el estado que tenía antes queda anotado: si la PC se apaga de golpe, la próxima vez se devuelve el verdadero
                 string f = Path.Combine(datos, "barrawindows.txt"); string v = File.Exists(f) ? File.ReadAllText(f).Trim() : ""; if (v == "") v = BarraWindows.Recuerdo(); else if (v.IndexOf(',') < 0) v += "," + BarraWindows.Alineada(); Escribir("barrawindows.txt", Encoding.UTF8.GetBytes(v)); estadoWindows = v;
-                try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--guardia " + Process.GetCurrentProcess().Id + " " + v) { UseShellExecute = false }).Dispose(); } catch (System.ComponentModel.Win32Exception x) { Registrar(x); }
-                BarraWindows.Sacar(); PonerBandeja(); if (!callada && !Arranca()) Arrancar(true);
+                LanzarGuardia();
+                PonerBandeja(); if (!callada && !Arranca()) Arrancar(true);
             }
             else if (Array.IndexOf(Environment.GetCommandLineArgs(), "--bandeja") > 0) PonerBandeja();
             Lanzador.Archivo = Path.Combine(datos, "inicio.json"); Lanzador.Leer(Registrar); PedirNombre(); LeerFiltro();
         }
         bool sale = general["tope"] != (tope != null); if (sale && tope != null) { Inferior t = tope; tope = null; t.Close(); } else if (sale) tope = NuevaBarra(true);
         if (nueva || sale) LeerLogo(); if (!inf.DePrueba && tope == null && BordeDe == 3) BarraWindows.Alinear(general["bcentro"] ? 1 : 0);
-        DatosInferior(); foreach (Inferior b in Barras) { if (!b.Auto) b.Ir(true, false); if (!b.Visible && !b.Guardada) b.Show(); b.Registrar(!b.Auto); b.CambioForma(); } inf.Mirar(); HoraWindows(); AvisarPie(); bool[] ya = { HoraArriba, AgendaArriba }; if (ya[0] != repartida[0] || ya[1] != repartida[1]) { repartida = ya; AvisarGeneral(); } else if (sale || nueva) AvisarGeneral();
+        DatosInferior(); foreach (Inferior b in Barras) { if (!b.Auto) b.Ir(true, false); if (!b.Visible && !b.Guardada) b.Show(); b.Registrar(!b.Auto); b.CambioForma(); } inf.Mirar(); if (nueva && !inf.DePrueba) { if (!inf.IsHandleCreated || inf.Lugar.Width <= 0 || !inf.Visible && !inf.Guardada) throw new Exception("la barra no se pudo mostrar"); BarraWindows.Sacar(); } HoraWindows(); AvisarPie(); bool[] ya = { HoraArriba, AgendaArriba }; if (ya[0] != repartida[0] || ya[1] != repartida[1]) { repartida = ya; AvisarGeneral(); } else if (sale || nueva) AvisarGeneral();
     }
     Inferior NuevaBarra(bool arriba) { Inferior b = new Inferior(arriba) { DePrueba = callada && !Programa.BarraReal, Registra = Registrar }; b.Muda = Mudar; b.Lleva = Llevar; b.Toca = (q, p) => { toco = b; TocoInferior(q, p); }; return b; }
     void CerrarPaneles() { if (horaW != null) horaW.Close(); if (sonido != null) sonido.Close(); if (ocultos != null) ocultos.Close(); if (lanzador != null) lanzador.Close(); }
@@ -559,7 +559,7 @@ partial class Solapita {
         if (v != costadoAhora) { costadoAhora = v; costadoDesde = DateTime.UtcNow; } if (v != seVeCostado && DateTime.UtcNow - costadoDesde >= TimeSpan.FromMilliseconds(500)) seVeCostado = v;
     }
     void PulsoInferior() {
-        if (inf == null) return; bool reinicio = false; foreach (Inferior b in Barras) if (b.SeReinicio) { b.SeReinicio = false; reinicio = true; }
+        if (Array.IndexOf(Environment.GetCommandLineArgs(), "--falla") > 0 && File.Exists(Path.Combine(datos, "fallar.txt"))) throw new Exception("falla de prueba"); if (inf == null) return; bool reinicio = false; foreach (Inferior b in Barras) if (b.SeReinicio) { b.SeReinicio = false; reinicio = true; }
         if (reinicio && !inf.DePrueba) { BarraWindows.Sacar(); foreach (Inferior b in Barras) b.Registrar(!b.Auto); } // Windows reinició el Explorador
         if (asomaDesde != DateTime.MaxValue) { Point p = Cursor.Position; Rectangle s = Screen.PrimaryScreen.Bounds; TimeSpan t = DateTime.UtcNow - asomaDesde; if (p.Y > s.Bottom - s.Height / 3 && p.X > s.Right - s.Width / 2 && t < TimeSpan.FromSeconds(30) || t < TimeSpan.FromSeconds(3)) return; asomaDesde = DateTime.MaxValue; BarraWindows.Tapar(); inf.Show(); inf.Repintar(); }
         if (bandejaW != null) bandejaW.Adelante(); if (!inf.DePrueba && BarraWindows.SeVe) BarraWindows.Tapar(); // Windows la vuelve a mostrar sola a veces, por ejemplo al abrir Inicio
