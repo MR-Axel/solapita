@@ -16,6 +16,12 @@ static class Equipo {
         Mem m = new Mem(); m.largo = (uint)Marshal.SizeOf(typeof(Mem)); bool bien = GlobalMemoryStatusEx(ref m);
         usada = (m.total - m.libre) / 1073741824.0; total = m.total / 1073741824.0; uso = (int)m.uso; return bien;
     }
+    // batería: -1 si la PC no tiene. En pruebas, --bateria 57,0
+    public static int Bateria(out bool carga, out int faltan) {
+        string[] a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "--bateria"); if (i > 0 && i + 1 < a.Length && Programa.Corrida + (Array.IndexOf(a, "--datos") > 0 ? 1 : 0) > 0) { string[] v = a[i + 1].Split(','); carga = v[1] == "1"; faltan = carga ? -1 : 7800; return int.Parse(v[0]); }
+        System.Windows.Forms.PowerStatus p = System.Windows.Forms.SystemInformation.PowerStatus; carga = p.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online; faltan = carga ? -1 : p.BatteryLifeRemaining;
+        System.Windows.Forms.BatteryChargeStatus e = p.BatteryChargeStatus; if (e == System.Windows.Forms.BatteryChargeStatus.Unknown || (e & System.Windows.Forms.BatteryChargeStatus.NoSystemBattery) != 0 || p.BatteryLifePercent < 0 || p.BatteryLifePercent > 1) return -1; return (int)Math.Round(p.BatteryLifePercent * 100);
+    }
     // el porcentaje sale de comparar dos momentos: -1 si el anterior falta o quedó viejo
     static long quieto0, todo0; static DateTime cuando0;
     public static int Cpu() {
@@ -72,6 +78,11 @@ static class Equipo {
 }
 
 partial class Solapita {
+    int bateria = -1; bool cargando; string bateriaDice = "", bateriaDicha = ""; DateTime proximaBateria;
+    void PulsoBateria() {
+        if (DateTime.UtcNow < proximaBateria) return; proximaBateria = DateTime.UtcNow.AddSeconds(5); int f, antes = bateria; bateria = Equipo.Bateria(out cargando, out f); if (bateria < 0 && antes < 0) return;
+        bateriaDice = Idi.T("Batería") + ": " + bateria + " %" + (cargando ? ", " + Idi.T(bateria >= 99 ? "cargada" : "cargando") : f > 0 ? ", " + Idi.T("quedan {0} h {1} min", f / 3600, f / 60 % 60) : ""); string s = bateria + "|" + bateriaDice; if (s == bateriaDicha || !lista) return; bateriaDicha = s; Mandar(new { op = "bateria", n = bateria, carga = cargando, dice = bateriaDice }); if (antes < 0) AvisarGeneral();
+    }
     DateTime proximaRam; bool mirandoUsos; readonly Dictionary<string, string> nombresDe = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     void Ram() {
         double usada, total; int uso, cpu = Equipo.Cpu(); proximaRam = DateTime.UtcNow.AddSeconds(cpu < 0 ? 1 : 3);

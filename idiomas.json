@@ -651,5 +651,9 @@
 "Fondo de pantalla":["Wallpaper", "Papel de parede"],
 "Almacenamiento":["Storage", "Armazenamento"],
 "Cuentas":["Accounts", "Contas"],
-"Fecha y hora":["Date and time", "Data e hora"]
+"Fecha y hora":["Date and time", "Data e hora"],
+"Batería":["Battery", "Bateria"],
+"cargada":["charged", "carregada"],
+"cargando":["charging", "carregando"],
+"quedan {0} h {1} min":["{0} h {1} min left", "restam {0} h {1} min"]
 }
