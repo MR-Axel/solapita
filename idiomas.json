@@ -690,5 +690,6 @@
 "Mover el panel":["Move the panel", "Mover o painel"],
 "Cambia de lugar con la barra":["Swaps with the bar", "Troca de lugar com a barra"],
 "Si elegís el lado de la barra, cambian de lugar":["If you choose the bar's side, they swap", "Se escolher o lado da barra, trocam de lugar"],
-"Si elegís el lado del panel, cambian de lugar":["If you choose the panel's side, they swap", "Se escolher o lado do painel, trocam de lugar"]
+"Si elegís el lado del panel, cambian de lugar":["If you choose the panel's side, they swap", "Se escolher o lado do painel, trocam de lugar"],
+"Ajustes de red":["Network settings", "Ajustes de rede"]
 }

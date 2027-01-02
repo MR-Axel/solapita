@@ -233,3 +233,4 @@ h2{display:flex;justify-content:space-between;align-items:center;font-size:12.5p
 .hr .pn>button{margin-top:10px}
 /* el título y volver quedan fijos al bajar */
 #vc>.tit,#p5.dentro .jt{position:sticky;top:0;z-index:6;background:var(--f);margin:-16px -14px 0;padding:16px 14px 10px}#p5.dentro .jt{margin:-16px -14px 0}#vc .tit+#td{margin-top:-4px}.baja #vc>.tit,.baja #p5.dentro .jt{box-shadow:0 1px 0 var(--b)}#vc section{scroll-margin-top:64px}
+.bo2{display:flex;gap:8px;margin-top:10px}.bo2 button{flex:1;margin:0!important;background:var(--n);color:var(--v);border-radius:10px;padding:9px 6px;font-size:13.5px}.bo2 button:hover{background:var(--h)}.bo2 button:disabled{color:var(--s)}
