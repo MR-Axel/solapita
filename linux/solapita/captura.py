@@ -234,9 +234,10 @@ def capturar(n, listo, ventana=None):
 class Recorte:
     """La pantalla congelada: se elige una parte con el mouse y qué hacer con ella."""
 
-    def __init__(self, n, foto, con_ia, listo, al_cerrar):
+    def __init__(self, n, foto, con_ia, listo, al_cerrar, zona=None):
         from gi.repository import Gdk, GLib, Gtk
         self.foto, self.listo, self.al_cerrar = foto, listo, al_cerrar
+        self.solo_zona = zona  # solo se quiere saber dónde: zona(x, y, ancho, alto) en proporción
         self.desde = None
         self.zona = None
         self.win = Gtk.Window(title='Solapita, recorte')
@@ -341,6 +342,11 @@ class Recorte:
         self.desde = None
         if not self.zona or self.zona[2] <= 20 or self.zona[3] <= 20:
             self.zona = None
+        elif self.solo_zona:
+            r = self.lienzo.get_allocation()
+            x, y, a, h = self.zona
+            self.solo_zona((x / r.width, y / r.height, a / r.width, h / r.height))
+            return self.cerrar()
         else:
             # debajo de lo elegido, o adentro si no entran
             r = self.lienzo.get_allocation()
@@ -403,4 +409,15 @@ def iniciar(n):
             abierto['pidiendo'] = False
             raise
 
-    n.compartido['atajo_recorte'] = recorte
+    def elegir_zona(pb, lista):
+        if not abierto['r']:
+            abierto['r'] = Recorte(n, pb, False, None, lambda: abierto.update(r=None), lista)
+
+    def cerrar_zona():
+        """True si había un recorte abierto: el segundo pedido lo cierra."""
+        if not abierto['r']:
+            return False
+        abierto['r'].cerrar()
+        return True
+
+    n.compartido.update(atajo_recorte=recorte, elegir_zona=elegir_zona, cerrar_zona=cerrar_zona)

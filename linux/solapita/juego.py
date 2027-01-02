@@ -9,7 +9,7 @@ import re
 import time
 from pathlib import Path
 
-from . import fotos, ia, sigue
+from . import acciones, fotos, ia, sigue
 from solapita.idiomas import T
 
 NO_JUEGOS = {'chrome', 'google-chrome', 'chromium', 'chromium-browser', 'firefox', 'firefox-esr', 'msedge', 'microsoft-edge', 'brave',
@@ -544,6 +544,7 @@ class Modo:
         self.c('panel_juego', self.alto, self.ancho)
         self.aclarar()
         self.mandar_juego()
+        self.n.avisar('chat_abre')
         self.esperar()
 
     def esperar(self):
@@ -636,9 +637,9 @@ class Modo:
         self.n.ops['gen']({'k': 'botonia'})
         self.boton_ia()
 
-    def capturar(self, luego):
+    def sacar(self, zona, listo):
+        """listo(pixbuf o None, motivo). Con zona, solo esa parte."""
         from . import captura
-        j = self.actual
         # nada de Solapita sale en lo que se le manda a la IA: ni el chat, ni los botones, ni lo fijado
         ocultas = self.propias()
         for w, _claro in ocultas:
@@ -649,11 +650,25 @@ class Modo:
                 w.set_opacity(claro)
             if self.chat:
                 self.aclarar()
-            j.captura, j.mini = None, ''
             if pb is not None and captura.negra(pb):
                 self.n.mandar({'op': 'javiso', 'texto': T('La captura salió negra. Poné el juego en "ventana sin bordes".')})
                 motivo = T('La captura salió negra. Poné el juego en "ventana sin bordes".')
                 pb = None
+            if pb is not None and zona:
+                a, h = pb.get_width(), pb.get_height()
+                x, y = int(zona[0] * a), int(zona[1] * h)
+                pb = pb.new_subpixbuf(x, y, max(1, min(int(zona[2] * a), a - x)), max(1, min(int(zona[3] * h), h - y))).copy()
+            listo(pb, motivo)
+
+        ventana = self.actual.ventana
+        self.despues(120 if ocultas else 0, lambda: captura.capturar(self.n, lista, ventana))
+
+    def capturar(self, luego, zona=None):
+        from . import captura
+        j = self.actual
+
+        def lista(pb, motivo):
+            j.captura, j.mini = None, ''
             if pb is not None:
                 j.captura = captura.jpg(pb, 1568, 82)
                 j.mini = captura.data_uri(captura.jpg(pb, 300, 75))
@@ -661,8 +676,7 @@ class Modo:
             if motivo:
                 self.n.mandar({'op': 'javiso', 'texto': motivo})
 
-        ventana = j.ventana
-        self.despues(120 if ocultas else 0, lambda: captura.capturar(self.n, lista, ventana))
+        self.sacar(zona, lista)
 
     def otra_captura(self):
         aviso = {'op': 'javiso', 'texto': T('Volvé al juego y tocá Ctrl+Alt+J para sacar otra captura.')}
@@ -722,7 +736,8 @@ class Modo:
     def mandar_juego(self):
         j = self.actual
         self.n.mandar({'op': 'juego', 'nombre': T(j.nombre), 'ficha': j.ficha, 'mini': j.mini,
-                       'turnos': [{'p': t[0], 'r': t[1], 'mini': t[2], 'fotos': t[4] if len(t) > 4 else []} for t in j.turnos], 'hay': bool(j.pid),
+                       'turnos': [{'p': t[0], 'r': t[1], 'mini': t[2], 'fotos': t[4] if len(t) > 4 else [],
+                                   'acciones': acciones.para_la_web(t[5]) if len(t) > 5 else []} for t in j.turnos], 'hay': bool(j.pid),
                        'ias': list(ia.instaladas()) + list(ia.WEBS), 'ia': self.motor(), 'modelo': self.modelo_claude(),
                        'ocupada': self.ia is not None})
 
@@ -732,7 +747,8 @@ class Modo:
         if c:
             c.cortar()
 
-    def preguntar(self, pregunta, con_captura, con, hondo=False):
+    def preguntar(self, pregunta, con_captura, con, hondo=False, titulo=None, sola=False):
+        """titulo: lo que se ve en lugar de la pregunta (un atajo). sola: lo que deje hecho se hace sin clic."""
         m = self.motor()
         if self.ia or self.leyendo or (not pregunta and not con_captura and not hondo):
             return
@@ -753,7 +769,7 @@ class Modo:
                 if self.actual is j:
                     self.n.mandar({'op': 'jfin', 'texto': '', 'ficha': j.ficha})
                 return
-            self._correr(m, exe, j, pregunta, con_captura, lecturas, hondo)
+            self._correr(m, exe, j, pregunta, con_captura, lecturas, hondo, titulo, sola)
 
         leer = self.n.compartido.get('leer_fijadas')
         if leer:
@@ -763,7 +779,7 @@ class Modo:
                 self.n.registro('leer lo fijado: %r' % x)
         seguir([])
 
-    def _correr(self, m, exe, j, pregunta, con_captura, lecturas, hondo):
+    def _correr(self, m, exe, j, pregunta, con_captura, lecturas, hondo, titulo=None, sola=False):
         previa, mini = None, j.mini if con_captura else ''
         foto = j.captura if con_captura else None
         if hondo:
@@ -771,6 +787,9 @@ class Modo:
                 return
             previa = j.turnos.pop()
             pregunta, mini = previa[0], previa[2]
+            guardada = self.n.compartido.get('macro_por_nombre', lambda _n: None)(previa[0])
+            if guardada:
+                titulo, pregunta = guardada['nombre'], guardada['pregunta']
             _, coma, b64 = previa[3].partition(',')
             foto = base64.b64decode(b64) if coma else None
         pregunta = ia.corto(pregunta, 2000)
@@ -819,6 +838,12 @@ class Modo:
             if not cortada:
                 self.ia = None
             r, ficha, error = ia.respuesta(flujo, errores, corrida.tarde)
+            hace = []
+            separar = self.n.compartido.get('separar_acciones')
+            if separar:
+                r, hace = separar(r)
+            if hace and not r:
+                r = T('Listo:')
             r, pedidas = fotos.separar(r)
             if pedidas and not r:
                 r = T('Acá está:')
@@ -833,7 +858,7 @@ class Modo:
             elif not r:
                 r = T('Tardó demasiado y la corté. Probá de nuevo.') if corrida.tarde else ia.falla(m, error)
             else:
-                nuevo = [pregunta, r, mini, grande]
+                nuevo = [titulo or pregunta, r, mini, grande] + ([[], hace] if hace else [])
                 j.turnos.append(nuevo)
                 guardar_sesion(self.n, j)
                 if len(j.turnos) > 4:
@@ -842,7 +867,11 @@ class Modo:
             if previa and j.turnos and j.turnos[-1] is previa:
                 r = previa[1]
             if self.actual is j:
-                self.n.mandar({'op': 'jfin', 'texto': r, 'ficha': j.ficha, 'entra': entra})
+                self.n.mandar({'op': 'jfin', 'texto': r, 'ficha': j.ficha, 'entra': entra,
+                               'acciones': acciones.para_la_web(hace) if hace and not cortada and nuevo else None})
+            if sola and not cortada:
+                for h in hace:
+                    self.c('hacer_accion', h, True)
             if nuevo and pedidas:
                 self.traer_fotos(j, nuevo, pedidas)
 
@@ -856,7 +885,7 @@ class Modo:
                 self.n.mandar({'op': 'jfotos', 'i': i, 'trae': trae, 'fotos': l, 'juego': j.nombre if j.pid else ''})
 
         def listas(l):
-            turno[4:] = [l]
+            turno[4:5] = [l]
             avisar(l, False)
 
         avisar([], True)
@@ -994,6 +1023,8 @@ def iniciar(n):
         'juego_clave': lambda: s.actual.clave if s.actual.pid and s.general('juego') else '',
         'juego_nombre': lambda: s.actual.nombre if s.actual.pid else '',
         'partidas': lambda: list(s.partidas.values()),
+        'modo': s, 'motor_ia': s.motor, 'modelo_ia': s.modelo_claude,
+        'juego_abierto': lambda: (s.actual.clave, s.actual.nombre) if s.actual.pid else ('', ''),
     })
     n.al('segundo', s.segundo)
     n.al('general', s.cambio_general)

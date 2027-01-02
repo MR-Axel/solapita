@@ -6,10 +6,10 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 // Las solapas de Configuración: salen de atrás de la barra hacia la izquierda y se guardan al volver
 class Solapas : Form {
-    static readonly string[] Nombres = { "Panel lateral", "General", "Fijar", "Accesos", "Calendarios", "Juegos", "Barras" };
-    static readonly int[] Orden = { 1, 0, 6, 2, 3, 4, 5 }; // en qué orden se ven; el número es el de la sección
+    static readonly string[] Nombres = { "Panel lateral", "General", "Fijar", "Accesos", "Calendarios", "Juegos", "Barra superior", "Barra inferior" };
+    int[] Orden = { 1, 0, 4, 2, 5 }; public bool Barras { set { if (value == (Orden.Length > 5)) return; Orden = value ? new[] { 1, 0, 7, 6, 4, 2, 5 } : new[] { 1, 0, 4, 2, 5 }; if (Visible) { ticks = 99; t.Start(); } } } // en qué orden se ven; el número es el de la sección
     const int Alto = 44, Paso = 50, Lleno = 158, Pad = 12; // en puntos de 96 por pulgada
-    readonly float e; readonly double[] ancho = new double[7]; readonly Timer t = new Timer { Interval = 15 };
+    readonly float e; readonly double[] ancho = new double[8]; readonly Timer t = new Timer { Interval = 15 };
     bool abierta; int elegida, sobre = -1, ticks; Point esquina; byte alfa = 255;
     public Action<int> Eligio; public static string Foto = ""; // solo en pruebas
     public Solapas() {
@@ -23,8 +23,8 @@ class Solapas : Form {
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x08080080; return c; } } // sin tomar el foco, con transparencia y fuera de Alt+Tab
     // tocarlas no las activa: si no, la barra creería que se cambió de ventana y se iría atrás
     protected override void WndProc(ref Message m) { if (m.Msg == 0x21) { m.Result = new IntPtr(3); return; } base.WndProc(ref m); }
-    public Rectangle Lugar { get { return new Rectangle(esquina.X - (int)(Lleno * e), esquina.Y - (int)(Pad * e), (int)((Lleno + 2) * e), (int)((Paso * 7 + 2 * Pad) * e)); } }
-    int Cual(int y) { double p = y / e - Pad; int n = (int)Math.Floor(p / Paso); return n >= 0 && n < 7 && p - n * Paso <= Alto ? Orden[n] : -1; }
+    public Rectangle Lugar { get { return new Rectangle(esquina.X - (int)(Lleno * e), esquina.Y - (int)(Pad * e), (int)((Lleno + 2) * e), (int)((Paso * Orden.Length + 2 * Pad) * e)); } }
+    int Cual(int y) { double p = y / e - Pad; int n = (int)Math.Floor(p / Paso); return n >= 0 && n < Orden.Length && p - n * Paso <= Alto ? Orden[n] : -1; }
     void Sobre(int n) { if (n == sobre) return; sobre = n; Cursor = n < 0 ? Cursors.Default : Cursors.Hand; t.Start(); }
     double Meta(int i) { return !abierta ? 0 : i == elegida ? 154 : i == sobre ? 145 : 138; }
     // punto: donde termina la barra por la izquierda
@@ -33,15 +33,15 @@ class Solapas : Form {
         if (ver && !abierta) ticks = 0; abierta = ver; elegida = n; esquina = punto; alfa = a;
         if (ver && !Visible) Show();
         bool anima = true; if (!SystemParametersInfo(0x1042, 0, ref anima, 0)) anima = true;
-        if (!anima) for (int i = 0; i < 7; i++) ancho[i] = Meta(i);
+        if (!anima) for (int i = 0; i < 8; i++) ancho[i] = Meta(i);
         if (cambia) t.Start(); else if (Visible) Pintar();
     }
     // se va junto con la barra, sin animación propia
-    public void Esconder() { t.Stop(); abierta = false; sobre = -1; for (int i = 0; i < 7; i++) ancho[i] = 0; if (Visible) Hide(); }
+    public void Esconder() { t.Stop(); abierta = false; sobre = -1; for (int i = 0; i < 8; i++) ancho[i] = 0; if (Visible) Hide(); }
     public void Repintar() { if (Visible) Pintar(); }
     void Avanzar() {
         bool quieta = true; ticks++;
-        for (int i = 0; i < 7; i++) { if (abierta && ticks <= Array.IndexOf(Orden, i) * 2) { quieta = false; continue; } double d = Meta(i) - ancho[i]; if (Math.Abs(d) < .6) ancho[i] = Meta(i); else { ancho[i] += d * .26; quieta = false; } }
+        for (int i = 0; i < 8; i++) { if (abierta && ticks <= Array.IndexOf(Orden, i) * 2) { quieta = false; continue; } double d = Meta(i) - ancho[i]; if (Math.Abs(d) < .6) ancho[i] = Meta(i); else { ancho[i] += d * .26; quieta = false; } }
         if (quieta) { t.Stop(); if (!abierta) { Hide(); return; } } Pintar();
     }
     void Pintar() {
@@ -67,7 +67,7 @@ class Solapas : Form {
         }
     }
     // la elegida se dibuja última: su curva va por encima de las vecinas
-    static System.Collections.Generic.IEnumerable<int> Primero(int ultima) { foreach (int i in Orden) if (i != ultima) yield return i; if (ultima >= 0 && ultima < 7) yield return ultima; }
+    System.Collections.Generic.IEnumerable<int> Primero(int ultima) { foreach (int i in Orden) if (i != ultima) yield return i; if (Array.IndexOf(Orden, ultima) >= 0) yield return ultima; }
     static void Icono(Graphics g, int i, Color c) {
         using (Pen p = new Pen(c, 1.9f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) switch (i) {
             case 0: Caja(g, p, 3, 4, 18, 16, 3); g.DrawLine(p, 15, 4, 15, 20); break;
@@ -75,7 +75,8 @@ class Solapas : Form {
             case 2: g.DrawLines(p, new[] { new PointF(9, 4), new PointF(15, 4), new PointF(14, 10), new PointF(17, 13), new PointF(7, 13), new PointF(10, 10), new PointF(9, 4) }); g.DrawLine(p, 12, 13, 12, 20); break;
             case 3: Caja(g, p, 4, 4, 6.5f, 6.5f, 1.8f); Caja(g, p, 13.5f, 4, 6.5f, 6.5f, 1.8f); Caja(g, p, 4, 13.5f, 6.5f, 6.5f, 1.8f); Caja(g, p, 13.5f, 13.5f, 6.5f, 6.5f, 1.8f); break;
             case 4: Caja(g, p, 4, 5.5f, 16, 14.5f, 2.5f); g.DrawLine(p, 4, 10, 20, 10); g.DrawLine(p, 8.5f, 3.5f, 8.5f, 7.5f); g.DrawLine(p, 15.5f, 3.5f, 15.5f, 7.5f); break;
-            case 6: Caja(g, p, 3, 4, 18, 16, 3); g.DrawLine(p, 3, 8.5f, 21, 8.5f); g.DrawLine(p, 7.5f, 16.5f, 16.5f, 16.5f); break;
+            case 6: Caja(g, p, 3, 4, 18, 16, 3); g.DrawLine(p, 3, 8.5f, 21, 8.5f); break;
+            case 7: Caja(g, p, 3, 4, 18, 16, 3); g.DrawLine(p, 3, 15.5f, 21, 15.5f); break;
             case 5: Caja(g, p, 2, 7, 20, 11, 5); g.DrawLine(p, 7.5f, 10.5f, 7.5f, 14.5f); g.DrawLine(p, 5.5f, 12.5f, 9.5f, 12.5f); g.DrawLine(p, 15, 13.8f, 15.05f, 13.8f); g.DrawLine(p, 18, 11.2f, 18.05f, 11.2f); break;
         }
     }

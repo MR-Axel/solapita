@@ -4,6 +4,7 @@ Todo texto de un mod se pone con set_text / etiquetas sin marcado: nunca se inte
 """
 import json
 import re
+import time
 import unicodedata
 from pathlib import Path
 
@@ -90,6 +91,8 @@ def guardar(carpeta, m):
 def listar(carpeta):
     r = []
     for f in sorted(Path(carpeta).glob('*.json')):
+        if f.name.startswith('vivo-'):  # las listas vivas son de la partida, no van en la lista de mods
+            continue
         try:
             m = leer_archivo(f)
         except NoEsMod:
@@ -139,6 +142,33 @@ def como_texto(m, hechos):
     return '\n'.join(b) + '\n'
 
 
+def mezclar(viejo, nuevo, hechos):
+    """Una lista viva que se actualiza: lo ya tildado queda. Devuelve el mod nuevo y cambia `hechos`."""
+    for s in viejo['secciones']:
+        for i in s['items']:
+            if not s['tildes'] or clave(s, i) not in hechos or any(y['t'] == i['t'] for x in nuevo['secciones'] for y in x['items']):
+                continue
+            d = next((x for x in nuevo['secciones'] if x['titulo'] == s['titulo']), None)
+            if not d:
+                d = {'titulo': s['titulo'], 'tildes': True, 'items': []}
+                nuevo['secciones'].append(d)
+            d['items'].insert(0, i)
+    # un renglón hecho que cambió de sección sigue hecho
+    tildados = {i['t'] for s in viejo['secciones'] for i in s['items'] if clave(s, i) in hechos}
+    hechos.update(clave(s, i) for s in nuevo['secciones'] for i in s['items'] if s['tildes'] and i['t'] in tildados)
+    return nuevo
+
+
+def texto_de_lista(m, hechos):
+    """Lo que se le manda a la IA como lista anterior."""
+    b = []
+    for s in m['secciones']:
+        if s['tildes']:
+            b.append(s['titulo'] + ':')
+            b += [('[hecho] ' if clave(s, i) in hechos else '[falta] ') + i['t'] + (' | ' + i['d'] if i['d'] else '') for i in s['items']]
+    return ''.join(x + '\n' for x in b)
+
+
 def extraer(r):
     a, b = r.find('{'), r.rfind('}')
     if a < 0 or b <= a:
@@ -162,21 +192,21 @@ class VentanaMod(fijadas.Flotante):
         fuera = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         rueda = Gtk.ScrolledWindow()
         rueda.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        caja = self.caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         caja.set_property('margin', 14)
         caja.set_margin_top(40)
-        for s in self.mod['secciones']:
-            self._seccion(caja, s)
-        fuente = self._fuente()
-        if fuente:
-            caja.pack_start(Gtk.Separator(), False, False, 4)
-            if self.mod['fuente']:
-                b = fijadas.boton(fuente, T('Abrir la fuente'), self._abrir_fuente)
-                caja.pack_start(b, False, False, 0)
-            else:
-                caja.pack_start(self._etiqueta(fuente), False, False, 0)
+        self._llenar()
         rueda.add(caja)
         fuera.pack_start(rueda, True, True, 0)
+        # lista armada por la IA para esta partida: lleva sus botones abajo
+        self.vivo = self.archivo[5:-5] if self.archivo.startswith('vivo-') else ''
+        self.ocupado, self.minutos, self.nota, self.ultima = False, 0, '', time.monotonic()
+        if self.vivo:
+            self.abajo = Gtk.Box(spacing=8)
+            self.abajo.set_property('margin', 6)
+            self.abajo.get_style_context().add_class('solapita-fija')
+            fuera.pack_start(self.abajo, False, False, 0)
+            self.pie()
         self.capa.add(fuera)
         self.zona = 44
         self.win.add_events(Gdk.EventMask.POINTER_MOTION_MASK)
@@ -194,6 +224,55 @@ class VentanaMod(fijadas.Flotante):
         self.win.resize(340, min(560, ah * 7 // 10))
         self.win.move(ax + 24 + corre, ay + int(ah * .12) + corre)
         self.presentar()
+
+    def _llenar(self):
+        Gtk, caja = fijadas.Gtk, self.caja
+        for w in caja.get_children():
+            w.destroy()
+        for s in self.mod['secciones']:
+            self._seccion(caja, s)
+        fuente = self._fuente()
+        if fuente:
+            caja.pack_start(Gtk.Separator(), False, False, 4)
+            if self.mod['fuente']:
+                b = fijadas.boton(fuente, T('Abrir la fuente'), self._abrir_fuente)
+                caja.pack_start(b, False, False, 0)
+            else:
+                caja.pack_start(self._etiqueta(fuente), False, False, 0)
+        caja.show_all()
+
+    def pie(self):
+        if not self.vivo:
+            return
+        for w in self.abajo.get_children():
+            w.destroy()
+
+        def pide(que):
+            f = self.n.compartido.get('lista_viva')
+            if f:
+                self.n._proteger(f, self, que)
+
+        if self.ocupado:
+            self.abajo.pack_start(self._etiqueta(T('Mirando la partida…')), True, True, 4)
+        else:
+            self.abajo.pack_start(fijadas.boton(self.nota or T('Actualizar'), T('Actualizar'), lambda: pide('ya')), False, False, 0)
+            sola = T('Sola: {0} min').format(self.minutos) if self.minutos else T('Sola: no')
+            self.abajo.pack_end(fijadas.boton(T('Nueva'), T('Nueva'), lambda: pide('nueva')), False, False, 0)
+            self.abajo.pack_end(fijadas.boton(sola, sola, lambda: pide('sola')), False, False, 0)
+        self.abajo.show_all()
+
+    def cambiar(self, nuevo, nueva):
+        if nueva:
+            self.hechos.clear()
+            self.cerradas.clear()
+        else:
+            nuevo = mezclar(self.mod, nuevo, self.hechos)
+        self.mod = nuevo
+        self._llenar()
+        self._anotar()
+
+    def texto(self):
+        return texto_de_lista(self.mod, self.hechos)
 
     def _etiqueta(self, texto):
         e = fijadas.Gtk.Label(label=texto, xalign=0)
@@ -276,6 +355,7 @@ def iniciar(n):
 
     def lista(*_):
         n.mandar({'op': 'mods', 'lista': listar(carpeta)})
+        n.avisar('mods')
 
     def aviso(t):
         n.mandar({'op': 'modaviso', 'texto': t})
@@ -298,13 +378,24 @@ def iniciar(n):
             return aviso(str(x))
         v.mostrar()
 
-    def agregar(origen):
+    def guardar_mod(mod):
+        f = guardar(carpeta, mod)
+        lista()
+        return f
+
+    def agregar(origen, en=None):
         try:
-            f = guardar(carpeta, leer_archivo(origen))
+            mod = leer_archivo(origen)
+            ajustar = n.compartido.get('ajustar_mod')
+            if ajustar and en:
+                ajustar(mod, en)
+            f = guardar_mod(mod)
         except (NoEsMod, OSError) as x:
             return aviso(str(x))
-        lista()
         abrir(f)
+
+    def viva(f):
+        return next((v for v in fijadas.TODAS if v.tipo == 'mod' and v.archivo == f), None)
 
     def cargar(m):
         if ocupado['dialogo']:
@@ -321,7 +412,7 @@ def iniciar(n):
             f = dialogo.get_filename() if r == Gtk.ResponseType.ACCEPT else None
             dialogo.destroy()
             if f:
-                n._proteger(agregar, f)
+                n._proteger(agregar, f, m.get('en'))
 
         d.connect('response', responde)
         ocupado['dialogo'] = d
@@ -380,5 +471,7 @@ def iniciar(n):
     n.ops['modabre'] = lambda m: abrir(str(m.get('f', '')))
     n.ops['modborra'] = quitar
     n.ops['modcarpeta'] = lambda m: n.abrir(str(carpeta))
-    n.compartido.update(hacer_mod=hacer, ventana_mod=ventana)
+    n.compartido.update(hacer_mod=hacer, ventana_mod=ventana, abrir_mod=abrir, ventana_viva=viva, guardar_mod=guardar_mod,
+                        fijar_mod=lambda mod: abrir(guardar_mod(mod)),
+                        mods_vivos=lambda: [v for v in fijadas.TODAS if v.tipo == 'mod' and v.vivo])
     n.al('listo', lista)

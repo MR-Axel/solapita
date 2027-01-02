@@ -21,7 +21,7 @@ PAGINA = 'https://github.com/MR-Axel/solapita/releases/latest'
 OPINAR = 'https://axelrosso.com/solapita/opinar/'
 API = 'https://api.github.com/repos/MR-Axel/solapita/releases/latest'
 GENERAL = {'hora': True, 'temporizador': True, 'red': True, 'musica': True, 'juego': False,
-           'clima': True, 'ram': True, 'cpu': True, 'reuniones': True, 'capturas': True, 'alcopiar': False, 'anuncios': True, 'pista': True, 'fijas': True, 'corte': True, 'auto': False, 'borde': True, 'luz': True, 'botonia': True}
+           'clima': True, 'ram': True, 'cpu': True, 'bateria': True, 'reuniones': True, 'capturas': True, 'alcopiar': False, 'anuncios': True, 'pista': True, 'fijas': True, 'corte': True, 'auto': False, 'borde': True, 'luz': True, 'botonia': True}
 BUSCADORES = {
     'google': 'https://www.google.com/search?q=', 'perplexity': 'https://www.perplexity.ai/search?q=',
     'chatgpt': 'https://chatgpt.com/?q=', 'claude': 'https://claude.ai/new?q=',
@@ -39,6 +39,10 @@ ATAJOS = {'frente': ('Solapita: traer al frente', '<Control><Alt>b', 'Ctrl+Alt+B
           'juego': ('Solapita: modo juego', '<Control><Alt>j', 'Ctrl+Alt+J', '--juego')}
 # uno por cada cosa fijada, mientras esté fijada
 ATAJOS.update({'fija%d' % k: ('Solapita: lo fijado ', '<Control><Alt>%d' % k, 'Ctrl+Alt+%d' % k, '--fija %d' % k) for k in range(1, 10)})
+
+# las preguntas guardadas, solo con un juego abierto. Sin F4: Alt+F4 cierra el juego
+ATAJOS.update({'macro%d' % k: ('Solapita: pregunta guardada F', '<Control><Shift>F%d' % k, 'Ctrl+Shift+F%d' % k, '--macro %d' % k)
+               for k in (1, 2, 3, 5, 6, 7, 8, 9)})
 
 
 # ---- puro
@@ -232,7 +236,7 @@ def poner_atajos(quiero):
             s.set_string('binding', combinacion)
             lista.append(ruta)
         # si ya estaba, la combinación queda como la haya dejado el usuario
-        s.set_string('name', T(nombre) + (clave[4:] if clave.startswith('fija') else ''))
+        s.set_string('name', T(nombre) + (clave[4:] if clave.startswith('fija') else clave[5:] if clave.startswith('macro') else ''))
         s.set_string('command', '/usr/bin/solapita ' + opcion)
     if lista != antes:
         medios.set_strv('custom-keybindings', lista)
@@ -260,7 +264,7 @@ def iniciar(n):
     general = mezclar_general(n.leer('general.json'))
     n.compartido['general'] = general
     estado = {'fin': fin_de_reloj(n.leer_texto('reloj.json', '{}')), 'nueva': '', 'mirando': False,
-              'proxima': time.time() + 60, 'numeros': set(), 'cerrando': False}
+              'proxima': time.time() + 60, 'numeros': set(), 'teclas': set(), 'cerrando': False}
     avisos = {}
 
     # notificaciones, con su botón
@@ -302,6 +306,8 @@ def iniciar(n):
             subprocess.Popen(['canberra-gtk-play', '-i', 'alarm-clock-elapsed'], stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL, start_new_session=True)
 
+    n.compartido['sonar'] = sonar
+
     def atajos():
         from solapita import fijadas
         numeros = {k for k in range(1, 10) if general['fijas'] and not estado['cerrando'] and fijadas.con_numero(k)}
@@ -310,11 +316,17 @@ def iniciar(n):
             fijadas.ANDAN.update(numeros)
             return
         quiero = [c for c in ('frente', 'recorte', 'juego') if c != 'juego' or general['juego']] + ['fija%d' % k for k in numeros]
+        teclas = set() if estado['cerrando'] else n.compartido.get('teclas_macro', set)()
+        quiero += ['macro%d' % k for k in sorted(teclas)]
         ocupados = poner_atajos(quiero)
-        estado['numeros'] = numeros
+        estado['numeros'], estado['teclas'] = numeros, teclas
         fijadas.ANDAN.clear()
         fijadas.ANDAN.update(k for k in numeros if 'fija%d' % k not in ocupados)
-        ocupados = [c for c in ocupados if not c.startswith('fija')]
+        # con Ctrl+Alt+F Linux cambia de consola: por eso acá van con Ctrl+Shift. Si alguno está ocupado no se toca, quedan los botones del chat
+        sin = ', '.join(ATAJOS[c][2] for c in ocupados if c.startswith('macro'))
+        if sin:
+            n.registro('atajo ocupado, no se toca: ' + sin)
+        ocupados = [c for c in ocupados if not c.startswith(('fija', 'macro'))]
         avisados = n.leer('atajos.json', [])
         nuevos = [c for c in ocupados if c not in avisados]
         if nuevos:
@@ -330,11 +342,12 @@ def iniciar(n):
             atajos()
 
     n.compartido['atajos_fijas'] = atajos_fijas
+    n.compartido['atajos_macro'] = atajos
 
     def al_cerrar():
         # sin Solapita abierta, esos atajos no sirven
         estado['cerrando'] = True
-        if estado['numeros']:
+        if estado['numeros'] or estado['teclas']:
             atajos()
 
     n.al('cerrar', al_cerrar)

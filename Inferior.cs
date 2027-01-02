@@ -465,12 +465,18 @@ partial class Solapita {
     // ---- dónde va cada dato: auto, barra, costado o no
     static readonly Dictionary<string, string> Llaves = new Dictionary<string, string> { { "hora", "bhora" }, { "ram", "ram" }, { "cpu", "cpu" }, { "bateria", "bateria" }, { "red", "red" }, { "luz", "luz" }, { "sonido", "bsonido" }, { "avisos", "bavisos" }, { "bandeja", "bbandeja" } };
     string Elegido(string k) { string v; return !general[Llaves[k]] ? "no" : dondes.TryGetValue(k, out v) ? v : "auto"; }
-    void PonerDonde(string k, string v) { if (k == "agenda" && (v == "auto" || v == "costado")) { dondes[k] = v; Escribir("donde.json", Encoding.UTF8.GetBytes(js.Serialize(dondes))); AvisarGeneral(); return; } if (!Llaves.ContainsKey(k) || Array.IndexOf(new[] { "auto", "barra", "costado", "no" }, v) < 0) return; general[Llaves[k]] = v != "no"; if (v != "no") dondes[k] = v; GuardarGeneral(); Escribir("donde.json", Encoding.UTF8.GetBytes(js.Serialize(dondes))); AvisarGeneral(); PonerInferior(); }
+    void PonerDonde(string k, string v) {
+        if (k == "todo") { dondes.Clear(); foreach (string x in Llaves.Values) general[x] = true; GuardarGeneral(); Escribir("donde.json", Encoding.UTF8.GetBytes("{}")); AvisarGeneral(); PonerInferior(); return; }
+        if (k == "agenda" && (v == "auto" || v == "costado")) { dondes[k] = v; Escribir("donde.json", Encoding.UTF8.GetBytes(js.Serialize(dondes))); AvisarGeneral(); return; } if (!Llaves.ContainsKey(k) || Array.IndexOf(new[] { "auto", "barra", "costado", "no" }, v) < 0) return; general[Llaves[k]] = v != "no"; if (v != "no") dondes[k] = v; GuardarGeneral(); Escribir("donde.json", Encoding.UTF8.GetBytes(js.Serialize(dondes))); AvisarGeneral(); PonerInferior(); }
     string DondeVa(string k) {
         string v = Elegido(k); if (v != "auto") return v; if (!seVeCostado || tope != null || general["auto"]) return "barra"; // si Solapita aparece y se va, la barra no cambia cada vez
         // sonido, avisos e íconos ocultos quedan en la barra solo si ocupa todo el ancho: en una angosta estorban
         return k == "sonido" || k == "avisos" || k == "bandeja" ? anchoAbajo < 100 ? "costado" : "barra" : "costado";
     }
+    // lo mismo, pero sin mirar si el panel se ve en este momento: es lo que muestra Configuración
+    string Reparto(string k) { string v = Elegido(k); if (v != "auto") return v; if (tope != null || Compacta || general["auto"]) return "barra"; return k == "sonido" || k == "avisos" || k == "bandeja" ? anchoAbajo < 100 ? "costado" : "barra" : "costado"; }
+    Dictionary<string, string> Repartido() { Dictionary<string, string> d = new Dictionary<string, string>(); foreach (string k in Llaves.Keys) d[k] = Reparto(k); return d; }
+    bool Movido { get { foreach (string k in Llaves.Keys) if (Elegido(k) != "auto") return true; return dondes.ContainsKey("agenda") && dondes["agenda"] == "costado"; } }
     string pieDicho = "";
     void AvisarPie() { Dictionary<string, object> d = new Dictionary<string, object> { { "op", "pie" }, { "hay", inf != null } }; string s = (inf != null).ToString(); foreach (string k in Llaves.Keys) { bool v = inf != null && DondeVa(k) == "costado"; d[k] = v; s += v; } if (s == pieDicho || !lista) return; pieDicho = s; Mandar(d); }
 
@@ -490,7 +496,7 @@ partial class Solapita {
         }
         bool sale = general["tope"] != (tope != null); if (sale && tope != null) { Inferior t = tope; tope = null; t.Close(); } else if (sale) tope = NuevaBarra(true);
         if (nueva || sale) LeerLogo(); if (!inf.DePrueba && tope == null && BordeDe == 3) BarraWindows.Alinear(general["bcentro"] ? 1 : 0);
-        DatosInferior(); foreach (Inferior b in Barras) { if (!b.Visible) b.Show(); b.Registrar(true); b.CambioForma(); } inf.Mirar(); HoraWindows(); AvisarPie(); bool[] ya = { HoraArriba, AgendaArriba }; if (ya[0] != repartida[0] || ya[1] != repartida[1]) { repartida = ya; AvisarGeneral(); }
+        DatosInferior(); foreach (Inferior b in Barras) { if (!b.Visible) b.Show(); b.Registrar(true); b.CambioForma(); } inf.Mirar(); HoraWindows(); AvisarPie(); bool[] ya = { HoraArriba, AgendaArriba }; if (ya[0] != repartida[0] || ya[1] != repartida[1]) { repartida = ya; AvisarGeneral(); } else if (sale || nueva) AvisarGeneral();
     }
     Inferior NuevaBarra(bool arriba) { Inferior b = new Inferior(arriba) { DePrueba = callada && !Programa.BarraReal, Registra = Registrar }; b.Toca = (q, p) => { toco = b; TocoInferior(q, p); }; return b; }
     void CerrarPaneles() { if (horaW != null) horaW.Close(); if (sonido != null) sonido.Close(); if (ocultos != null) ocultos.Close(); if (lanzador != null) lanzador.Close(); }
@@ -509,7 +515,7 @@ partial class Solapita {
     // cuando la que se mueve es Solapita no hace falta esperar: la barra se acomoda junto con ella
     void CostadoYa(bool v) { if (inf == null || Compacta || v && !arriba) return; costadoAhora = seVeCostado = v; costadoDesde = DateTime.UtcNow; miradaSeVe = DateTime.UtcNow.AddMilliseconds(400); DatosInferior(); foreach (Inferior b in Barras) b.Pintar(); AvisarPie(); }
     int anchoAbajo = 100; void LeerAnchoAbajo() { string f = Path.Combine(datos, "anchoabajo.txt"); int v; try { if (File.Exists(f) && int.TryParse(File.ReadAllText(f), out v)) anchoAbajo = Math.Max(0, Math.Min(100, v)); else if (general["ajusta"]) anchoAbajo = 0; } catch (IOException x) { Registrar(x); } }
-    void AnchoAbajo(string t) { int v; if (!int.TryParse(t, out v)) return; anchoAbajo = Math.Max(0, Math.Min(100, v)); Escribir("anchoabajo.txt", Encoding.UTF8.GetBytes(anchoAbajo.ToString())); if (inf != null) { DatosInferior(); inf.Pintar(); AvisarPie(); } }
+    void AnchoAbajo(string t) { int v; if (!int.TryParse(t, out v)) return; anchoAbajo = Math.Max(0, Math.Min(100, v)); Escribir("anchoabajo.txt", Encoding.UTF8.GetBytes(anchoAbajo.ToString())); if (inf != null) { DatosInferior(); inf.Pintar(); AvisarPie(); AvisarGeneral(); } }
     void MirarCostado() {
         if (Compacta) { costadoAhora = seVeCostado = false; return; } if (DateTime.UtcNow < miradaSeVe) return; miradaSeVe = DateTime.UtcNow.AddMilliseconds(300);
         // las notificaciones, los ajustes rápidos o Inicio lo tapan un momento: no cuenta, así la barra no cambia de forma
@@ -545,10 +551,10 @@ partial class Solapita {
         if (callada) Mandar(new { op = "jtoco", q = q });
         if (q == "hora" && HoraArriba && toco == tope) AbrirHora(); else if (q == "hora" || q == "ram" || q == "cpu") Traer(true); else if (q == "luz") { if (GetForegroundWindow() != Handle) Traer(true); Mandar(new { op = "verluz" }); } else if (q == "red") Abrir("ms-settings:network-status"); else if (q == "bateria") Abrir("ms-settings:powersleep");
         else if (q == "sonido") { if (sonido != null) { sonido.Close(); return; } sonido = new PanelSonido(Ancla(q), delegate { if (!callada) Inferior.Tecla(0x5B, 0x41); }, Registrar); sonido.FormClosed += delegate { sonido = null; }; Pegar(sonido); sonido.Show(); }
-        else if (q == "buscar" || q == "inicio") { if (lanzador != null || DateTime.UtcNow - cerroLanzador < TimeSpan.FromMilliseconds(300)) { if (lanzador != null) lanzador.Close(); return; } lanzador = new Lanzador(Ancla(q), inf.Abiertas(), Abrir, Registrar, callada && !Programa.BarraReal, q == "inicio") { IconoDe = x => inf == null ? null : inf.IconoDe(x.h), Configurar = AbrirConfiguracion, ALaBarra = x => { if (inf != null) inf.Fijar(x.id, x.n); } }; lanzador.FormClosed += delegate { lanzador = null; cerroLanzador = DateTime.UtcNow; }; Pegar(lanzador); lanzador.Show(); }
+        else if (q == "buscar" || q == "inicio") { if (lanzador != null || DateTime.UtcNow - cerroLanzador < TimeSpan.FromMilliseconds(300)) { if (lanzador != null) lanzador.Close(); return; } lanzador = new Lanzador(Ancla(q), inf.Abiertas(), Abrir, Registrar, callada && !Programa.BarraReal, q == "inicio") { IconoDe = x => inf == null ? null : inf.IconoDe(x.h), Configurar = delegate { AbrirConfiguracion(1); }, ALaBarra = x => { if (inf != null) inf.Fijar(x.id, x.n); } }; lanzador.FormClosed += delegate { lanzador = null; cerroLanzador = DateTime.UtcNow; }; Pegar(lanzador); lanzador.Show(); }
         else if (q == "bandeja" && bandejaW != null) { if (ocultos != null) { ocultos.Close(); return; } ocultos = new Ocultos(bandejaW, Ancla(q), delegate { TocoInferior("windows", Point.Empty); }); ocultos.FormClosed += delegate { ocultos = null; }; Pegar(ocultos); ocultos.Show(); }
         else if (q == "bandeja" || q == "windows") { if (inf.DePrueba) return; asomaDesde = DateTime.UtcNow; if (BordeDe == 3) inf.Hide(); BarraWindows.Asomar(); SetForegroundWindow(BarraWindows.Ventana); }
-        else if (q == "menu") { ContextMenuStrip c = Inferior.Menu(); c.Items.Add(Idi.T("Configuración"), null, delegate { AbrirConfiguracion(); }); c.Items.Add(Idi.T("Administrador de tareas"), null, delegate { Abrir("taskmgr.exe"); }); c.Items.Add(new ToolStripSeparator()); c.Items.Add(Idi.T("Volver a la barra de Windows"), null, delegate { general["reemplaza"] = false; GuardarGeneral(); AvisarGeneral(); PonerInferior(); Acomodar(); }); toco.Mostrar(c, p); }
+        else if (q == "menu") { ContextMenuStrip c = Inferior.Menu(); c.Items.Add(Idi.T("Configuración"), null, delegate { AbrirConfiguracion(toco == tope ? 6 : 7); }); c.Items.Add(Idi.T("Administrador de tareas"), null, delegate { Abrir("taskmgr.exe"); }); c.Items.Add(new ToolStripSeparator()); c.Items.Add(Idi.T("Volver a la barra de Windows"), null, delegate { general["reemplaza"] = false; GuardarGeneral(); AvisarGeneral(); PonerInferior(); Acomodar(); }); toco.Mostrar(c, p); }
     }
     Bandeja bandejaW; Ocultos ocultos; PanelSonido sonido; Lanzador lanzador; DateTime cerroLanzador;
     void PonerBandeja() { if (bandejaW != null) return; try { bandejaW = new Bandeja(); if (!bandejaW.Anda) { bandejaW.Dispose(); bandejaW = null; } } catch (Exception x) { Registrar(x); bandejaW = null; } }
@@ -566,6 +572,6 @@ partial class Solapita {
         Escribir("logo.txt", Encoding.UTF8.GetBytes(v)); logo = v; LeerLogo(); foreach (Inferior b in Barras) b.Repintar(); AvisarGeneral();
     }
     void GuardarLogo(string f) { using (Image i = Path.GetExtension(f).ToLower() == ".ico" ? (Image)new Icon(f, 256, 256).ToBitmap() : Image.FromFile(f)) using (Bitmap b = new Bitmap(128, 128)) { using (Graphics g = Graphics.FromImage(b)) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality; float k = Math.Min(128f / i.Width, 128f / i.Height); g.DrawImage(i, (128 - i.Width * k) / 2, (128 - i.Height * k) / 2, i.Width * k, i.Height * k); } using (MemoryStream m = new MemoryStream()) { b.Save(m, System.Drawing.Imaging.ImageFormat.Png); Escribir("logo.png", m.ToArray()); } } }
-    void AbrirConfiguracion() { if (GetForegroundWindow() != Handle) Traer(true); Mandar(new { op = "config", n = 6 }); }
+    void AbrirConfiguracion(int n) { if (GetForegroundWindow() != Handle) Traer(true); Mandar(new { op = "config", n = n }); }
     void GuardarGeneral() { Escribir("general.json", Encoding.UTF8.GetBytes(js.Serialize(general))); }
 }

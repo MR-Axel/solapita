@@ -23,6 +23,41 @@ def mensaje(meminfo):
     return {'op': 'ram', 'usada': (total - libre) / 1048576, 'total': total / 1048576, 'uso': int((total - libre) * 100 / total)}
 
 
+def bateria(raiz='/sys/class/power_supply'):
+    """(porcentaje, cargando, segundos que quedan o -1) de la primera batería de la PC; None si no tiene."""
+    try:
+        nombres = sorted(os.listdir(raiz))
+    except OSError:
+        return None
+    for d in nombres:
+        v = {}
+        for k in ('type', 'scope', 'capacity', 'status', 'energy_now', 'power_now', 'charge_now', 'current_now'):
+            try:
+                with open(os.path.join(raiz, d, k)) as f:
+                    v[k] = f.read().strip()
+            except OSError:
+                pass
+        if v.get('type') != 'Battery' or v.get('scope') == 'Device' or not v.get('capacity', '').isdigit():
+            continue  # la de un mouse o unos auriculares no cuenta
+        carga, faltan = v.get('status') in ('Charging', 'Full', 'Not charging'), -1
+        for hay, gasta in (('energy_now', 'power_now'), ('charge_now', 'current_now')):
+            if not carga and v.get(hay, '').isdigit() and v.get(gasta, '').isdigit() and int(v[gasta]) > 0:
+                faltan = int(v[hay]) * 3600 // int(v[gasta])
+                break
+        return min(100, int(v['capacity'])), carga, faltan
+    return None
+
+
+def mensaje_bateria(b):
+    n, carga, faltan = b
+    d = '%s: %d %%' % (T('Batería'), n)
+    if carga:
+        d += ', ' + T('cargada' if n >= 99 else 'cargando')
+    elif faltan > 0:
+        d += ', ' + T('quedan {0} h {1} min').format(faltan // 3600, faltan // 60 % 60)
+    return {'op': 'bateria', 'n': n, 'carga': carga, 'dice': d}
+
+
 def tiempos(stat):
     """(quieto, todo) del procesador, del primer renglón de /proc/stat."""
     v = [int(x) for x in stat.split('\n', 1)[0].split()[1:9]]
@@ -99,11 +134,25 @@ def iniciar(n):
     usos = {'mirando': False, 'lista': None, 'todo': 0, 'cuando': 0.0}
     nombres = {}
 
+    pila = {'dicha': None, 'proxima': 0.0}
+
     def listo(*a):
         proxima[0] = 0
+        pila.update(dicha=None, proxima=0.0)
+
+    def energia(ahora):
+        if estado.cerrado or ahora < pila['proxima'] or not estado.visible():
+            return
+        pila['proxima'] = ahora + 5
+        b = bateria()
+        m = mensaje_bateria(b) if b else None
+        if m and m != pila['dicha']:
+            pila['dicha'] = m
+            n.mandar(m)
 
     def pulso(*a):
         ahora = time.monotonic()
+        energia(ahora)
         if estado.cerrado or estado.jugando or ahora < proxima[0] or not estado.visible() or not (estado.activo('ram') or estado.activo('cpu')):
             return
         m = mensaje(_leer('/proc/meminfo'))

@@ -82,7 +82,7 @@ class Comandos(ConCarpeta):
         self.assertEqual(argv[-1], '-')
         self.assertFalse(any(self.MALO in a for a in argv))
         self.assertEqual([f.name for f in hechos], ['captura.jpg', 'abierta2.jpg'])
-        self.assertTrue(entrada.decode().startswith(ia.SISTEMA + '\n\nLa primera imagen es la captura del juego.'))
+        self.assertTrue(entrada.decode().startswith(ia.ORDENES + '\n\nLa primera imagen es la captura del juego.'))
 
     def test_antigravity_en_caja(self):
         argv, entrada, _ = self.armar('antigravity')

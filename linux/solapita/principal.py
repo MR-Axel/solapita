@@ -15,7 +15,7 @@ from solapita import idiomas, sistema
 
 APP_ID = 'io.github.mr_axel.Solapita'
 MODULOS = ('sistema', 'accesos', 'clima', 'luz', 'red', 'musica', 'calendarios', 'memoria',
-           'captura', 'fijadas', 'mesas', 'mods', 'ia', 'juego', 'sigue')
+           'captura', 'fijadas', 'mesas', 'mods', 'ia', 'juego', 'acciones', 'macros', 'sigue')
 
 
 def opciones(args):
@@ -24,6 +24,7 @@ def opciones(args):
     p.add_argument('--juego', action='store_true', help='abre el panel del modo juego')
     p.add_argument('--recorte', action='store_true', help='recorta la pantalla')
     p.add_argument('--fija', type=int, metavar='N', help='abre o minimiza lo fijado con ese número')
+    p.add_argument('--macro', type=int, metavar='N', help='corre la pregunta guardada en la tecla N')
     p.add_argument('--datos', metavar='DIR', help='carpeta de datos de prueba')
     p.add_argument('--visible', action='store_true', help='en prueba: dibujar en pantalla')
     p.add_argument('--salir', action='store_true', help='cierra la que está abierta')
@@ -119,9 +120,11 @@ def main(argv=None):
                     n.registro('sin %s: el módulo no cargó' % clave)
         if o.fija and not nueva:
             n.en_ui(n.compartido.get('atajo_fija', lambda k: None), o.fija)
+        if o.macro and not nueva:
+            n.en_ui(n.compartido.get('atajo_macro', lambda k: None), o.macro)
         if o.frente:
             v.al_frente()
-        elif not nueva and not (o.juego or o.recorte or o.fija):
+        elif not nueva and not (o.juego or o.recorte or o.fija or o.macro):
             v.al_frente(alternar=False)  # abrirla de nuevo desde el menú la trae
         return 0
 

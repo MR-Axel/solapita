@@ -36,5 +36,6 @@
 "Abrir el Monitor del sistema": ["Open System Monitor", "Abrir o Monitor do sistema"],
 "De Ubuntu": ["From Ubuntu", "Do Ubuntu"],
 "Sistema": ["System", "Sistema"],
-"No encontré una terminal. Abrí una y escribí: ": ["I couldn't find a terminal. Open one and type: ", "Não encontrei um terminal. Abra um e digite: "]
+"No encontré una terminal. Abrí una y escribí: ": ["I couldn't find a terminal. Open one and type: ", "Não encontrei um terminal. Abra um e digite: "],
+"Solapita: pregunta guardada F": ["Solapita: saved question F", "Solapita: pergunta salva F"]
 }
