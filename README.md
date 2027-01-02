@@ -19,7 +19,7 @@ Ubuntu 22.04, 24.04 y 26.04 con GNOME: `sudo apt install ./solapita-ubuntu.deb`.
 ## Qué tiene
 
 - **Buscador** con Google, Perplexity, ChatGPT, Claude, YouTube, Maps, Wikipedia y GitHub.
-- **Reloj, cronómetro y temporizador.** Siguen corriendo con la barra escondida.
+- **Reloj, cronómetro y temporizador.** Siguen corriendo con Solapita escondida.
 - **Clima** de la ciudad que elijas, sin usar tu ubicación.
 - **Accesos** a programas y páginas, con un set de íconos.
 - **En español, inglés y portugués.** Toma el idioma de Windows y se cambia en Configuración.
@@ -57,7 +57,7 @@ Hasta la 1.20 había un instalador `.exe`. Defender lo marcaba como `Wacatac.B!m
 
 | Atajo | Qué hace |
 |---|---|
-| `Ctrl+Alt+B` | Trae la barra al frente |
+| `Ctrl+Alt+B` | Trae Solapita al frente |
 | `Ctrl+Alt+S` | Recorta la pantalla sin salir del juego: fijar, copiar o preguntarle a la IA |
 | `Ctrl+Alt+J` | En un juego: saca una captura y abre el chat |
 | `Ctrl+Alt+1` a `9` | Abre y minimiza lo que fijaste |
@@ -116,7 +116,7 @@ Los que armás desde una guía ajena son para tu uso. Para compartir uno, escrib
 - **GitHub:** una vez por día se fija si hay una versión nueva. Si hay una, aparece un cartel que abre la página de descarga. La app no baja ni ejecuta nada por su cuenta.
 - **Tu IA:** cuando apretás Enter recibe la pregunta, la captura, la ficha del juego y lo que hay en las ventanas fijadas abiertas. Las de correo y mensajes conocidos arrancan apagadas.
 - **Las páginas fijadas** guardan sus sesiones en una carpeta aparte. "Cerrar todas", en Configuración, las borra.
-- En Windows 11, "Ocultar la hora de Windows" viene prendido: cambia ese ajuste mientras la barra está en el escritorio y lo repone al cerrarla.
+- En Windows 11, "Ocultar la hora de Windows" viene prendido: cambia ese ajuste mientras Solapita está en el escritorio y lo repone al cerrarla.
 
 ## Compilar
 

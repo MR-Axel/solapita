@@ -302,7 +302,7 @@ partial class Solapita : Form {
         if (tira == null) {
             tira = new Pestana();
             tira.MouseDown += delegate { BeginInvoke((Action)delegate { Ajustar(false, false); }); };
-            new ToolTip().SetToolTip(tira, Idi.T("Mostrar la barra"));
+            new ToolTip().SetToolTip(tira, Idi.T("Mostrar Solapita"));
         }
         bool v = escondida && !Sola && (!Visible || yendose) && !PantallaCompleta() && !Tapada();
         if (tira.Visible != v) tira.Visible = v;

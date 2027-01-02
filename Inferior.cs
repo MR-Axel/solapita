@@ -539,6 +539,6 @@ partial class Solapita {
         Escribir("logo.txt", Encoding.UTF8.GetBytes(v)); logo = v; LeerLogo(); foreach (Inferior b in Barras) b.Repintar(); AvisarGeneral();
     }
     void GuardarLogo(string f) { using (Image i = Path.GetExtension(f).ToLower() == ".ico" ? (Image)new Icon(f, 256, 256).ToBitmap() : Image.FromFile(f)) using (Bitmap b = new Bitmap(128, 128)) { using (Graphics g = Graphics.FromImage(b)) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality; float k = Math.Min(128f / i.Width, 128f / i.Height); g.DrawImage(i, (128 - i.Width * k) / 2, (128 - i.Height * k) / 2, i.Width * k, i.Height * k); } using (MemoryStream m = new MemoryStream()) { b.Save(m, System.Drawing.Imaging.ImageFormat.Png); Escribir("logo.png", m.ToArray()); } } }
-    void AbrirConfiguracion() { if (GetForegroundWindow() != Handle) Traer(true); Mandar(new { op = "solapa", n = 0 }); Mandar(new { op = "config" }); }
+    void AbrirConfiguracion() { if (GetForegroundWindow() != Handle) Traer(true); Mandar(new { op = "config", n = 6 }); }
     void GuardarGeneral() { Escribir("general.json", Encoding.UTF8.GetBytes(js.Serialize(general))); }
 }
