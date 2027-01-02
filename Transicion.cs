@@ -109,7 +109,7 @@ partial class Solapita {
         bool asoma = Programa.BarraDePrueba > 0 || h != IntPtr.Zero && Programa.BarraDePrueba < 0 && IsWindowVisible(h) && GetWindowRect(h, out r) && r.r - r.l > r.b - r.t && r.b > s.Bottom - 2 && r.t > s.Top + s.Height / 2 && r.t < s.Bottom - (int)(20 * e);
         return asoma ? (int)(60 * e) : m;
     }
-    bool Unida { get { return inf != null && general["une"] && BordeDe == 3 && !Compacta; } } bool Pegada { get { return Unida && !general["flota"]; } } int esquinas = -1;
+    bool Unida { get { return inf != null && general["une"] && !general["auto"] && BordeDe == 3 && !Compacta; } } bool Pegada { get { return Unida && !general["flota"]; } } int esquinas = -1;
     // unida a la barra de abajo no lleva borde propio, y pegada a los bordes tampoco esquinas redondas
     void Esquinas() { int q = (Unida ? 1 : 0) + (Pegada ? 2 : 0) + (Oscuro() ? 4 : 0); if (q == esquinas) return; esquinas = q; int r = Pegada ? 1 : 2; DwmSetWindowAttribute(Handle, 33, ref r, 4); int c = Unida ? ColorTranslator.ToWin32(Oscuro() ? Color.FromArgb(27, 33, 38) : Color.FromArgb(238, 242, 245)) : -1; DwmSetWindowAttribute(Handle, 34, ref c, 4); }
     void Ubicar() {

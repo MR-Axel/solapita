@@ -442,7 +442,7 @@ partial class Solapita {
     string Elegido(string k) { string v; return !general[Llaves[k]] ? "no" : dondes.TryGetValue(k, out v) ? v : "auto"; }
     void PonerDonde(string k, string v) { if (!Llaves.ContainsKey(k) || Array.IndexOf(new[] { "auto", "barra", "costado", "no" }, v) < 0) return; general[Llaves[k]] = v != "no"; if (v != "no") dondes[k] = v; GuardarGeneral(); Escribir("donde.json", Encoding.UTF8.GetBytes(js.Serialize(dondes))); AvisarGeneral(); PonerInferior(); }
     string DondeVa(string k) {
-        string v = Elegido(k); if (v != "auto") return v; if (!seVeCostado || tope != null) return "barra";
+        string v = Elegido(k); if (v != "auto") return v; if (!seVeCostado || tope != null || general["auto"]) return "barra"; // si Solapita aparece y se va, la barra no cambia cada vez
         // sonido, avisos e íconos ocultos quedan en la barra solo si ocupa todo el ancho: en una angosta estorban
         return k == "sonido" || k == "avisos" || k == "bandeja" ? anchoAbajo < 100 ? "costado" : "barra" : "costado";
     }
@@ -472,7 +472,7 @@ partial class Solapita {
         if (inf == null) return; bool real = !inf.DePrueba; PonerTeclas(false); CerrarPaneles(); if (bandejaW != null) { bandejaW.Dispose(); bandejaW = null; } foreach (Inferior b in Barras) b.Close(); inf = tope = toco = null; asomaDesde = DateTime.MaxValue; if (!cerrando) AvisarPie(); if (!real) return; BarraWindows.Volver(estadoWindows == "" ? "0" : estadoWindows); try { File.Delete(Path.Combine(datos, "barrawindows.txt")); } catch (IOException) { } if (!cerrando) HoraWindows();
     }
     void DatosInferior() {
-        bool cerca = general["une"] && seVeCostado && !chat && BordeDe == 3 && !Compacta; HashSet<string> van = new HashSet<string> { "inicio" }; if (general["bbuscar"]) van.Add("buscar"); foreach (string k in Llaves.Keys) if (DondeVa(k) == "barra") van.Add(k);
+        bool cerca = general["une"] && !general["auto"] && seVeCostado && !chat && BordeDe == 3 && !Compacta; HashSet<string> van = new HashSet<string> { "inicio" }; if (general["bbuscar"]) van.Add("buscar"); foreach (string k in Llaves.Keys) if (DondeVa(k) == "barra") van.Add(k);
         foreach (Inferior b in Barras) {
             b.Propio = Propio; b.Flota = general["flota"]; b.Ancho = anchoAbajo; b.Borde = b.Tope ? 1 : BordeDe; b.Junto = cerca && !b.Tope ? sitio.X - Programa.Corrida : -1; b.Muestra = tope == null || b.Tope ? van : new HashSet<string>(); b.Quita = tope == null || b.Tope ? 0 : tope.Total;
             b.UsoRam = usoRam; b.UsoCpu = usoCpu; b.TextoRed = redInf; b.NivelRed = nivelInf; b.Alfa = (byte)(255 * (100 - claraBarra) / 100); b.Centro = general["bcentro"]; b.LunaOn = luz.on && luzPuesta > 0;
