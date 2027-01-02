@@ -175,7 +175,7 @@ class Ventana:
 
         self.tira = Borde('Solapita, pestaña', lambda e: None, lambda e: None,
                           clic=lambda: self.ajustar(False, False), dibujo=self._pestana)
-        self.tira.set_tooltip_text(T('Mostrar Solapita'))
+        self.tira.set_tooltip_text(T('Mostrar el panel'))
         self.franja = Borde('Solapita, borde', self._toca_borde, self._deja_borde)
 
         pantalla, display = w.get_screen(), w.get_display()
@@ -225,7 +225,7 @@ class Ventana:
 
     def cambiar_idioma(self):
         self._guiones()
-        self.tira.set_tooltip_text(T('Mostrar Solapita'))
+        self.tira.set_tooltip_text(T('Mostrar el panel'))
         if self._indicador:
             self._indicador.set_menu(self._menu())
         self.web.reload()

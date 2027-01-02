@@ -57,7 +57,7 @@ Hasta la 1.20 había un instalador `.exe`. Defender lo marcaba como `Wacatac.B!m
 
 | Atajo | Qué hace |
 |---|---|
-| `Ctrl+Alt+B` | Trae Solapita al frente |
+| `Ctrl+Alt+B` | Trae el panel lateral al frente |
 | `Ctrl+Alt+S` | Recorta la pantalla sin salir del juego: fijar, copiar o preguntarle a la IA |
 | `Ctrl+Alt+J` | En un juego: saca una captura y abre el chat |
 | `Ctrl+Alt+1` a `9` | Abre y minimiza lo que fijaste |

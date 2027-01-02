@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 // Las solapas de Configuración: salen de atrás de la barra hacia la izquierda y se guardan al volver
 class Solapas : Form {
-    static readonly string[] Nombres = { "Solapita", "Mostrar", "Fijar", "Accesos", "Calendarios", "Juegos", "Barras" };
+    static readonly string[] Nombres = { "Panel lateral", "Mostrar", "Fijar", "Accesos", "Calendarios", "Juegos", "Barras" };
     static readonly int[] Orden = { 0, 6, 1, 2, 3, 4, 5 }; // en qué orden se ven; el número es el de la sección
     const int Alto = 44, Paso = 50, Lleno = 146; // en puntos de 96 por pulgada
     readonly float e; readonly double[] ancho = new double[7]; readonly Timer t = new Timer { Interval = 15 };
