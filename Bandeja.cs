@@ -18,12 +18,14 @@ class Bandeja : IDisposable {
     public Bandeja() {
         proc = Llega; Clase c = new Clase { proc = Marshal.GetFunctionPointerForDelegate(proc), inst = GetModuleHandle(null), nombre = "Shell_TrayWnd" }; c.cb = Marshal.SizeOf(c); clase = RegisterClassEx(ref c);
         ventana = CreateWindowEx(0x08000088, "Shell_TrayWnd", "", 0x80000000, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, c.inst, IntPtr.Zero); if (ventana == IntPtr.Zero) return;
-        ChangeWindowMessageFilterEx(ventana, 0x4A, 1, IntPtr.Zero); Adelante(); Aviso = DateTime.UtcNow; SendNotifyMessage(new IntPtr(0xffff), RegisterWindowMessage("TaskbarCreated"), IntPtr.Zero, IntPtr.Zero); // les pide a los programas que vuelvan a anotarse
+        ChangeWindowMessageFilterEx(ventana, 0x4A, 1, IntPtr.Zero); esta = this; Adelante(); Aviso = DateTime.UtcNow; SendNotifyMessage(new IntPtr(0xffff), RegisterWindowMessage("TaskbarCreated"), IntPtr.Zero, IntPtr.Zero); // les pide a los programas que vuelvan a anotarse
     }
     public bool Anda { get { return ventana != IntPtr.Zero; } }
     // los programas buscan la primera: tiene que estar por encima de la de Windows
     public void Adelante() { if (ventana != IntPtr.Zero && FindWindow("Shell_TrayWnd", null) != ventana) SetWindowPos(ventana, new IntPtr(-1), 0, 0, 0, 0, 0x13); }
-    public void Dispose() { if (ventana != IntPtr.Zero) DestroyWindow(ventana); if (clase != 0) UnregisterClass("Shell_TrayWnd", GetModuleHandle(null)); foreach (Icono i in Iconos) if (i.img != null) i.img.Dispose(); Iconos.Clear(); }
+    // Windows no aplica lo que le pide una barra si el pedido pasa por esta ventana desde el mismo programa: se corre mientras tanto
+    static Bandeja esta; public static IntPtr Pedir(uint m, ref BarraWindows.Dato d) { Bandeja b = esta; if (b != null) SetWindowPos(b.ventana, new IntPtr(1), 0, 0, 0, 0, 0x13); try { return BarraWindows.SHAppBarMessage(m, ref d); } finally { if (b != null) b.Adelante(); } }
+    public void Dispose() { if (esta == this) esta = null; if (ventana != IntPtr.Zero) DestroyWindow(ventana); if (clase != 0) UnregisterClass("Shell_TrayWnd", GetModuleHandle(null)); foreach (Icono i in Iconos) if (i.img != null) i.img.Dispose(); Iconos.Clear(); }
     IntPtr Llega(IntPtr h, uint m, IntPtr w, IntPtr l) {
         if (m == 0x4A) {
             bool mio = false; try { Copia c = (Copia)Marshal.PtrToStructure(l, typeof(Copia)); if (c.que == new IntPtr(1) && c.cb >= 8 + 952) mio = Anotar(c.p); } catch (Exception) { }
@@ -90,10 +92,10 @@ class Ocultos : Form {
         lugar = donde(W, H); using (Bitmap m = Dibujo()) Pestana.Subir(Handle, m, lugar.Location, 255);
     }
     public Bitmap Dibujo() {
-        bool os = Solapita.Oscuro(); Bitmap m = new Bitmap(W, H, System.Drawing.Imaging.PixelFormat.Format32bppPArgb); Color pasa = os ? Color.FromArgb(46, 56, 63) : Color.FromArgb(217, 226, 231), suave = os ? Color.FromArgb(160, 172, 180) : Color.FromArgb(80, 94, 104);
+        bool os = Solapita.Oscuro(); Bitmap m = new Bitmap(W, lugar.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb); Color pasa = os ? Color.FromArgb(46, 56, 63) : Color.FromArgb(217, 226, 231), suave = os ? Color.FromArgb(160, 172, 180) : Color.FromArgb(80, 94, 104);
         using (Graphics g = Graphics.FromImage(m)) {
             g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
-            using (GraphicsPath p = Inferior.Redondo(new RectangleF(.5f, .5f, W - 1, H - 1), 13 * e)) { using (SolidBrush q = new SolidBrush(os ? Color.FromArgb(27, 33, 38) : Color.FromArgb(238, 242, 245))) g.FillPath(q, p); using (Pen f = new Pen(os ? Color.FromArgb(34, 255, 255, 255) : Color.FromArgb(44, 20, 30, 40), 1)) g.DrawPath(f, p); }
+            using (GraphicsPath p = Inferior.Redondo(new RectangleF(.5f, .5f, W - 1, lugar.Height - 1), 13 * e)) { using (SolidBrush q = new SolidBrush(os ? Color.FromArgb(27, 33, 38) : Color.FromArgb(238, 242, 245))) g.FillPath(q, p); using (Pen f = new Pen(os ? Color.FromArgb(34, 255, 255, 255) : Color.FromArgb(44, 20, 30, 40), 1)) g.DrawPath(f, p); }
             for (int i = 0; i < l.Count; i++) { RectangleF z = new RectangleF((Bo + i % col * Ce + 2) * e, (Bo + i / col * Ce + 2) * e, (Ce - 4) * e, (Ce - 4) * e); if (i == sobre) using (GraphicsPath p = Inferior.Redondo(z, 9 * e)) using (SolidBrush q = new SolidBrush(pasa)) g.FillPath(q, p); float t = 20 * e; g.DrawImage(l[i].img, (float)Math.Round(z.X + (z.Width - t) / 2), (float)Math.Round(z.Y + (z.Height - t) / 2), t, t); }
             using (Font f = new Font("Segoe UI", 12 * e, FontStyle.Regular, GraphicsUnit.Pixel)) using (StringFormat c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter }) {
                 if (l.Count == 0) using (SolidBrush q = new SolidBrush(suave)) g.DrawString(Idi.T("No hay íconos"), f, q, new RectangleF(0, Bo * e, W, Ce * e), c);

@@ -575,5 +575,8 @@
 "Son las ":["It's ", "Agora são "],
 "Sugerir una mejora":["Suggest an improvement", "Sugerir uma melhoria"],
 "Sin instalar nada":["Without installing anything", "Sem instalar nada"],
-"¿Te serviría? Contame":["Would it help you? Tell me", "Seria útil? Me conte"]
+"¿Te serviría? Contame":["Would it help you? Tell me", "Seria útil? Me conte"],
+"Menú de inicio":["Start menu", "Menu Iniciar"],
+"También con la tecla Windows":["Also with the Windows key", "Também com a tecla Windows"],
+"Windows + S":["Windows + S", "Windows + S"]
 }

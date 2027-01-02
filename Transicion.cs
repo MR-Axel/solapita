@@ -98,6 +98,9 @@ partial class Solapita {
 
     // ---- lugar: si la barra de Windows está escondida se aprovecha todo el alto, y cuando asoma se le deja lugar
     Rectangle sitio; string sitioDe = "";
+    // empieza debajo de la barra de arriba, con la misma separación que tiene ella del borde
+    Rectangle Libre() { Rectangle a = Screen.PrimaryScreen.WorkingArea, s = Screen.PrimaryScreen.Bounds; if (Programa.BarraDePrueba >= 0) a.Height = s.Bottom - a.Top; Inferior b = tope ?? (inf != null && BordeDe == 1 ? inf : null); if (b != null && a.Top < s.Top + b.Total) { a.Height -= s.Top + b.Total - a.Top; a.Y = s.Top + b.Total; } return a; }
+    int Arriba0(float e) { return Pegada || inf != null && general["flota"] && (tope != null || BordeDe == 1) ? 0 : (int)(12 * e); }
     int Abajo(Rectangle a, Rectangle s, float e) {
         // con la barra angosta al medio, el costado está libre: se aprovecha hasta abajo
         if (inf != null && !Unida && !Compacta && BordeDe == 3 && inf.Lugar.Width > 0 && inf.Lugar.Right + (int)(12 * e) <= sitio.X) return a.Bottom - s.Bottom + (int)((general["flota"] ? 6 : 12) * e);
@@ -110,11 +113,11 @@ partial class Solapita {
     // unida a la barra de abajo no lleva borde propio, y pegada a los bordes tampoco esquinas redondas
     void Esquinas() { int q = (Unida ? 1 : 0) + (Pegada ? 2 : 0) + (Oscuro() ? 4 : 0); if (q == esquinas) return; esquinas = q; int r = Pegada ? 1 : 2; DwmSetWindowAttribute(Handle, 33, ref r, 4); int c = Unida ? ColorTranslator.ToWin32(Oscuro() ? Color.FromArgb(27, 33, 38) : Color.FromArgb(238, 242, 245)) : -1; DwmSetWindowAttribute(Handle, 34, ref c, 4); }
     void Ubicar() {
-        Rectangle a = Screen.PrimaryScreen.WorkingArea, s = Screen.PrimaryScreen.Bounds; if (Programa.BarraDePrueba >= 0) a.Height = s.Bottom - a.Top; float e = Escala(); int n = (int)(332 * anchoBarra / 100.0 * e), m = Pegada ? 0 : (int)(12 * e), b = Abajo(a, s, e); if (IsHandleCreated) Esquinas();
-        sitioDe = a + "|" + b + Pegada; sitio = new Rectangle(a.Right - n - m + Programa.Corrida, a.Top + m, n, a.Height - m - b); if (Compacta) { sitioDe = "compacta" + n; sitio = (tope ?? inf).Donde("hora", n, Math.Min((int)(780 * e), a.Height - 2 * m)); } Corre(); SolapasAlDia();
+        Rectangle a = Libre(), s = Screen.PrimaryScreen.Bounds; float e = Escala(); int n = (int)(332 * anchoBarra / 100.0 * e), m = Pegada ? 0 : (int)(12 * e), b = Abajo(a, s, e); if (IsHandleCreated) Esquinas();
+        sitioDe = a + "|" + b + Pegada + Arriba0(e); sitio = new Rectangle(a.Right - n - m + Programa.Corrida, a.Top + Arriba0(e), n, a.Height - Arriba0(e) - b); if (Compacta) { sitioDe = "compacta" + n; sitio = (tope ?? inf).Donde("hora", n, Math.Min((int)(780 * e), a.Height - 2 * m)); } Corre(); SolapasAlDia();
     }
     void RevisarLugar() {
-        if (chat || !Visible || Compacta && sitioDe.StartsWith("compacta")) return; Rectangle a = Screen.PrimaryScreen.WorkingArea, s = Screen.PrimaryScreen.Bounds; if (Programa.BarraDePrueba >= 0) a.Height = s.Bottom - a.Top; if (a + "|" + Abajo(a, s, Escala()) + Pegada != sitioDe) Ubicar();
+        if (chat || !Visible || Compacta && sitioDe.StartsWith("compacta")) return; Rectangle a = Libre(), s = Screen.PrimaryScreen.Bounds; if (a + "|" + Abajo(a, s, Escala()) + Pegada + Arriba0(Escala()) != sitioDe) Ubicar();
     }
 
     // ---- transición: entra desde el borde y se va hacia él

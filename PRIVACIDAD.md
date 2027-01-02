@@ -35,6 +35,7 @@ Solapita usa la IA que ya tenés instalada, con tu cuenta. Cuando apretás Enter
 
 - Las capturas se sacan cuando vos usás un atajo o copiás una imagen. Quedan en memoria. Si fijás una mientras jugás, se guarda en tu PC para volver a mostrarla con ese juego.
 - Mientras escribís en el panel de un juego, Solapita recibe las teclas para que no lleguen al juego. No las guarda ni las manda a ningún lado hasta que apretás Enter.
+- Si Solapita reemplaza la barra de Windows, mira cuándo apretás la tecla Windows, para abrir Inicio o el buscador. De las demás teclas solo le importa si se apretó alguna en el medio: no anota cuál. Con un juego o un video a pantalla completa no mira nada.
 
 ## Contacto
 
@@ -64,7 +65,7 @@ As with any connection, those services see your IP address.
 
 **The chat with your AI:** Solapita uses the AI you already have installed, with your account. When you press Enter, that AI receives the question, the screenshot if you attached one, the notes about the game and what you have pinned. Above the box you see what is included and you can remove it. The privacy policy of the AI you choose applies. The chat is deleted from Solapita when you close the game.
 
-**Screenshots and keyboard:** screenshots are taken when you use a shortcut or copy an image, and they stay in memory. If you pin one while playing, it is saved on your PC to show it again with that game. While you type in the panel of a game, Solapita receives the keys so they don't reach the game. It doesn't store them or send them anywhere until you press Enter.
+**Screenshots and keyboard:** screenshots are taken when you use a shortcut or copy an image, and they stay in memory. If you pin one while playing, it is saved on your PC to show it again with that game. While you type in the panel of a game, Solapita receives the keys so they don't reach the game. It doesn't store them or send them anywhere until you press Enter. If Solapita replaces the Windows taskbar, it watches for the Windows key, to open Start or the search. For every other key it only matters whether one was pressed in between: it doesn't note which.
 
 **Contact:** [open an issue](https://github.com/MR-Axel/solapita/issues). Last updated: December 31, 2026.
 
@@ -90,6 +91,6 @@ Como em qualquer conexão, esses serviços veem o seu endereço IP.
 
 **O chat com a sua IA:** o Solapita usa a IA que você já tem instalada, com a sua conta. Ao apertar Enter, essa IA recebe a pergunta, a captura se você anexou, a ficha do jogo e o que estiver fixado. Acima da caixa você vê o que será incluído e pode tirar. Vale a política de privacidade da IA que você escolher. A conversa é apagada do Solapita ao fechar o jogo.
 
-**Capturas e teclado:** as capturas são feitas quando você usa um atalho ou copia uma imagem, e ficam na memória. Se você fixar uma enquanto joga, ela é salva no seu PC para aparecer de novo com esse jogo. Enquanto você digita no painel de um jogo, o Solapita recebe as teclas para que não cheguem ao jogo. Não guarda nem envia nada até você apertar Enter.
+**Capturas e teclado:** as capturas são feitas quando você usa um atalho ou copia uma imagem, e ficam na memória. Se você fixar uma enquanto joga, ela é salva no seu PC para aparecer de novo com esse jogo. Enquanto você digita no painel de um jogo, o Solapita recebe as teclas para que não cheguem ao jogo. Não guarda nem envia nada até você apertar Enter. Se o Solapita substitui a barra do Windows, ele vê quando você aperta a tecla Windows, para abrir o Iniciar ou a busca. Das outras teclas só importa se alguma foi apertada no meio: não anota qual.
 
 **Contato:** [abra uma issue](https://github.com/MR-Axel/solapita/issues). Última atualização: 31 de dezembro de 2026.

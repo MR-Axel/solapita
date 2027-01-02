@@ -13,7 +13,7 @@ using System.Windows.Forms;
 class Lanzador : Form {
     public class Cosa { public string n = "", id = "", dice = "", clave = ""; public IntPtr h; public Action abre; public char letra; }
     static List<Cosa> programas; static DateTime leidos; static readonly Dictionary<string, Bitmap> iconos = new Dictionary<string, Bitmap>();
-    readonly TextBox q = new TextBox(); readonly float e; List<Cosa> l = new List<Cosa>(); int va, corre; readonly bool todo; readonly Func<int, int, Rectangle> donde; int Ver { get { return todo ? 9 : 8; } } int Pie { get { return todo ? 46 : 0; } } readonly List<Cosa> ventanas; readonly Action<string> abrir; readonly Action<Exception> registra; readonly bool os = Solapita.Oscuro(), quieta;
+    readonly TextBox q = new TextBox(); readonly float e; List<Cosa> l = new List<Cosa>(); int va, corre, alto; readonly bool todo; readonly Func<int, int, Rectangle> donde; int Ver { get { return todo ? 9 : 8; } } int Pie { get { return todo ? 46 : 0; } } readonly List<Cosa> ventanas; readonly Action<string> abrir; readonly Action<Exception> registra; readonly bool os = Solapita.Oscuro(), quieta;
     const int An = 440, Arriba = 62, Fila = 44, Bo = 10;
     // la lista se arma aparte: la primera vez tarda un poco y no tiene que frenar nada
     public static void Leer(Action<Exception> registra) {
@@ -46,11 +46,11 @@ class Lanzador : Form {
     int Cual(int y) { float k = y / e - Arriba; int i = k < 0 ? -1 : (int)(k / Fila); return i < 0 || i >= Ver || i + corre >= l.Count ? -1 : i + corre; }
     void Correr(int n) { n = Math.Max(0, Math.Min(Math.Max(0, l.Count - Ver), n)); if (n != corre) { corre = n; Invalidate(); } }
     void Seguir() { if (va < corre) corre = va; else if (va >= corre + Ver) corre = va - Ver + 1; Invalidate(); }
-    bool EnApagar(Point p) { return todo && p.Y > Height - (Pie - 2) * e && p.X > Width - 130 * e; }
+    bool EnApagar(Point p) { return todo && p.Y > alto - (Pie - 2) * e && p.X > Width - 130 * e; }
     ContextMenuStrip menu; void Apagado() {
         menu = Inferior.Menu(); Action<string, Action> uno = (n, a) => menu.Items.Add(Idi.T(n), null, delegate { Close(); try { if (!quieta) a(); } catch (Exception x) { registra(x); } });
         uno("Bloquear", () => LockWorkStation()); uno("Suspender", () => Application.SetSuspendState(PowerState.Suspend, false, false)); uno("Reiniciar la PC", () => Sistema("/r /t 0")); uno("Apagar", () => Sistema("/s /t 0"));
-        ContextMenuStrip c = menu; Menus.Vestir(c); c.Closed += delegate { menu = null; BeginInvoke((Action)c.Dispose); }; c.Show(this, new Point(Width - (int)(10 * e), Height - (int)(Pie * e)), ToolStripDropDownDirection.AboveLeft);
+        ContextMenuStrip c = menu; Menus.Vestir(c); c.Closed += delegate { menu = null; BeginInvoke((Action)c.Dispose); }; c.Show(this, new Point(Width - (int)(10 * e), alto - (int)(Pie * e)), ToolStripDropDownDirection.AboveLeft);
     }
     static void Sistema(string a) { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("shutdown.exe", a) { UseShellExecute = false, CreateNoWindow = true }).Dispose(); }
     void Elegir(int i) { if (i < 0 || i >= l.Count) return; Cosa c = l[i]; Close(); try { if (c.abre != null) c.abre(); else abrir("shell:AppsFolder\\" + c.id); } catch (Exception x) { registra(x); } }
@@ -63,7 +63,7 @@ class Lanzador : Form {
             p.Sort((x, y) => { int k = y.Key.CompareTo(x.Key); return k != 0 ? k : x.Value.n.Length != y.Value.n.Length ? x.Value.n.Length.CompareTo(y.Value.n.Length) : string.Compare(x.Value.n, y.Value.n, StringComparison.CurrentCultureIgnoreCase); }); foreach (KeyValuePair<int, Cosa> c in p) if (r.Count < 6) r.Add(c.Value);
             r.Add(new Cosa { n = Idi.T("Buscar \"{0}\" en la web", t), letra = 'w', abre = delegate { abrir("https://www.google.com/search?q=" + Uri.EscapeDataString(t)); } }); r.Add(new Cosa { n = Idi.T("Buscar \"{0}\" en mis archivos", t), letra = 'a', abre = delegate { abrir("search-ms:query=" + Uri.EscapeDataString(t) + "&crumb=location:" + Uri.EscapeDataString(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))); } });
         }
-        l = r; if (va >= l.Count) va = 0; corre = Math.Max(0, Math.Min(corre, l.Count - Ver)); int W = (int)(An * e), H = (int)((Arriba + (todo ? Ver : Math.Max(1, Math.Min(Ver, l.Count))) * Fila + Bo + Pie) * e); Bounds = donde(W, H); Invalidate();
+        l = r; if (va >= l.Count) va = 0; corre = Math.Max(0, Math.Min(corre, l.Count - Ver)); int W = (int)(An * e), H = (int)((Arriba + (todo ? Ver : Math.Max(1, Math.Min(Ver, l.Count))) * Fila + Bo + Pie) * e); alto = H; Bounds = donde(W, H); Invalidate();
     }
     Bitmap Icono(Cosa c) { string k = c.id != "" ? c.id : c.dice; Bitmap b; if (k == "") return null; if (!iconos.TryGetValue(k, out b)) { b = c.id != "" ? Inferior.DeWindows("shell:AppsFolder\\" + c.id, (int)(28 * e)) : null; iconos[k] = b; } return b; }
     public Func<Cosa, Bitmap> IconoDe;
@@ -78,7 +78,7 @@ class Lanzador : Form {
         using (Font f = new Font("Segoe UI", 14 * e, FontStyle.Regular, GraphicsUnit.Pixel)) using (Font fc = new Font("Segoe UI", 12 * e, FontStyle.Regular, GraphicsUnit.Pixel)) using (SolidBrush ti = new SolidBrush(q.ForeColor)) using (SolidBrush su = new SolidBrush(suave)) using (StringFormat c = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) using (StringFormat d = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap }) {
             if (l.Count == 0) g.DrawString(Idi.T("Escribí el nombre de un programa"), f, su, new RectangleF(24 * e, Arriba * e, (An - 48) * e, Fila * e), c);
             if (l.Count > Ver) { float al = Ver * Fila * e, h = Math.Max(30 * e, al * Ver / l.Count), y = Arriba * e + (al - h) * corre / (l.Count - Ver); using (GraphicsPath p = Inferior.Redondo(new RectangleF((An - 7) * e, y, 4 * e, h), 2 * e)) using (SolidBrush b = new SolidBrush(pasa)) g.FillPath(b, p); }
-            if (todo) { using (Pen p = new Pen(pasa, 1)) g.DrawLine(p, 16 * e, Height - Pie * e, (An - 16) * e, Height - Pie * e); g.DrawString(Environment.UserName, f, ti, new RectangleF(20 * e, Height - Pie * e, 200 * e, Pie * e), c); g.DrawString(Idi.T("Apagar"), f, su, new RectangleF(0, Height - Pie * e, (An - 20) * e, Pie * e), d); float a = g.MeasureString(Idi.T("Apagar"), f).Width, px = (An - 20) * e - a - 20 * e, py = Height - Pie / 2f * e; using (Pen p = new Pen(suave, 1.7f * e) { StartCap = LineCap.Round, EndCap = LineCap.Round }) { g.DrawArc(p, px, py - 7 * e, 14 * e, 14 * e, -55, 290); g.DrawLine(p, px + 7 * e, py - 9 * e, px + 7 * e, py - 2 * e); } }
+            if (todo) { using (Pen p = new Pen(pasa, 1)) g.DrawLine(p, 16 * e, alto - Pie * e, (An - 16) * e, alto - Pie * e); g.DrawString(Environment.UserName, f, ti, new RectangleF(20 * e, alto - Pie * e, 200 * e, Pie * e), c); g.DrawString(Idi.T("Apagar"), f, su, new RectangleF(0, alto - Pie * e, (An - 20) * e, Pie * e), d); float a = g.MeasureString(Idi.T("Apagar"), f).Width, px = (An - 20) * e - a - 20 * e, py = alto - Pie / 2f * e; using (Pen p = new Pen(suave, 1.7f * e) { StartCap = LineCap.Round, EndCap = LineCap.Round }) { g.DrawArc(p, px, py - 7 * e, 14 * e, 14 * e, -55, 290); g.DrawLine(p, px + 7 * e, py - 9 * e, px + 7 * e, py - 2 * e); } }
             for (int i = corre; i < Math.Min(l.Count, corre + Ver); i++) {
                 Cosa x = l[i]; RectangleF z = new RectangleF(Bo * e, (Arriba + (i - corre) * Fila) * e, (An - 2 * Bo) * e, (Fila - 2) * e); if (i == va) using (GraphicsPath p = Inferior.Redondo(z, 9 * e)) using (SolidBrush b = new SolidBrush(pasa)) g.FillPath(b, p);
                 Bitmap ic = Imagen(x); float t = 26 * e; RectangleF r = new RectangleF((float)Math.Round(z.X + 10 * e), (float)Math.Round(z.Y + (z.Height - t) / 2), t, t); if (ic != null) g.DrawImage(ic, r); else if (x.letra == 'a') Carpeta(g, r.X + 3 * e, r.Y + 3 * e, 20 * e, suave); else if (x.letra == 'w') Lupa(g, r.X + 4 * e, r.Y + 4 * e, 18 * e, suave);
