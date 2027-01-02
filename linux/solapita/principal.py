@@ -1,5 +1,6 @@
 """Punto de entrada: instancia única, opciones y carga de los módulos."""
 import argparse
+import gc
 import importlib
 import os
 import sys
@@ -61,6 +62,10 @@ def main(argv=None):
             sistema.limpiar(o.datos)
         return 0
 
+    # la limpieza de memoria va siempre en el hilo principal: si corre en otro y le toca una página web ya cerrada,
+    # WebKit corta el programa entero
+    gc.disable()
+    GLib.timeout_add_seconds(20, lambda: (gc.collect(), True)[1])
     GLib.set_prgname(APP_ID)
     GLib.set_application_name('Solapita')
     from gi.repository import Gtk
