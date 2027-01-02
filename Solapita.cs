@@ -196,7 +196,7 @@ partial class Solapita : Form {
             case "fijar": Ajustar(!fijada, false); break;
             case "esconder": Ajustar(false, true); break;
             case "notas": Escribir("notas.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
-            case "solapas": { bool antes = configurando; configurando = T(m, "v") == "True"; int.TryParse(T(m, "n"), out solapa); SolapasAlDia(); if (antes && !configurando && Visible && Oculta && !porBorde) Acomodar(); break; }
+            case "solapas": { bool antes = configurando; configurando = T(m, "v") == "True"; int.TryParse(T(m, "n"), out solapa); if (Compacta && antes != configurando && !chat) Ubicar(); SolapasAlDia(); if (antes && !configurando && Visible && Oculta && !porBorde) Acomodar(); break; }
             case "idioma": CambiarIdioma(T(m, "v")); break;
             case "ancho": Ensanchar(T(m, "v")); break;
             case "buscar": { string b; if (Buscadores.TryGetValue(T(m, "m"), out b)) Abrir(b.Replace("//es.", "//" + Idi.Codigo + ".") + Uri.EscapeDataString(T(m, "q"))); break; }

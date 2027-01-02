@@ -179,7 +179,6 @@
 "Derecha":["Right", "Direita"],
 "Barra superior":["Top bar", "Barra superior"],
 "Al costado":["On the side", "Ao lado"],
-"Se abre tocando la hora":["Opens by clicking the clock", "Abre ao tocar na hora"],
 "Largo":["Length", "Comprimento"],
 "A un lado":["To one side", "De um lado"],
 "Dónde va cada cosa":["Where each thing goes", "Onde vai cada coisa"],
@@ -566,7 +565,6 @@
 "Menú de inicio":["Start menu", "Menu Iniciar"],
 "También con la tecla Windows":["Also with the Windows key", "Também com a tecla Windows"],
 "Windows + S":["Windows + S", "Windows + S"],
-"En la hora":["In the clock", "No relógio"],
 "Siempre al costado":["Always on the side", "Sempre ao lado"],
 "Barras":["Bars", "Barras"],
 "Barra inferior":["Bottom bar", "Barra inferior"],
@@ -691,5 +689,8 @@
 "Cambia de lugar con la barra":["Swaps with the bar", "Troca de lugar com a barra"],
 "Si elegís el lado de la barra, cambian de lugar":["If you choose the bar's side, they swap", "Se escolher o lado da barra, trocam de lugar"],
 "Si elegís el lado del panel, cambian de lugar":["If you choose the panel's side, they swap", "Se escolher o lado do painel, trocam de lugar"],
-"Ajustes de red":["Network settings", "Ajustes de rede"]
+"Ajustes de red":["Network settings", "Ajustes de rede"],
+"En un ícono":["In an icon", "Em um ícone"],
+"Se abre tocando su ícono en la barra":["Opens by clicking its icon on the bar", "Abre ao tocar no ícone na barra"],
+"Panel: notas, accesos y más":["Panel: notes, shortcuts and more", "Painel: notas, atalhos e mais"]
 }

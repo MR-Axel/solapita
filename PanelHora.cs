@@ -15,7 +15,7 @@ partial class Solapita {
     static readonly Regex Dicho = new Regex("^\\{\"op\":\"(clima|ciudad|ics|gen|reloj|ram|usos|luz|red|bateria)\"", RegexOptions.CultureInvariant);
     // lo último que se le contó a la página, para que la otra arranque igual
     void Anotar(string j) { System.Text.RegularExpressions.Match m = Dicho.Match(j); if (!m.Success) return; dicho[m.Groups[1].Value] = j; if (horaW != null) horaW.Decir(j); }
-    bool HoraArriba { get { return inf != null && !Compacta && (tope != null || Elegido("hora") == "barra") && DondeVa("hora") == "barra"; } }
+    bool HoraArriba { get { return inf != null && (tope != null || Compacta || Elegido("hora") == "barra") && DondeVa("hora") == "barra"; } }
     bool AgendaArriba { get { string v; return HoraArriba && !(dondes.TryGetValue("agenda", out v) && v == "costado"); } }
     int climaT = int.MinValue, climaCod; bool climaDia = true;
     string ClimaBarra { get { return climaT == int.MinValue || !general["clima"] ? "" : (Idi.Cultura == "en-US" ? (int)Math.Round(climaT * 9 / 5.0 + 32) : climaT) + "°"; } }

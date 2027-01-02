@@ -114,7 +114,10 @@ partial class Solapita {
     void Esquinas() { int q = (Unida ? 1 : 0) + (Pegada ? 2 : 0) + (Oscuro() ? 4 : 0); if (q == esquinas) return; esquinas = q; int r = Pegada ? 1 : 2; DwmSetWindowAttribute(Handle, 33, ref r, 4); int c = Unida ? ColorTranslator.ToWin32(Oscuro() ? Color.FromArgb(27, 33, 38) : Color.FromArgb(238, 242, 245)) : -1; DwmSetWindowAttribute(Handle, 34, ref c, 4); }
     void Ubicar() {
         Rectangle a = Libre(), s = Screen.PrimaryScreen.Bounds; float e = Escala(); int n = (int)(332 * anchoBarra / 100.0 * e), m = Pegada ? 0 : (int)(12 * e), b = Abajo(a, s, e); if (IsHandleCreated) Esquinas();
-        sitioDe = a + "|" + b + Pegada + Arriba0(e); sitio = new Rectangle((Izq ? a.Left + m : a.Right - n - m) + Programa.Corrida, a.Top + Arriba0(e), n, a.Height - Arriba0(e) - b); if (Compacta) { sitioDe = "compacta" + n; sitio = (tope ?? inf).Donde("hora", n, Math.Min((int)(780 * e), a.Height - 2 * m)); } Corre(); SolapasAlDia();
+        sitioDe = a + "|" + b + Pegada + Arriba0(e); sitio = new Rectangle((Izq ? a.Left + m : a.Right - n - m) + Programa.Corrida, a.Top + Arriba0(e), n, a.Height - Arriba0(e) - b); if (Compacta) {
+            // desde su ícono se abre a lo ancho, en dos columnas; Configuración sigue siendo una lista y va parada
+            sitioDe = "compacta" + n; int an = configurando ? n : Math.Min((int)(660 * e), a.Width - 2 * m), al = Math.Min((int)((configurando ? 780 : 400) * e), a.Height - 2 * m); sitio = (tope ?? inf).Panel("panel", an, al);
+        } Corre(); SolapasAlDia();
     }
     void RevisarLugar() {
         if (chat || !Visible || Compacta && sitioDe.StartsWith("compacta")) return; Rectangle a = Libre(), s = Screen.PrimaryScreen.Bounds; if (a + "|" + Abajo(a, s, Escala()) + Pegada + Arriba0(Escala()) != sitioDe) Ubicar();
