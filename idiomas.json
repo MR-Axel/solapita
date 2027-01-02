@@ -402,7 +402,7 @@
 "Ocultar la hora de Windows":["Hide the Windows clock", "Esconder a hora do Windows"],
 "Ocultar el clima de Windows":["Hide the Windows weather", "Esconder o clima do Windows"],
 "Se apaga en Widgets":["Turned off in Widgets", "Desliga em Widgets"],
-", arriba a la derecha: vuelve y se queda.":[", top right: comes back and stays.", ", em cima à direita: volta e fica."],
+", arriba en ese borde: vuelve y se queda.":[", at the top of that edge: brings it back to stay.", ", no alto dessa borda: volta e fica."],
 "Mouse quieto":["Mouse held still", "Mouse parado"],
 "en otra parte de ese borde: se asoma y se va sola.":["anywhere else on that edge: peeks out and leaves on its own.", "em outra parte dessa borda: aparece e some sozinha."],
 ": la trae por un momento.":[": brings it up for a moment.", ": traz por um momento."],
@@ -682,5 +682,13 @@
 "Cuando hay una ventana maximizada":["When a window is maximized", "Quando há uma janela maximizada"],
 "Borde de la pantalla":["Edge of the screen", "Borda da tela"],
 "Separadas":["Apart", "Separadas"],
-"Al ras":["Flush", "Rente"]
+"Al ras":["Flush", "Rente"],
+"cambian de lugar":["they swap", "trocam de lugar"],
+"Ajustes de esta barra":["Settings for this bar", "Ajustes desta barra"],
+"Arrastrala para moverla. Tocala para ver sus ajustes":["Drag to move it. Click for its settings", "Arraste para mover. Toque para ver os ajustes"],
+"Arrastralo para mover el panel":["Drag to move the panel", "Arraste para mover o painel"],
+"Mover el panel":["Move the panel", "Mover o painel"],
+"Cambia de lugar con la barra":["Swaps with the bar", "Troca de lugar com a barra"],
+"Si elegís el lado de la barra, cambian de lugar":["If you choose the bar's side, they swap", "Se escolher o lado da barra, trocam de lugar"],
+"Si elegís el lado del panel, cambian de lugar":["If you choose the panel's side, they swap", "Se escolher o lado do painel, trocam de lugar"]
 }

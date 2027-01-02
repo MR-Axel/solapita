@@ -33,7 +33,7 @@ class Pestana : Form {
     readonly float e; double abierta; bool encima; readonly Timer t = new Timer { Interval = 15 }; readonly Stopwatch w = new Stopwatch(); double desde; int cuadros;
     const int An = 34, Al = 88;
     // a la altura del botón de esconder y por debajo de la X de las ventanas maximizadas
-    public Rectangle Lugar { get { Rectangle s = Screen.PrimaryScreen.Bounds; return new Rectangle(s.Right - (int)(An * e), s.Top + (int)(40 * e), (int)(An * e), (int)(Al * e)); } }
+    public static bool Izq; public Rectangle Lugar { get { Rectangle s = Screen.PrimaryScreen.Bounds; return new Rectangle(Izq ? s.Left : s.Right - (int)(An * e), s.Top + (int)(40 * e), (int)(An * e), (int)(Al * e)); } }
     public Pestana() {
         FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; Text = "Solapita, pestaña"; Cursor = Cursors.Hand;
         using (Graphics g = CreateGraphics()) e = g.DpiX / 96f;
@@ -70,7 +70,7 @@ class Pestana : Form {
         }
         return b;
     }
-    public void Pintar() { if (!IsHandleCreated) return; Rectangle l = Lugar; using (Bitmap b = Dibujo(e, abierta, Solapita.Oscuro())) Subir(Handle, b, new Point(l.X + Programa.Corrida, l.Y), 255); }
+    public void Pintar() { if (!IsHandleCreated) return; Rectangle l = Lugar; using (Bitmap b = Dibujo(e, abierta, Solapita.Oscuro())) { if (Izq) b.RotateFlip(RotateFlipType.RotateNoneFlipX); Subir(Handle, b, new Point(l.X + Programa.Corrida, l.Y), 255); } }
     // pasa un dibujo con transparencia a la ventana
     public static void Subir(IntPtr ventana, Bitmap b, Point q, byte alfa) {
         IntPtr sc = GetDC(IntPtr.Zero), m = CreateCompatibleDC(sc), k = b.GetHbitmap(Color.FromArgb(0)), v = SelectObject(m, k);
@@ -103,7 +103,7 @@ partial class Solapita {
     int Arriba0(float e) { return Pegada || inf != null && general["flota"] && (tope != null || BordeDe == 1) ? 0 : (int)(12 * e); }
     int Abajo(Rectangle a, Rectangle s, float e) {
         // con la barra angosta al medio, el costado está libre: se aprovecha hasta abajo
-        if (inf != null && !Unida && !Compacta && BordeDe == 3 && inf.Lugar.Width > 0 && !inf.Auto && inf.Lugar.Right + (int)(12 * e) <= sitio.X) return a.Bottom - s.Bottom + (int)((general["flota"] ? 6 : 12) * e);
+        if (inf != null && !Unida && !Compacta && BordeDe == 3 && inf.Lugar.Width > 0 && !inf.Auto && (Izq ? inf.Lugar.X - (int)(12 * e) >= sitio.Right : inf.Lugar.Right + (int)(12 * e) <= sitio.X)) return a.Bottom - s.Bottom + (int)((general["flota"] ? 6 : 12) * e);
         if (Unida) return a.Bottom - s.Bottom + (general["flota"] ? (int)(6 * e) : 0); // llega hasta abajo, al costado de la barra
         int m = (int)(12 * e); if (a.Bottom != s.Bottom) return m; Rect r; IntPtr h = BarraWindows.Ventana;
         bool asoma = Programa.BarraDePrueba > 0 || h != IntPtr.Zero && Programa.BarraDePrueba < 0 && IsWindowVisible(h) && GetWindowRect(h, out r) && r.r - r.l > r.b - r.t && r.b > s.Bottom - 2 && r.t > s.Top + s.Height / 2 && r.t < s.Bottom - (int)(20 * e);
@@ -114,7 +114,7 @@ partial class Solapita {
     void Esquinas() { int q = (Unida ? 1 : 0) + (Pegada ? 2 : 0) + (Oscuro() ? 4 : 0); if (q == esquinas) return; esquinas = q; int r = Pegada ? 1 : 2; DwmSetWindowAttribute(Handle, 33, ref r, 4); int c = Unida ? ColorTranslator.ToWin32(Oscuro() ? Color.FromArgb(27, 33, 38) : Color.FromArgb(238, 242, 245)) : -1; DwmSetWindowAttribute(Handle, 34, ref c, 4); }
     void Ubicar() {
         Rectangle a = Libre(), s = Screen.PrimaryScreen.Bounds; float e = Escala(); int n = (int)(332 * anchoBarra / 100.0 * e), m = Pegada ? 0 : (int)(12 * e), b = Abajo(a, s, e); if (IsHandleCreated) Esquinas();
-        sitioDe = a + "|" + b + Pegada + Arriba0(e); sitio = new Rectangle(a.Right - n - m + Programa.Corrida, a.Top + Arriba0(e), n, a.Height - Arriba0(e) - b); if (Compacta) { sitioDe = "compacta" + n; sitio = (tope ?? inf).Donde("hora", n, Math.Min((int)(780 * e), a.Height - 2 * m)); } Corre(); SolapasAlDia();
+        sitioDe = a + "|" + b + Pegada + Arriba0(e); sitio = new Rectangle((Izq ? a.Left + m : a.Right - n - m) + Programa.Corrida, a.Top + Arriba0(e), n, a.Height - Arriba0(e) - b); if (Compacta) { sitioDe = "compacta" + n; sitio = (tope ?? inf).Donde("hora", n, Math.Min((int)(780 * e), a.Height - 2 * m)); } Corre(); SolapasAlDia();
     }
     void RevisarLugar() {
         if (chat || !Visible || Compacta && sitioDe.StartsWith("compacta")) return; Rectangle a = Libre(), s = Screen.PrimaryScreen.Bounds; if (a + "|" + Abajo(a, s, Escala()) + Pegada + Arriba0(Escala()) != sitioDe) Ubicar();
@@ -123,7 +123,7 @@ partial class Solapita {
     // ---- transición: entra desde el borde y se va hacia él
     System.Windows.Forms.Timer pasa; bool yendose; double velo = 1; int corrimiento;
     bool Anima { get { return !chat && lista && Fluidez.Hay && !PantallaCompleta(); } }
-    int Recorrido() { Rectangle s = Screen.PrimaryScreen.Bounds; float e = Escala(); foreach (Screen o in Screen.AllScreens) if (!o.Primary && o.Bounds.Left >= s.Right) return (int)(12 * e); return (int)(36 * e); } // con otro monitor a la derecha no se mete en él
+    int Recorrido() { Rectangle s = Screen.PrimaryScreen.Bounds; float e = Escala(); foreach (Screen o in Screen.AllScreens) if (!o.Primary && (Izq ? o.Bounds.Right <= s.Left : o.Bounds.Left >= s.Right)) return (int)(12 * e); return (int)(36 * e); } // con otro monitor a la derecha no se mete en él
     void Asoma() {
         if (Visible && !yendose) return; double de = Visible ? velo : 0; Cortado(); if (!Visible) { RevisarAntes(); ubicada = false; }
         if (!Anima) { velo = 1; corrimiento = 0; Visible = true; BeginInvoke((Action)delegate { if (Visible) CostadoYa(true); }); return; }
@@ -145,6 +145,6 @@ partial class Solapita {
         }; t.Start();
     }
     // entra desde su borde: el costado, o la barra si está compacta
-    void Corre() { int k = Compacta ? (tope != null ? 1 : BordeDe) : 2; Rectangle r = sitio; if (k == 2) r.X += corrimiento; else if (k == 0) r.X -= corrimiento; else r.Y += k == 1 ? -corrimiento : corrimiento; if (Bounds != r) Bounds = r; }
+    void Corre() { int k = Compacta ? (tope != null ? 1 : BordeDe) : LadoPanel; Rectangle r = sitio; if (k == 2) r.X += corrimiento; else if (k == 0) r.X -= corrimiento; else r.Y += k == 1 ? -corrimiento : corrimiento; if (Bounds != r) Bounds = r; }
     void Cuadro(int lejos) { corrimiento = (int)Math.Round((1 - velo) * lejos); Corre(); if (claraVa >= 0) Alfa(); if (solapas != null && solapas.Visible) SolapasAlDia(); }
 }
