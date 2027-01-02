@@ -18,7 +18,7 @@ class MenuInicio {
     static readonly Dictionary<string, string> DeFabrica = new Dictionary<string, string> { { "juegos", "juego" }, { "internet", "mundo" }, { "charla", "mensaje" }, { "trabajo", "maletin" }, { "diseno", "paleta" }, { "musica", "nota" }, { "codigo", "codigo" }, { "sistema", "pc" }, { "fotos", "camara" }, { "videos", "video" }, { "documentos", "libro" }, { "otros", "puntos" } };
     public string IconoDe(string k) { string d; return ico.TryGetValue(k, out d) || DeFabrica.TryGetValue(k, out d) ? d : "etiqueta"; }
     public string GlifoDe(string d) { string[] x = Array.Find(Dibujos, i => i[0] == d); return x == null ? "\uE8EC" : x[2]; }
-    public string Glifo(string k) { if (k == "") return "\uE718"; if (k == "*") return "\uE71D"; return GlifoDe(IconoDe(k)); }
+    public string Glifo(string k) { if (k == "") return "\uE80F"; return GlifoDe(IconoDe(k)); }
     public void Llevar(string id, string c) { cat[id] = c; if (!mano.Contains(id)) mano.Add(id); Cambio(); }
     public static MenuInicio Actual = new MenuInicio().Sano(); public static Dictionary<string, int> Usos = new Dictionary<string, int>(); public static Action Cambio = delegate { }, Uso = delegate { };
     public static readonly string[][] Base = { new[] { "juegos", "Juegos" }, new[] { "internet", "Internet" }, new[] { "charla", "Comunicación" }, new[] { "trabajo", "Trabajo" }, new[] { "diseno", "Diseño" }, new[] { "musica", "Música y video" }, new[] { "codigo", "Programación" }, new[] { "sistema", "Sistema" }, new[] { "fotos", "Fotos" }, new[] { "videos", "Videos" }, new[] { "documentos", "Documentos" }, new[] { "otros", "Otros" } };
