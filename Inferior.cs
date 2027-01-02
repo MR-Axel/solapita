@@ -511,7 +511,7 @@ partial class Solapita {
                 BarraWindows.Sacar(); PonerBandeja(); if (!callada && !Arranca()) Arrancar(true);
             }
             else if (Array.IndexOf(Environment.GetCommandLineArgs(), "--bandeja") > 0) PonerBandeja();
-            Lanzador.Archivo = Path.Combine(datos, "inicio.json"); Lanzador.Leer(Registrar); PedirNombre();
+            Lanzador.Archivo = Path.Combine(datos, "inicio.json"); Lanzador.Leer(Registrar); PedirNombre(); LeerFiltro();
         }
         bool sale = general["tope"] != (tope != null); if (sale && tope != null) { Inferior t = tope; tope = null; t.Close(); } else if (sale) tope = NuevaBarra(true);
         if (nueva || sale) LeerLogo(); if (!inf.DePrueba && tope == null && BordeDe == 3) BarraWindows.Alinear(general["bcentro"] ? 1 : 0);
