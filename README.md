@@ -34,7 +34,11 @@ Ubuntu 22.04, 24.04 y 26.04 con GNOME: `sudo apt install ./solapita-ubuntu.deb`.
 - **Cada juego recuerda lo suyo:** lo que fijaste se cierra con el juego y vuelve cuando lo abrís de nuevo, de a una ventana y después de que cargue.
 - **Mods:** convertís una guía fijada en listas para tildar mientras jugás. El mod que uso suma 1,2 MB de RAM; la página de esa guía, unos 460 con el árbol de habilidades abierto.
 - **Memoria y procesador en uso:** el porcentaje a la vista y, al tocarlo, los programas que más ocupan.
-- **Reemplazar la barra de Windows:** si querés, Solapita pone abajo su propia barra, con tus programas fijados, las ventanas abiertas, el estado y la hora. Se prende en Configuración y la de Windows vuelve cuando quieras. Solo en Windows, en la versión en ZIP.
+- **Reemplazar la barra de Windows:** Solapita pone la suya con tus programas y las ventanas abiertas, y si querés otra arriba con la hora y el estado. Arrastrando elegís en qué borde van tus programas y qué muestra cada barra. Si Solapita falla o se cierra, vuelve la de Windows. Solo en Windows, en la versión en ZIP.
+- **Menú de Inicio propio:** fijados, recientes y todos los programas, con pestañas por categoría que se arman solas. Podés crear las tuyas, ocultar lo que no usás o pedirle a tu IA que las ordene. Se abre con la tecla Windows.
+- **Buscador de la PC:** programas, archivos, ajustes de Windows y la web, con Windows + S. Elegís qué tipos de archivo mira.
+- **Cerrar una aplicación del todo,** también las que siguen abiertas sin ventana.
+- **Llevarte la configuración** a otra PC en un archivo, con o sin tus datos. Los datos van cifrados con una contraseña.
 - **Luz nocturna:** un tono más cálido de noche, de a poco: empieza al atardecer de tu ciudad y llega al máximo antes de la hora en que te acostás. Se pausa sola en juegos y videos. Usa la que ya traen Windows y Ubuntu.
 - **Estado de la red:** aprende cómo anda tu conexión y avisa cuando se aparta de eso. Si es por wifi, muestra a qué red estás conectado. Si se corta internet te avisa, y también cuando vuelve.
 - **Modo juego:** captura y chat con tu IA, sin sacarle el foco al juego. Anda con cualquier tienda (Steam, Epic, GOG, Xbox, Amazon) a pantalla completa, maximizado o en ventana. En ventana lo reconoce si está en la carpeta de su tienda o si ya le fijaste algo.
@@ -49,7 +53,7 @@ Dónde está probada: la uso todos los días en una PC con Windows 11, y cada ve
 2. Clic derecho, "Extraer todo", y dejá la carpeta donde quieras.
 3. Abrí `Solapita.exe`. No está firmado, así que Windows puede mostrar una advertencia: "Más información" y "Ejecutar de todas formas".
 
-Para que arranque con Windows, prendelo en Configuración, Barra. Para actualizar, cerrala y reemplazá la carpeta: tus notas están en otro lado. Para sacarla, apagá "Abrir con Windows", cerrala y borrá la carpeta.
+Para que arranque con Windows, prendelo en Configuración, General. Para actualizar, cerrala y reemplazá la carpeta: tus notas están en otro lado. Para sacarla, apagá "Abrir con Windows", cerrala y borrá la carpeta.
 
 Hasta la 1.20 había un instalador `.exe`. Defender lo marcaba como `Wacatac.B!ml`, un falso positivo de su detección automática, así que ahora va en ZIP. Si ya la tenés instalada, copiá los archivos nuevos en `%LOCALAPPDATA%\Programs\Solapita`.
 

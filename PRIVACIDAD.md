@@ -8,6 +8,9 @@ Solapita no tiene servidores propios, cuentas, publicidad ni estadísticas de us
 
 - Notas, checks, accesos, configuración y la ficha de cada juego.
 - El nombre de tu red wifi y los programas que más memoria y procesador usan. Se muestran en la barra y no se guardan.
+- El menú de Inicio: tus pestañas, lo que ocultaste y cuántas veces abriste cada programa desde ahí.
+- El buscador usa el índice de Windows. Lo que escribís no se guarda. Sale de tu PC solo si tocás "Buscar en la web".
+- Tu nombre y tu foto de Windows, para el pie del menú de Inicio. No se guardan.
 - Las direcciones de tus calendarios, cifradas con tu usuario de Windows.
 - Las sesiones de las páginas que fijes. "Cerrar todas", en Configuración, las borra.
 
@@ -31,6 +34,8 @@ Como en cualquier conexión, esos servicios ven tu dirección IP.
 
 Solapita usa la IA que ya tenés instalada, con tu cuenta. Cuando apretás Enter, esa IA recibe la pregunta, la captura si la adjuntaste, la ficha del juego y lo que tengas fijado. Arriba del cuadro ves qué se incluye y lo podés sacar. Vale la política de privacidad de la IA que elijas. La charla se borra de Solapita al cerrar el juego.
 
+Si le pedís que ordene las pestañas de Inicio, recibe los nombres de tus aplicaciones, los de tus pestañas y lo que escribas. Nunca archivos, fotos ni videos.
+
 ## Exportar tu configuración
 
 - El archivo para compartir lleva apariencia, barras, orden, atajos de juegos y mods. No lleva notas, calendarios, accesos ni tu nombre de usuario.
@@ -47,7 +52,7 @@ Solapita usa la IA que ya tenés instalada, con tu cuenta. Cuando apretás Enter
 
 [Abrí un issue](https://github.com/MR-Axel/solapita/issues). El código es público y se puede revisar en [GitHub](https://github.com/MR-Axel/solapita).
 
-Última actualización: 31 de diciembre de 2026.
+Última actualización: 2 de enero de 2027.
 
 ---
 
@@ -55,7 +60,7 @@ Solapita usa la IA que ya tenés instalada, con tu cuenta. Cuando apretás Enter
 
 Solapita has no servers of its own, no accounts, no ads and no usage statistics. The only thing I get is the option you pick if you click "Suggest an improvement".
 
-**Stays on your PC:** notes, tasks, shortcuts, settings, the notes about each game, your calendar addresses (encrypted with your Windows user) and the sessions of the pages you pin ("Close all", in Settings, deletes them). In the Microsoft Store version all of it is deleted when you uninstall. In the ZIP version it is in `%LOCALAPPDATA%\Solapita`. The bar also shows your Wi-Fi network name and the programs using the most memory and processor. That is not saved.
+**Stays on your PC:** notes, tasks, shortcuts, settings, the notes about each game, your calendar addresses (encrypted with your Windows user) and the sessions of the pages you pin ("Close all", in Settings, deletes them). In the Microsoft Store version all of it is deleted when you uninstall. In the ZIP version it is in `%LOCALAPPDATA%\Solapita`. The bar also shows your Wi-Fi network name and the programs using the most memory and processor. That is not saved. The Start menu keeps your tabs, what you hid and how many times you opened each app from it, and shows your Windows name and picture without saving them. The search uses the Windows index: what you type is not saved, and it leaves your PC only if you click "Search the web".
 
 | Service | What it receives | When |
 |---|---|---|
@@ -69,11 +74,11 @@ Solapita has no servers of its own, no accounts, no ads and no usage statistics.
 
 As with any connection, those services see your IP address.
 
-**The chat with your AI:** Solapita uses the AI you already have installed, with your account. When you press Enter, that AI receives the question, the screenshot if you attached one, the notes about the game and what you have pinned. Above the box you see what is included and you can remove it. The privacy policy of the AI you choose applies. The chat is deleted from Solapita when you close the game.
+**The chat with your AI:** Solapita uses the AI you already have installed, with your account. When you press Enter, that AI receives the question, the screenshot if you attached one, the notes about the game and what you have pinned. Above the box you see what is included and you can remove it. The privacy policy of the AI you choose applies. The chat is deleted from Solapita when you close the game. If you ask it to sort the Start menu tabs, it receives the names of your apps, the names of your tabs and what you type. Never files, photos or videos.
 
 **Screenshots and keyboard:** screenshots are taken when you use a shortcut or copy an image, and they stay in memory. If you pin one while playing, it is saved on your PC to show it again with that game. While you type in the panel of a game, Solapita receives the keys so they don't reach the game. It doesn't store them or send them anywhere until you press Enter. If Solapita replaces the Windows taskbar, it watches for the Windows key, to open Start or the search. For every other key it only matters whether one was pressed in between: it doesn't note which.
 
-**Contact:** [open an issue](https://github.com/MR-Axel/solapita/issues). Last updated: December 31, 2026.
+**Contact:** [open an issue](https://github.com/MR-Axel/solapita/issues). Last updated: January 2, 2027.
 
 ---
 
@@ -81,7 +86,7 @@ As with any connection, those services see your IP address.
 
 O Solapita não tem servidores próprios, contas, publicidade nem estatísticas de uso. A única coisa que recebo é a opção que você escolher se clicar em "Sugerir uma melhoria".
 
-**Fica no seu PC:** notas, tarefas, atalhos, configurações, a ficha de cada jogo, os endereços dos seus calendários (criptografados com o seu usuário do Windows) e as sessões das páginas que você fixar ("Fechar todas", em Configurações, apaga). Na versão da Microsoft Store, tudo isso é apagado ao desinstalar. Na versão em ZIP, fica em `%LOCALAPPDATA%\Solapita`. A barra também mostra o nome da sua rede Wi-Fi e os programas que mais usam memória e processador. Isso não é salvo.
+**Fica no seu PC:** notas, tarefas, atalhos, configurações, a ficha de cada jogo, os endereços dos seus calendários (criptografados com o seu usuário do Windows) e as sessões das páginas que você fixar ("Fechar todas", em Configurações, apaga). Na versão da Microsoft Store, tudo isso é apagado ao desinstalar. Na versão em ZIP, fica em `%LOCALAPPDATA%\Solapita`. A barra também mostra o nome da sua rede Wi-Fi e os programas que mais usam memória e processador. Isso não é salvo. O menu Iniciar guarda as suas abas, o que você ocultou e quantas vezes abriu cada programa por ali, e mostra o seu nome e a sua foto do Windows sem salvar. A busca usa o índice do Windows: o que você digita não é salvo, e só sai do PC se você clicar em "Buscar na web".
 
 | Serviço | O que recebe | Quando |
 |---|---|---|
@@ -95,8 +100,8 @@ O Solapita não tem servidores próprios, contas, publicidade nem estatísticas 
 
 Como em qualquer conexão, esses serviços veem o seu endereço IP.
 
-**O chat com a sua IA:** o Solapita usa a IA que você já tem instalada, com a sua conta. Ao apertar Enter, essa IA recebe a pergunta, a captura se você anexou, a ficha do jogo e o que estiver fixado. Acima da caixa você vê o que será incluído e pode tirar. Vale a política de privacidade da IA que você escolher. A conversa é apagada do Solapita ao fechar o jogo.
+**O chat com a sua IA:** o Solapita usa a IA que você já tem instalada, com a sua conta. Ao apertar Enter, essa IA recebe a pergunta, a captura se você anexou, a ficha do jogo e o que estiver fixado. Acima da caixa você vê o que será incluído e pode tirar. Vale a política de privacidade da IA que você escolher. A conversa é apagada do Solapita ao fechar o jogo. Se você pedir que ela organize as abas do Iniciar, ela recebe os nomes dos seus aplicativos, os das suas abas e o que você escrever. Nunca arquivos, fotos nem vídeos.
 
 **Capturas e teclado:** as capturas são feitas quando você usa um atalho ou copia uma imagem, e ficam na memória. Se você fixar uma enquanto joga, ela é salva no seu PC para aparecer de novo com esse jogo. Enquanto você digita no painel de um jogo, o Solapita recebe as teclas para que não cheguem ao jogo. Não guarda nem envia nada até você apertar Enter. Se o Solapita substitui a barra do Windows, ele vê quando você aperta a tecla Windows, para abrir o Iniciar ou a busca. Das outras teclas só importa se alguma foi apertada no meio: não anota qual.
 
-**Contato:** [abra uma issue](https://github.com/MR-Axel/solapita/issues). Última atualização: 31 de dezembro de 2026.
+**Contato:** [abra uma issue](https://github.com/MR-Axel/solapita/issues). Última atualização: 2 de janeiro de 2027.
