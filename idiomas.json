@@ -873,5 +873,14 @@
 "Elegir cuáles se ven":["Choose which ones show", "Escolher quais aparecem"],
 "No hay otros íconos":["No other icons", "Não há outros ícones"],
 "No pude cerrarla":["Couldn't quit it", "Não consegui fechar"],
-"Puede estar abierta como administrador":["It may be running as administrator", "Pode estar aberto como administrador"]
+"Puede estar abierta como administrador":["It may be running as administrator", "Pode estar aberto como administrador"],
+"Editar arrastrando":["Edit by dragging", "Editar arrastando"],
+"Mové las cosas entre el panel y las barras":["Move things between the panel and the bars", "Mova as coisas entre o painel e as barras"],
+"Editando":["Editing", "Editando"],
+"Arrastrá entre el panel y las barras. Si lo soltás afuera, se saca.":["Drag between the panel and the bars. Drop it outside to remove it.", "Arraste entre o painel e as barras. Se soltar fora, sai."],
+"Tocalo para sumarlo al panel, o arrastralo a una barra":["Click to add it to the panel, or drag it to a bar", "Toque para somar ao painel, ou arraste para uma barra"],
+"Tocalo para sumarlo al panel":["Click to add it to the panel", "Toque para somar ao painel"],
+"Sacar del panel":["Remove from the panel", "Tirar do painel"],
+"Editar barras y panel":["Edit bars and panel", "Editar barras e painel"],
+"soltalo para sacarlo":["drop to remove it", "solte para tirar"]
 }

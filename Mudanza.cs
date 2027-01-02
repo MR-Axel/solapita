@@ -18,7 +18,9 @@ partial class Solapita {
         if (inf != null && borde == LadoPanel) { borde = borde == 0 ? 2 : 0; Escribir("posicion.txt", Encoding.UTF8.GetBytes(Bordes[borde])); PonerInferior(); } if (general["compacta"]) CambiarGeneral("compacta"); sitioDe = ""; Ubicar(); if (inf != null) { DatosInferior(); inf.CambioForma(); } AvisarGeneral(); if (antes != izq && solapas != null) solapas.Repintar();
     }
     void CambiarGeneral(string k) { Mensaje(new Dictionary<string, object> { { "op", "gen" }, { "k", k } }); }
-    bool Editando { get { return configurando && Visible && !yendose && inf != null; } }
+    // con Configuración abierta se ven las manijas; en el modo edición, además, los íconos se arrastran
+    bool editando; bool Acomodando { get { return editando && Visible && !yendose && inf != null; } } bool Editando { get { return (configurando || editando) && Visible && !yendose && inf != null; } }
+    void Editar(bool si) { if (inf == null) si = false; if (si && GetForegroundWindow() != Handle) Traer(true); editando = si; Mandar(new { op = "editar", v = si }); if (!si && Visible && Oculta && !porBorde) Acomodar(); DatosInferior2(); } void DatosInferior2() { if (inf == null) return; DatosInferior(); foreach (Inferior b in Barras) b.Repintar(); Enseguida(); }
 
     // ---- arrastrar
     System.Windows.Forms.Timer muda; Destino destino; public static bool? BotonDePrueba;

@@ -92,7 +92,7 @@ partial class Solapita {
     // se esconde sola: sin solapita, aparece al llevar el mouse al borde. Fijada manda, y se queda
     bool Sola { get { return (general["auto"] || Compacta) && !fijada; } }
     // con Configuración abierta espera: si no, se iría en medio de un cambio
-    bool Oculta { get { return (escondida || Sola) && !(configurando && Visible && !yendose); } }
+    bool Oculta { get { return (escondida || Sola) && !((configurando || editando) && Visible && !yendose); } }
     protected override void OnVisibleChanged(EventArgs a) { base.OnVisibleChanged(a); try { if (web.CoreWebView2 != null) web.CoreWebView2.MemoryUsageTargetLevel = Visible ? Microsoft.Web.WebView2.Core.CoreWebView2MemoryUsageTargetLevel.Normal : Microsoft.Web.WebView2.Core.CoreWebView2MemoryUsageTargetLevel.Low; } catch (Exception x) { Registrar(x); } if (!Visible && solapas != null) solapas.Esconder(); }
     float Escala() { using (Graphics g = CreateGraphics()) return g.DpiX / 96f; }
 
@@ -134,7 +134,7 @@ partial class Solapita {
     }
     void RevisarAntes() { if (!chat) Ubicar(); }
     void Guarda() {
-        arriba = false; if (!Visible || yendose) return; CostadoYa(false); double de = velo; Cortado(); if (!Anima) { velo = 1; corrimiento = 0; Visible = false; return; }
+        arriba = false; if (!Visible || yendose) return; if (editando) Editar(false); CostadoYa(false); double de = velo; Cortado(); if (!Anima) { velo = 1; corrimiento = 0; Visible = false; return; }
         yendose = true; Pasar(de, 0, 140);
     }
     void Cortado() { if (pasa != null) { pasa.Dispose(); pasa = null; } yendose = false; }
