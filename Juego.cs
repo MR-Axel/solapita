@@ -210,7 +210,7 @@ partial class Solapita {
     // la pantalla entera o una zona, en proporción. Sin nada si salió negra
     static Bitmap Sacar(double[] z, bool revisa) {
         Rectangle s = Screen.PrimaryScreen.Bounds; Rectangle r = z.Length == 4 ? Rectangle.Intersect(new Rectangle((int)(z[0] * s.Width), (int)(z[1] * s.Height), (int)Math.Ceiling(z[2] * s.Width), (int)Math.Ceiling(z[3] * s.Height)), new Rectangle(0, 0, s.Width, s.Height)) : new Rectangle(0, 0, s.Width, s.Height);
-        Bitmap b = new Bitmap(r.Width, r.Height); using (new Afuera()) using (Graphics g = Graphics.FromImage(b)) g.CopyFromScreen(s.X + r.X, s.Y + r.Y, 0, 0, r.Size); if (!revisa) return b;
+        Bitmap b = new Bitmap(r.Width, r.Height); using (new Afuera()) using (Graphics g = Graphics.FromImage(b)) if (Programa.Corrida != 0) g.Clear(Color.SteelBlue); else g.CopyFromScreen(s.X + r.X, s.Y + r.Y, 0, 0, r.Size); if (!revisa) return b; // las pruebas no miran la pantalla real
         int luz = 0; for (int i = 1; i < 12; i++) for (int k = 1; k < 12; k++) { Color c = b.GetPixel(r.Width * i / 12, r.Height * k / 12); luz = Math.Max(luz, c.R + c.G + c.B); } if (luz >= 12) return b; b.Dispose(); return null;
     }
     void Capturar() { Capturar(new double[0]); }

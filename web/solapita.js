@@ -286,8 +286,8 @@ function jmacro(m){ES='';EA=false;$('ji').value='';alto();foto('');JT=turno(m.t,
 // fotos que trajo Solapita para esta respuesta. Si el sitio no la da, queda el botón para abrirlo encima del juego
 let PF=null;
 // lo que la IA dejó listo para hacer: cada cosa espera su clic
-function ponAcciones(e,l){e.querySelector('.accs')?.remove();if(!l||!l.length)return;const c=document.createElement('div');c.className='accs';c.append(...l.map(a=>{const b=document.createElement('button');b.type='button';b.dataset.a=a.id;b.className=a.tipo;b.textContent=a.t;b.onclick=()=>manda({op:'jaccion',id:a.id});return b}));const h=e.querySelector('.ho');h?h.before(c):e.append(c)}
-function jhecho(m){const b=document.querySelector('#jc .accs [data-a="'+m.id+'"]');if(b){b.textContent='✓ '+m.t;b.classList.add('ya')}}
+function ponAcciones(e,l){e.querySelector('.accs')?.remove();if(!l||!l.length)return;const c=document.createElement('div');c.className='accs';c.append(...l.map(a=>{const b=document.createElement('button');b.type='button';b.dataset.a=a.id;b.className=a.tipo;b.textContent=HE[a.id]?'✓ '+HE[a.id]:a.t;if(HE[a.id])b.classList.add('ya');b.onclick=()=>manda({op:'jaccion',id:a.id});return b}));const h=e.querySelector('.ho');h?h.before(c):e.append(c)}
+const HE={};function jhecho(m){HE[m.id]=m.t;const b=document.querySelector('#jc .accs [data-a="'+m.id+'"]');if(b){b.textContent='✓ '+m.t;b.classList.add('ya')}}
 function jnota(t){if(!L)return;L.unshift({t,n:1});notas()}
 function fotos(m){if(JT){PF=m;return}const e=[...$('jc').querySelectorAll('.el')][m.i];if(!e)return;const ab=$('jc').scrollHeight-$('jc').scrollTop-$('jc').clientHeight<90;ponFotos(e,m.fotos,m.juego,m.trae);if(ab)baja()}
 function ponFotos(e,l,j,trae){if(l.some(f=>f.src))l=l.filter(f=>f.src);e.querySelector('.fts')?.remove();if(!trae&&!l.length)return;const c=document.createElement('div'),bt=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;return b};c.className='fts';if(trae){c.innerHTML='<span class="pensa"></span>';c.firstChild.textContent=_('Trayendo la foto…')}

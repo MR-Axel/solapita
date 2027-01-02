@@ -137,7 +137,7 @@ partial class Solapita : Form {
     }
 
     void ArmarMenu() {
-        ContextMenuStrip m = new ContextMenuStrip(), antes = bandeja.ContextMenuStrip;
+        ContextMenuStrip m = Menus.Nuevo(), antes = bandeja.ContextMenuStrip;
         m.Items.Add(Idi.T("Traer al frente (Ctrl+Alt+B)"), null, delegate { Traer(true); });
         ToolStripMenuItem v = enEscritorio = new ToolStripMenuItem(Idi.T("Visible en el escritorio")) { Checked = !escondida };
         v.Click += delegate { Ajustar(false, !escondida); };
@@ -145,7 +145,7 @@ partial class Solapita : Form {
         using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Programa.Correr)) w.Checked = k != null && k.GetValue("Solapita") != null;
         w.CheckedChanged += delegate { using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Programa.Correr)) if (w.Checked) k.SetValue("Solapita", "\"" + Application.ExecutablePath + "\""); else k.DeleteValue("Solapita", false); };
         m.Items.Add(v); if (!Tienda.Es) m.Items.Add(w); m.Items.Add(Idi.T("Salir"), null, delegate { Close(); });
-        bandeja.ContextMenuStrip = m; if (antes != null) antes.Dispose();
+        Menus.Vestir(m); bandeja.ContextMenuStrip = m; if (antes != null) antes.Dispose();
     }
     // cambiar de idioma no reinicia nada: se rearma el menú y se vuelve a cargar la barra
     string guion;

@@ -50,7 +50,7 @@ class Lanzador : Form {
     ContextMenuStrip menu; void Apagado() {
         menu = Inferior.Menu(); Action<string, Action> uno = (n, a) => menu.Items.Add(Idi.T(n), null, delegate { Close(); try { if (!quieta) a(); } catch (Exception x) { registra(x); } });
         uno("Bloquear", () => LockWorkStation()); uno("Suspender", () => Application.SetSuspendState(PowerState.Suspend, false, false)); uno("Reiniciar la PC", () => Sistema("/r /t 0")); uno("Apagar", () => Sistema("/s /t 0"));
-        foreach (ToolStripItem i in menu.Items) { i.ForeColor = menu.ForeColor; i.Padding = new Padding(4, 4, 10, 4); } ContextMenuStrip c = menu; c.Closed += delegate { menu = null; BeginInvoke((Action)c.Dispose); }; c.Show(this, new Point(Width - (int)(10 * e), Height - (int)(Pie * e)), ToolStripDropDownDirection.AboveLeft);
+        ContextMenuStrip c = menu; Menus.Vestir(c); c.Closed += delegate { menu = null; BeginInvoke((Action)c.Dispose); }; c.Show(this, new Point(Width - (int)(10 * e), Height - (int)(Pie * e)), ToolStripDropDownDirection.AboveLeft);
     }
     static void Sistema(string a) { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("shutdown.exe", a) { UseShellExecute = false, CreateNoWindow = true }).Dispose(); }
     void Elegir(int i) { if (i < 0 || i >= l.Count) return; Cosa c = l[i]; Close(); try { if (c.abre != null) c.abre(); else abrir("shell:AppsFolder\\" + c.id); } catch (Exception x) { registra(x); } }
