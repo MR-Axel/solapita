@@ -18,7 +18,7 @@ static class Menus {
     static Color Suave { get { return Solapita.Oscuro() ? Color.FromArgb(160, 174, 181) : Color.FromArgb(92, 106, 114); } }
     static Color Acento { get { return Solapita.Oscuro() ? Color.FromArgb(104, 195, 183) : Color.FromArgb(28, 126, 114); } }
     static readonly Dictionary<string, string> dibujos = new Dictionary<string, string> {
-        { "Abrir", "\uE8A7" }, { "Abrir otra", "\uE710" }, { "Poner en una carpeta", "\uE8B7" }, { "Carpeta nueva", "\uE8F4" }, { "Sacar de la carpeta", "\uE8DE" }, { "Deshacer la carpeta", "\uE74D" }, { "Cambiar el nombre", "\uE8AC" },
+        { "Abrir", "\uE8A7" }, { "Fijar en Inicio", "\uE718" }, { "Quitar de Inicio", "\uE77A" }, { "Poner primero", "\uE74A" }, { "Abrir otra", "\uE710" }, { "Poner en una carpeta", "\uE8B7" }, { "Carpeta nueva", "\uE8F4" }, { "Sacar de la carpeta", "\uE8DE" }, { "Deshacer la carpeta", "\uE74D" }, { "Cambiar el nombre", "\uE8AC" },
         { "Mover a la izquierda", "\uE72B" }, { "Mover a la derecha", "\uE72A" }, { "Fijar a la barra", "\uE718" }, { "Desfijar de la barra", "\uE77A" }, { "Cerrar la ventana", "\uE711" }, { "Cerrar todas las ventanas", "\uE711" },
         { "Configuración", "\uE713" }, { "Administrador de tareas", "\uE9D9" }, { "Volver a la barra de Windows", "\uE7A7" }, { "Bloquear", "\uE72E" }, { "Suspender", "\uE708" }, { "Reiniciar la PC", "\uE72C" }, { "Apagar", "\uE7E8" },
         { "Traer al frente (Ctrl+Alt+B)", "\uE8A7" }, { "Salir", "\uE711" } };

@@ -335,6 +335,7 @@ class Inferior : Form {
         if (j != null) Juntar(f, j.fijo); else Fijos.Insert(Math.Max(0, Math.Min(Fijos.Count, k)), f); Guarda(); dibujada = ""; Mirar(); soltando = false;
     }
     void Juntar(Fijo f, Fijo con) { if (con.hijos != null) { con.hijos.Add(f); return; } int i = Fijos.IndexOf(con); if (i < 0) { Fijos.Add(f); return; } Fijos[i] = new Fijo { n = Idi.T("Carpeta"), hijos = new List<Fijo> { con, f } }; }
+    public void Fijar(string id, string n) { if (Fijos.Exists(f => f.id == id || f.hijos != null && f.hijos.Exists(h => h.id == id))) return; Fijos.Add(new Fijo { id = id, n = n, ruta = "shell:AppsFolder\\" + id }); Listo(); }
     void Quitar(Fijo f) { Fijos.Remove(f); foreach (Fijo c in Fijos.ToArray()) if (c.hijos != null && c.hijos.Remove(f)) { if (c.hijos.Count == 0) Fijos.Remove(c); } }
     void Listo() { Guarda(); dibujada = ""; Mirar(); }
 
@@ -480,7 +481,7 @@ partial class Solapita {
                 BarraWindows.Sacar(); PonerBandeja(); if (!callada && !Arranca()) Arrancar(true);
             }
             else if (Array.IndexOf(Environment.GetCommandLineArgs(), "--bandeja") > 0) PonerBandeja();
-            Lanzador.Leer(Registrar);
+            Lanzador.Archivo = Path.Combine(datos, "inicio.json"); Lanzador.Leer(Registrar);
         }
         bool sale = general["tope"] != (tope != null); if (sale && tope != null) { Inferior t = tope; tope = null; t.Close(); } else if (sale) tope = NuevaBarra(true);
         if (nueva || sale) LeerLogo(); if (!inf.DePrueba && tope == null && BordeDe == 3) BarraWindows.Alinear(general["bcentro"] ? 1 : 0);
@@ -539,7 +540,7 @@ partial class Solapita {
         if (callada) Mandar(new { op = "jtoco", q = q });
         if (q == "hora" && HoraArriba && toco == tope) AbrirHora(); else if (q == "hora" || q == "ram" || q == "cpu") Traer(true); else if (q == "luz") { if (GetForegroundWindow() != Handle) Traer(true); Mandar(new { op = "verluz" }); } else if (q == "red") Abrir("ms-settings:network-status");
         else if (q == "sonido") { if (sonido != null) { sonido.Close(); return; } sonido = new PanelSonido(Ancla(q), delegate { if (!callada) Inferior.Tecla(0x5B, 0x41); }, Registrar); sonido.FormClosed += delegate { sonido = null; }; Pegar(sonido); sonido.Show(); }
-        else if (q == "buscar" || q == "inicio") { if (lanzador != null || DateTime.UtcNow - cerroLanzador < TimeSpan.FromMilliseconds(300)) { if (lanzador != null) lanzador.Close(); return; } lanzador = new Lanzador(Ancla(q), inf.Abiertas(), Abrir, Registrar, callada && !Programa.BarraReal, q == "inicio") { IconoDe = x => inf == null ? null : inf.IconoDe(x.h) }; lanzador.FormClosed += delegate { lanzador = null; cerroLanzador = DateTime.UtcNow; }; Pegar(lanzador); lanzador.Show(); }
+        else if (q == "buscar" || q == "inicio") { if (lanzador != null || DateTime.UtcNow - cerroLanzador < TimeSpan.FromMilliseconds(300)) { if (lanzador != null) lanzador.Close(); return; } lanzador = new Lanzador(Ancla(q), inf.Abiertas(), Abrir, Registrar, callada && !Programa.BarraReal, q == "inicio") { IconoDe = x => inf == null ? null : inf.IconoDe(x.h), Configurar = AbrirConfiguracion, ALaBarra = x => { if (inf != null) inf.Fijar(x.id, x.n); } }; lanzador.FormClosed += delegate { lanzador = null; cerroLanzador = DateTime.UtcNow; }; Pegar(lanzador); lanzador.Show(); }
         else if (q == "bandeja" && bandejaW != null) { if (ocultos != null) { ocultos.Close(); return; } ocultos = new Ocultos(bandejaW, Ancla(q), delegate { TocoInferior("windows", Point.Empty); }); ocultos.FormClosed += delegate { ocultos = null; }; Pegar(ocultos); ocultos.Show(); }
         else if (q == "bandeja" || q == "windows") { if (inf.DePrueba) return; asomaDesde = DateTime.UtcNow; if (BordeDe == 3) inf.Hide(); BarraWindows.Asomar(); SetForegroundWindow(BarraWindows.Ventana); }
         else if (q == "menu") { ContextMenuStrip c = Inferior.Menu(); c.Items.Add(Idi.T("Configuración"), null, delegate { AbrirConfiguracion(); }); c.Items.Add(Idi.T("Administrador de tareas"), null, delegate { Abrir("taskmgr.exe"); }); c.Items.Add(new ToolStripSeparator()); c.Items.Add(Idi.T("Volver a la barra de Windows"), null, delegate { general["reemplaza"] = false; GuardarGeneral(); AvisarGeneral(); PonerInferior(); Acomodar(); }); toco.Mostrar(c, p); }
