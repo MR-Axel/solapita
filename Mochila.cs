@@ -17,7 +17,7 @@ static class Mochila {
     public class Caja { public int solapita = 1; public string version = "", fecha = ""; public bool privado; public int vueltas; public string sal = "", iv = "", firma = "", datos = ""; }
     public const string Extension = ".solapita", Junto = "mi-configuracion.solapita"; static JavaScriptSerializer Js { get { return new JavaScriptSerializer { MaxJsonLength = 60000000 }; } }
     static readonly string[] Publicos = { "general.json", "transparencia.txt", "ancho.txt", "anchoabajo.txt", "posicion.txt", "lado.txt", "donde.json", "orden.json", "maxima.txt", "logo.txt", "buscador.json", "busqueda.json", "macros.json", "mis-juegos.json" };
-    static readonly string[] Privados = { "notas.json", "calendarios.json", "clima.json", "accesos.json", "barra.json", "inicio.json", "menu.json", "luz.json", "idioma.txt", "ajustes.txt", "ia.txt", "modelo.txt", "logo.png" };
+    static readonly string[] Privados = { "notas.json", "calendarios.json", "clima.json", "accesos.json", "barra.json", "inicio.json", "menu.json", "alavista.json", "luz.json", "idioma.txt", "ajustes.txt", "ia.txt", "modelo.txt", "logo.png" };
     static readonly Regex Suelto = new Regex(@"^(mods|juegos)/[a-z0-9_-]{1,90}\.json$");
     public static bool Permitido(string n, bool privado) { return Array.IndexOf(Publicos, n) >= 0 || privado && Array.IndexOf(Privados, n) >= 0 || Suelto.IsMatch(n) && (privado || n.StartsWith("mods/")) && !n.StartsWith("mods/vivo-"); }
 

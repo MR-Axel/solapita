@@ -868,5 +868,10 @@
 "Candado":["Lock", "Cadeado"],
 "Casa":["Home", "Casa"],
 "Fotos":["Photos", "Fotos"],
-"Videos":["Videos", "Vídeos"]
+"Videos":["Videos", "Vídeos"],
+"Cerrar la aplicación":["Quit the app", "Fechar o aplicativo"],
+"Elegir cuáles se ven":["Choose which ones show", "Escolher quais aparecem"],
+"No hay otros íconos":["No other icons", "Não há outros ícones"],
+"No pude cerrarla":["Couldn't quit it", "Não consegui fechar"],
+"Puede estar abierta como administrador":["It may be running as administrator", "Pode estar aberto como administrador"]
 }
