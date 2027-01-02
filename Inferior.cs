@@ -511,7 +511,7 @@ partial class Solapita {
                 BarraWindows.Sacar(); PonerBandeja(); if (!callada && !Arranca()) Arrancar(true);
             }
             else if (Array.IndexOf(Environment.GetCommandLineArgs(), "--bandeja") > 0) PonerBandeja();
-            Lanzador.Archivo = Path.Combine(datos, "inicio.json"); Lanzador.Leer(Registrar);
+            Lanzador.Archivo = Path.Combine(datos, "inicio.json"); Lanzador.Leer(Registrar); PedirNombre();
         }
         bool sale = general["tope"] != (tope != null); if (sale && tope != null) { Inferior t = tope; tope = null; t.Close(); } else if (sale) tope = NuevaBarra(true);
         if (nueva || sale) LeerLogo(); if (!inf.DePrueba && tope == null && BordeDe == 3) BarraWindows.Alinear(general["bcentro"] ? 1 : 0);
@@ -561,6 +561,10 @@ partial class Solapita {
     void PonerTeclas(bool si) {
         bool va = si && inf != null && !inf.DePrueba && (Propio || general["bbuscar"]); if (va && !pedidasW) { pedidasW = true; RegisterHotKey(Handle, 7, 0x4008, TeclaWindows.Abre); RegisterHotKey(Handle, 8, 0x4008, TeclaWindows.Busca); } else if (!va && pedidasW) { pedidasW = false; UnregisterHotKey(Handle, 7); UnregisterHotKey(Handle, 8); }
         if (!va) { if (teclaW != null) { teclaW.Dispose(); teclaW = null; } return; } if (teclaW == null) { teclaW = new TeclaWindows(Propio, general["bbuscar"]); if (!teclaW.Anda) Registrar(new Exception("No pude tomar la tecla Windows")); } teclaW.Inicio = Propio; teclaW.Buscar = general["bbuscar"];
+    }
+    // el nombre de la cuenta, para el pie de Inicio. Lo da Windows y no sale de la PC
+    async void PedirNombre() {
+        try { IReadOnlyList<Windows.System.User> l = await Tarea(Windows.System.User.FindAllAsync(Windows.System.UserType.LocalUser)); foreach (Windows.System.User u in l) { string n = await Tarea(u.GetPropertyAsync(Windows.System.KnownUserProperties.DisplayName)) as string; if (!string.IsNullOrEmpty(n)) { Lanzador.NombreCuenta = n.Trim(); break; } } } catch (Exception) { } // si no lo da, queda el nombre de usuario
     }
     void TocoTecla(string q) { if (inf == null) return; toco = tope ?? inf; if (toco.Auto) toco.Ir(true, false); TocoInferior(q, Point.Empty); }
     // el panel va por detrás de la barra y la barra vuelve a su forma cuando se cierra
