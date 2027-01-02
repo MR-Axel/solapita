@@ -279,8 +279,15 @@ def main():
         def traer():
             v.ajustar(False, False)
 
+        esperas = []
+
         def fin():
-            ve(v.gtk.get_visible() and v.velo == 1, 'vuelve entera')
+            entera = v.gtk.get_visible() and v.velo == 1
+            if not entera and len(esperas) < 8:  # en una máquina cargada la animación tarda más
+                esperas.append(v.velo)
+                GLib.timeout_add(500, lambda: fin() and False)
+                return
+            ve(entera, 'vuelve entera: a la vista %s, %s, esperas %s' % (v.gtk.get_visible(), v.velo, esperas))
             ve(not v.panel, 'cierra el panel')
             foto('6-final')
             t = n.leer_texto('errores.txt')

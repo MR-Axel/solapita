@@ -592,5 +592,8 @@
 "Traer el panel al copiar":["Show the panel when copying", "Trazer o painel ao copiar"],
 "Unir con el panel lateral":["Join with the side panel", "Unir com o painel lateral"],
 "Mostrar el panel":["Show the panel", "Mostrar o painel"],
-"Pestaña":["Tab", "Aba"]
+"Pestaña":["Tab", "Aba"],
+"General":["General", "Geral"],
+"Calendario":["Calendar", "Calendário"],
+"Al tocar la hora, o fijo en el panel":["When you click the clock, or always in the panel", "Ao tocar na hora, ou fixo no painel"]
 }

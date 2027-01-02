@@ -65,7 +65,7 @@ static class Fijas {
 }
 
 class Ficho : Form {
-    Image imagen; readonly string letra; readonly Action abrir, cerrar; readonly float e; bool dentro, movio, abierto; Point desde; Point? antes; readonly ToolTip pista = new ToolTip(); readonly int id; readonly string nombre; public static readonly System.Collections.Generic.List<Ficho> Vivos = new System.Collections.Generic.List<Ficho>();
+    Image imagen; readonly string letra; readonly Action abrir, cerrar; readonly float e; bool dentro, movio, abierto; Point desde; Point? antes; readonly ToolTip pista = new Pista(); readonly int id; readonly string nombre; public static readonly System.Collections.Generic.List<Ficho> Vivos = new System.Collections.Generic.List<Ficho>();
     public Ficho(int numero, string como, Point lugar, Action alAbrir, Action alCerrar) {
         id = numero; nombre = como; Vivos.Add(this); abrir = alAbrir; cerrar = alCerrar; letra = nombre == "" ? "?" : nombre.Substring(0, 1).ToUpperInvariant(); using (Graphics g = CreateGraphics()) e = g.DpiX / 96f; int n = (int)(46 * e);
         Text = "Solapita, minimizada"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; DoubleBuffered = true; BackColor = Color.FromArgb(36, 44, 50); Bounds = new Rectangle(lugar, new Size(n, n)); Opacity = .9; Cursor = Cursors.Hand; Refrescar();

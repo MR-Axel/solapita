@@ -6,8 +6,8 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 // Las solapas de Configuración: salen de atrás de la barra hacia la izquierda y se guardan al volver
 class Solapas : Form {
-    static readonly string[] Nombres = { "Panel lateral", "Mostrar", "Fijar", "Accesos", "Calendarios", "Juegos", "Barras" };
-    static readonly int[] Orden = { 0, 6, 1, 2, 3, 4, 5 }; // en qué orden se ven; el número es el de la sección
+    static readonly string[] Nombres = { "Panel lateral", "General", "Fijar", "Accesos", "Calendarios", "Juegos", "Barras" };
+    static readonly int[] Orden = { 1, 0, 6, 2, 3, 4, 5 }; // en qué orden se ven; el número es el de la sección
     const int Alto = 44, Paso = 50, Lleno = 146; // en puntos de 96 por pulgada
     readonly float e; readonly double[] ancho = new double[7]; readonly Timer t = new Timer { Interval = 15 };
     bool abierta; int elegida, sobre = -1, ticks; Point esquina; byte alfa = 255;
@@ -68,7 +68,7 @@ class Solapas : Form {
     static void Icono(Graphics g, int i, Color c) {
         using (Pen p = new Pen(c, 1.9f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) switch (i) {
             case 0: Caja(g, p, 3, 4, 18, 16, 3); g.DrawLine(p, 15, 4, 15, 20); break;
-            case 1: g.DrawBezier(p, 2.5f, 12, 7, 3.2f, 17, 3.2f, 21.5f, 12); g.DrawBezier(p, 21.5f, 12, 17, 20.8f, 7, 20.8f, 2.5f, 12); g.DrawEllipse(p, 9.2f, 9.2f, 5.6f, 5.6f); break;
+            case 1: g.DrawLine(p, 4, 7, 12.5f, 7); g.DrawLine(p, 18.5f, 7, 20, 7); g.DrawEllipse(p, 13, 4.5f, 5, 5); g.DrawLine(p, 4, 17, 5.5f, 17); g.DrawLine(p, 11.5f, 17, 20, 17); g.DrawEllipse(p, 6, 14.5f, 5, 5); break;
             case 2: g.DrawLines(p, new[] { new PointF(9, 4), new PointF(15, 4), new PointF(14, 10), new PointF(17, 13), new PointF(7, 13), new PointF(10, 10), new PointF(9, 4) }); g.DrawLine(p, 12, 13, 12, 20); break;
             case 3: Caja(g, p, 4, 4, 6.5f, 6.5f, 1.8f); Caja(g, p, 13.5f, 4, 6.5f, 6.5f, 1.8f); Caja(g, p, 4, 13.5f, 6.5f, 6.5f, 1.8f); Caja(g, p, 13.5f, 13.5f, 6.5f, 6.5f, 1.8f); break;
             case 4: Caja(g, p, 4, 5.5f, 16, 14.5f, 2.5f); g.DrawLine(p, 4, 10, 20, 10); g.DrawLine(p, 8.5f, 3.5f, 8.5f, 7.5f); g.DrawLine(p, 15.5f, 3.5f, 15.5f, 7.5f); break;

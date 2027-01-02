@@ -56,11 +56,11 @@ class Inferior : Form {
     class Pieza { public RectangleF r; public string que; public Grupo g; public string dice; }
     // Ancho: 0 lo que ocupan los íconos, 100 todo. Junto: dónde empieza Solapita al costado, o -1 si van separadas
     // Borde: 0 izquierda, 1 arriba, 2 derecha, 3 abajo. Tope: la barra fina de arriba, con Inicio, hora y estado. Muestra: qué lleva
-    public int Ancho = 100, Junto = -1, Borde = 3, Quita; public bool Propio, Flota = true, Tope, Centro = true, LunaOn; public HashSet<string> Muestra = new HashSet<string>();
+    public int Ancho = 100, Junto = -1, Borde = 3, Quita; public string Clima = "", Cielo = "", Falta = ""; public bool Propio, Flota = true, Tope, Centro = true, LunaOn; public HashSet<string> Muestra = new HashSet<string>();
     bool Vert { get { return Borde == 0 || Borde == 2; } } int Grosor { get { return Tope ? 34 : Vert ? 56 : 48; } } float Eje(PointF p) { return Vert ? p.Y : p.X; } float Ini(Pieza p) { return Vert ? p.r.Y : p.r.X; } float Largo(Pieza p) { return Vert ? p.r.Height : p.r.Width; } public bool DePrueba; public string Logo = "cuadros"; public Bitmap Imagen0;
     public int UsoRam = -1, UsoCpu = -1; public string TextoRed = "", NivelRed = ""; public byte Alfa = 255;
     public Action<string, Point> Toca; public Action<Exception> Registra; public Action Guarda; public List<Fijo> Fijos = new List<Fijo>();
-    readonly float e; readonly uint yo = (uint)Process.GetCurrentProcess().Id; readonly ToolTip ayuda = new ToolTip { InitialDelay = 400, ReshowDelay = 100 };
+    readonly float e; readonly uint yo = (uint)Process.GetCurrentProcess().Id; readonly ToolTip ayuda = new Pista { InitialDelay = 400, ReshowDelay = 100 };
     List<Grupo> grupos = new List<Grupo>(); List<Pieza> piezas = new List<Pieza>(); int sobre = -1; string dibujada = ""; IntPtr activa; Dictionary<IntPtr, string[]> quien = new Dictionary<IntPtr, string[]>(); readonly Dictionary<string, Bitmap> iconos = new Dictionary<string, Bitmap>();
     Rectangle lugar; const int Margen = 6; bool registrada; readonly uint aviso = RegisterWindowMessage("SolapitaBarra"), nace = RegisterWindowMessage("TaskbarCreated"); public bool SeReinicio;
 
@@ -207,8 +207,8 @@ class Inferior : Form {
         if (Centro && !Tope) { ce.AddRange(iz); iz.Clear(); } int fijasCe = ce.Count; float ap = mide(44, 46, 30);
         if (!Tope) foreach (Grupo g in grupos) ce.Add(new Pieza { que = "app", g = g, r = new RectangleF(0, 0, ap * e, 0) });
         if (va("bandeja")) de.Add(P("bandeja", mide(28, 30, 28), Idi.T("Íconos ocultos"))); if (va("luz")) de.Add(P("luz", mide(34, 36, 30), Idi.T("Luz nocturna"))); if (va("ram") && UsoRam >= 0) de.Add(P("ram", mide(66, 46, 62), Idi.T("Memoria"))); if (va("cpu") && UsoCpu >= 0) de.Add(P("cpu", mide(66, 46, 62), Idi.T("Procesador")));
-        if (va("red")) de.Add(P("red", mide(34, 36, 30), TextoRed)); if (va("sonido")) de.Add(P("sonido", mide(34, 36, 30), Idi.T("Sonido"))); if (va("hora")) { Pieza h = P("hora", Idi.H12 ? mide(78, 58, 150) : mide(70, 46, 130), ya.ToString("D", new System.Globalization.CultureInfo(Idi.Cultura))); if (Tope) ce.Add(h); else de.Add(h); } if (va("avisos")) de.Add(P("avisos", mide(36, 38, 32), Idi.T("Notificaciones")));
-        StringBuilder f = new StringBuilder(); f.Append(os).Append(s).Append(hora).Append(fecha).Append(Flota).Append(Borde).Append(Ancho).Append(';').Append(Junto).Append(';').Append(sobre).Append(UsoRam).Append('|').Append(UsoCpu).Append(NivelRed).Append(TextoRed).Append(Alfa).Append(LunaOn).Append(Logo).Append(Imagen0 == null ? 0 : Imagen0.GetHashCode()).Append(Centro).Append(activa).Append(Idi.Codigo); foreach (Pieza p in iz) f.Append(p.que); foreach (Pieza p in ce) f.Append(p.que); foreach (Pieza p in de) f.Append(p.que); foreach (Grupo g in grupos) f.Append(g.clave).Append(g.n).Append(g.Ventanas).Append(g.Tiene(activa)).Append(g.dentro == null ? 0 : g.dentro.Count).Append(',');
+        if (va("red")) de.Add(P("red", mide(34, 36, 30), TextoRed)); if (va("sonido")) de.Add(P("sonido", mide(34, 36, 30), Idi.T("Sonido"))); if (va("hora")) { Pieza h = P("hora", Idi.H12 ? mide(78, 58, 150) : mide(70, 46, 130), ya.ToString("D", new System.Globalization.CultureInfo(Idi.Cultura))); if (Tope) { if (Clima != "") h.r.Width += 62 * e; if (Falta != "") h.r.Width += (Falta.Length > 5 ? 82 : 66) * e; ce.Add(h); } else de.Add(h); } if (va("avisos")) de.Add(P("avisos", mide(36, 38, 32), Idi.T("Notificaciones")));
+        StringBuilder f = new StringBuilder(); f.Append(os).Append(s).Append(hora).Append(fecha).Append(Flota).Append(Borde).Append(Ancho).Append(';').Append(Junto).Append(';').Append(sobre).Append(UsoRam).Append('|').Append(UsoCpu).Append(NivelRed).Append(TextoRed).Append(Alfa).Append(LunaOn).Append(Clima).Append(Cielo).Append(Falta).Append(Logo).Append(Imagen0 == null ? 0 : Imagen0.GetHashCode()).Append(Centro).Append(activa).Append(Idi.Codigo); foreach (Pieza p in iz) f.Append(p.que); foreach (Pieza p in ce) f.Append(p.que); foreach (Pieza p in de) f.Append(p.que); foreach (Grupo g in grupos) f.Append(g.clave).Append(g.n).Append(g.Ventanas).Append(g.Tiene(activa)).Append(g.dentro == null ? 0 : g.dentro.Count).Append(',');
         if (f.ToString() == dibujada) return; dibujada = f.ToString();
         // todo se mide a lo largo de la barra: de izquierda a derecha, o de arriba a abajo si está parada
         Func<List<Pieza>, float> suma = l => { float a = 0; foreach (Pieza p in l) a += p.r.Width; return a; }; float lado = (Tope ? 5 : 8) * e, aire = (iz.Count + de.Count == 0 ? 0 : 14) * e, m = Flota ? 12 * e : 0, todo = Vert ? s.Height : s.Width; bool une = Junto >= 0; float monta = une ? 12 * e : 0, fin = une ? Junto - s.Left + monta : todo - m, max = fin - m, libre = max - 2 * lado - monta - 2 * aire - suma(iz) - suma(de); int sube = une ? (int)(14 * e) : 0;
@@ -224,14 +224,21 @@ class Inferior : Form {
     void Dibujar(Graphics g, int W, int H, bool os, string hora, string fecha) {
         g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
         Color fondo = os ? Color.FromArgb(27, 33, 38) : Color.FromArgb(238, 242, 245), pasa = os ? Color.FromArgb(46, 56, 63) : Color.FromArgb(217, 226, 231), prende = os ? Color.FromArgb(40, 49, 55) : Color.White, tinta = os ? Color.FromArgb(233, 237, 239) : Color.FromArgb(26, 34, 40), suave = os ? Color.FromArgb(160, 172, 180) : Color.FromArgb(80, 94, 104), viva = os ? Color.FromArgb(102, 194, 187) : Color.FromArgb(15, 116, 109), filo = os ? Color.FromArgb(30, 255, 255, 255) : Color.FromArgb(40, 20, 30, 40);
+        Rectangle sp = Screen.PrimaryScreen.Bounds; bool redonda = !Flota && !Tope && (Vert ? lugar.Height < sp.Height - Quita - 2 : Junto >= 0 ? lugar.X - Programa.Corrida > sp.X + 2 : lugar.Width < sp.Width - 2);
         if (Junto >= 0) {
             // una sola pieza con Solapita: la esquina de adentro es una curva, y el final queda debajo de ella
             float j = W - 12 * e, c = 14 * e, r = 13 * e; using (GraphicsPath p = new GraphicsPath()) using (GraphicsPath l = new GraphicsPath()) {
-                if (Flota) { p.AddArc(.5f, .5f, 2 * r, 2 * r, 180, 90); l.AddArc(.5f, .5f, 2 * r, 2 * r, 180, 90); } else { p.AddLine(0, .5f, 1, .5f); l.AddLine(0, .5f, 1, .5f); } p.AddArc(j - 2 * c, .5f - 2 * c, 2 * c, 2 * c, 90, -90); l.AddArc(j - 2 * c, .5f - 2 * c, 2 * c, 2 * c, 90, -90);
-                p.AddLine(W, -c, W, H - .5f); if (Flota) p.AddArc(.5f, H - .5f - 2 * r, 2 * r, 2 * r, 90, 90); else p.AddLine(0, H, 0, 1); p.CloseFigure(); using (SolidBrush q = new SolidBrush(fondo)) g.FillPath(q, p); if (!Pega.IsEmpty) g.SetClip(new RectangleF(Pega.X - lugar.X, 0, Pega.Width, Sol * e), CombineMode.Exclude); using (Pen q = new Pen(filo, 1)) g.DrawPath(q, l); g.ResetClip();
+                if (Flota) { p.AddArc(.5f, .5f, 2 * r, 2 * r, 180, 90); l.AddArc(.5f, .5f, 2 * r, 2 * r, 180, 90); } else if (redonda) { p.AddArc(.5f, .5f, 2 * r, 2 * r, 180, 90); l.AddLine(.5f, H, .5f, r); l.AddArc(.5f, .5f, 2 * r, 2 * r, 180, 90); } else { p.AddLine(0, .5f, 1, .5f); l.AddLine(0, .5f, 1, .5f); } p.AddArc(j - 2 * c, .5f - 2 * c, 2 * c, 2 * c, 90, -90); l.AddArc(j - 2 * c, .5f - 2 * c, 2 * c, 2 * c, 90, -90);
+                p.AddLine(W, -c, W, H - .5f); if (Flota) p.AddArc(.5f, H - .5f - 2 * r, 2 * r, 2 * r, 90, 90); else p.AddLine(0, H, 0, redonda ? r : 1); p.CloseFigure(); using (SolidBrush q = new SolidBrush(fondo)) g.FillPath(q, p); if (!Pega.IsEmpty) g.SetClip(new RectangleF(Pega.X - lugar.X, 0, Pega.Width, Sol * e), CombineMode.Exclude); using (Pen q = new Pen(filo, 1)) g.DrawPath(q, l); g.ResetClip();
             }
         }
         else if (Flota) using (GraphicsPath p = Redondo(new RectangleF(.5f, .5f, W - 1, H - 1), 13 * e)) { using (SolidBrush q = new SolidBrush(fondo)) g.FillPath(q, p); using (Pen l = new Pen(filo, 1)) g.DrawPath(l, p); }
+        else if (redonda) using (GraphicsPath p = new GraphicsPath()) {
+            // el contorno va abierto del lado del borde de la pantalla
+            float r = 13 * e, w = W - .5f, h = H - .5f, o = .5f; if (Borde == 3) { p.AddLine(o, H, o, r); p.AddArc(o, o, 2 * r, 2 * r, 180, 90); p.AddArc(w - 2 * r, o, 2 * r, 2 * r, 270, 90); p.AddLine(w, r, w, H); } else if (Borde == 1) { p.AddLine(w, 0, w, h - r); p.AddArc(w - 2 * r, h - 2 * r, 2 * r, 2 * r, 0, 90); p.AddArc(o, h - 2 * r, 2 * r, 2 * r, 90, 90); p.AddLine(o, h - r, o, 0); }
+            else if (Borde == 0) { p.AddLine(0, o, w - r, o); p.AddArc(w - 2 * r, o, 2 * r, 2 * r, 270, 90); p.AddArc(w - 2 * r, h - 2 * r, 2 * r, 2 * r, 0, 90); p.AddLine(w - r, h, 0, h); } else { p.AddLine(W, h, r, h); p.AddArc(o, h - 2 * r, 2 * r, 2 * r, 90, 90); p.AddArc(o, o, 2 * r, 2 * r, 180, 90); p.AddLine(r, o, W, o); }
+            using (SolidBrush q = new SolidBrush(fondo)) g.FillPath(q, p); using (Pen l = new Pen(filo, 1)) g.DrawPath(l, p);
+        }
         else { using (SolidBrush q = new SolidBrush(fondo)) g.FillRectangle(q, 0, 0, W, H); using (Pen l = new Pen(filo, 1)) { if (Borde == 3) g.DrawLine(l, 0, .5f, W, .5f); else if (Borde == 1) g.DrawLine(l, 0, H - .5f, W, H - .5f); else if (Borde == 0) g.DrawLine(l, W - .5f, 0, W - .5f, H); else g.DrawLine(l, .5f, 0, .5f, H); } }
         using (Font nu = new Font("Segoe UI", 12.5f * e, FontStyle.Regular, GraphicsUnit.Pixel)) using (Font ho = new Font("Segoe UI Semibold", 13 * e, FontStyle.Regular, GraphicsUnit.Pixel)) using (Font fe = new Font("Segoe UI", 11.5f * e, FontStyle.Regular, GraphicsUnit.Pixel)) using (SolidBrush ti = new SolidBrush(tinta)) using (SolidBrush su = new SolidBrush(suave)) using (SolidBrush vi = new SolidBrush(viva))
         using (StringFormat der = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap }) using (StringFormat izq = new StringFormat(StringFormat.GenericTypographic) { LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap }) using (StringFormat med = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
@@ -243,7 +250,7 @@ class Inferior : Form {
             }
             if (i == sobre) using (GraphicsPath q = Redondo(z, 8 * e)) using (SolidBrush c = new SolidBrush(pasa)) g.FillPath(c, q);
             Color col = p.que == "inicio" ? viva : p.que == "luz" && LunaOn ? (os ? Color.FromArgb(233, 165, 95) : Color.FromArgb(196, 110, 30)) : p.que == "red" && NivelRed != "" ? (NivelRed == "mal" ? (os ? Color.FromArgb(224, 138, 114) : Color.FromArgb(179, 55, 46)) : (os ? Color.FromArgb(217, 180, 95) : Color.FromArgb(154, 106, 0))) : suave;
-            if (p.que == "hora" && Tope) { float a = g.MeasureString(fecha, nu, 999, izq).Width, b = g.MeasureString(hora, ho, 999, izq).Width, x = cx - (a + b + 9 * e) / 2; g.DrawString(fecha, nu, su, new RectangleF(x, 0, a + 4, H), izq); g.DrawString(hora, ho, ti, new RectangleF(x + a + 9 * e, 0, b + 4, H), izq); continue; }
+            if (p.que == "hora" && Tope) { float a = g.MeasureString(fecha, nu, 999, izq).Width, b = g.MeasureString(hora, ho, 999, izq).Width, c = Clima == "" ? 0 : 24 * e + g.MeasureString(Clima, nu, 999, izq).Width, t = Falta == "" ? 0 : 22 * e + g.MeasureString(Falta, ho, 999, izq).Width, x = cx - (a + b + 9 * e + (c > 0 ? c + 14 * e : 0) + (t > 0 ? t + 14 * e : 0)) / 2, y = x + a + b + 23 * e; if (t > 0) { Dibujito(g, "falta", y, H / 2f - 8 * e, 16 * e, viva); g.DrawString(Falta, ho, vi, new RectangleF(y + 22 * e, 0, t, H), izq); y += t + 14 * e; } if (c > 0) { Dibujito(g, Cielo, y, H / 2f - 9 * e, 18 * e, suave); g.DrawString(Clima, nu, ti, new RectangleF(y + 24 * e, 0, c, H), izq); } g.DrawString(fecha, nu, su, new RectangleF(x, 0, a + 4, H), izq); g.DrawString(hora, ho, ti, new RectangleF(x + a + 9 * e, 0, b + 4, H), izq); continue; }
             if (p.que == "hora" && Vert) { string[] k = hora.Split(' '); float y = r.Y + 4 * e; g.DrawString(k[0], ho, ti, new RectangleF(r.X, y, r.Width, 18 * e), med); y += 18 * e; if (k.Length > 1) { g.DrawString(k[1], fe, ti, new RectangleF(r.X, y - 2 * e, r.Width, 14 * e), med); y += 12 * e; } g.DrawString(fecha, fe, su, new RectangleF(r.X, y, r.Width, 16 * e), med); continue; }
             if (p.que == "hora") { g.DrawString(hora, ho, ti, new RectangleF(r.X, 6 * e, r.Width - 8 * e, 19 * e), der); g.DrawString(fecha, fe, su, new RectangleF(r.X, 24 * e, r.Width - 8 * e, 17 * e), der); continue; }
             if (p.que == "inicio" && Logo == "imagen" && Imagen0 != null) { float t = (Tope ? 22 : 28) * e; g.DrawImage(Imagen0, (float)Math.Round(cx - t / 2), (float)Math.Round(cy - t / 2), t, t); continue; }
@@ -255,6 +262,18 @@ class Inferior : Form {
             Imagen(g, tomada, Vert ? W / 2f : dedoX, Vert ? dedoX : H / 2f, 30 * e, os);
         }
     }
+    void Dibujito(Graphics g, string q, float x, float y, float t, Color c) {
+        Color sol = Color.FromArgb(224, 166, 58), agua = Color.FromArgb(91, 155, 213); GraphicsState s = g.Save(); g.TranslateTransform(x, y); g.ScaleTransform(t / 24, t / 24);
+        using (Pen p = new Pen(c, 1.9f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) using (Pen so = new Pen(sol, 1.9f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) using (Pen ag = new Pen(agua, 1.9f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
+            Action<float, float> nube = (nx, ny) => { using (GraphicsPath k = new GraphicsPath()) { k.AddArc(nx, ny + 5, 8, 8, 90, 180); k.AddArc(nx + 4, ny, 10.5f, 10.5f, 190, 160); k.AddArc(nx + 11, ny + 6, 7, 7, 270, 180); k.CloseFigure(); g.DrawPath(p, k); } };
+            if (q == "falta") { g.DrawEllipse(p, 4.5f, 6, 15, 15); g.DrawLine(p, 12, 10, 12, 13.5f); g.DrawLine(p, 9.5f, 2.5f, 14.5f, 2.5f); }
+            else if (q == "sol") { g.DrawEllipse(so, 8, 8, 8, 8); for (int i = 0; i < 8; i++) { double w = i * Math.PI / 4; g.DrawLine(so, 12 + 7.2f * (float)Math.Cos(w), 12 + 7.2f * (float)Math.Sin(w), 12 + 9 * (float)Math.Cos(w), 12 + 9 * (float)Math.Sin(w)); } }
+            else if (q == "luna") Simbolo(g, "luz", Color.FromArgb(169, 163, 224), false);
+            else if (q == "nubes") nube(3, 6); else if (q == "algo") { if (Dia) { g.DrawArc(so, 11, 3, 8, 8, 200, 190); g.DrawLine(so, 15, .8f, 15, 1.2f); g.DrawLine(so, 21.6f, 7, 22, 7); } nube(2, 8); }
+            else { nube(3, 2.5f); if (q == "niebla") { g.DrawLine(p, 5, 18.5f, 19, 18.5f); g.DrawLine(p, 7, 22, 17, 22); } else if (q == "tormenta") g.DrawLines(so, new[] { new PointF(13, 16.5f), new PointF(10.5f, 19.5f), new PointF(13.5f, 19.5f), new PointF(11.5f, 23) }); else if (q == "nieve") { g.DrawLine(ag, 8, 19, 8.1f, 19); g.DrawLine(ag, 12, 21.5f, 12.1f, 21.5f); g.DrawLine(ag, 16, 19, 16.1f, 19); } else { g.DrawLine(ag, 8.5f, 18.5f, 7.5f, 22); g.DrawLine(ag, 12.5f, 18.5f, 11.5f, 22); g.DrawLine(ag, 16.5f, 18.5f, 15.5f, 22); } }
+        } g.Restore(s);
+    }
+    public bool Dia = true;
     // abierta: una ficha detrás del ícono, y otra asomando si tiene varias ventanas. La del frente, con el color de Solapita
     void Ficha(Graphics g, RectangleF z, float r, int ventanas, bool frente, bool sobre, bool os) {
         if (ventanas == 0) { if (sobre) using (GraphicsPath q = Redondo(z, r)) using (SolidBrush c = new SolidBrush(os ? Color.FromArgb(46, 56, 63) : Color.FromArgb(217, 226, 231))) g.FillPath(c, q); return; }
@@ -440,7 +459,7 @@ partial class Solapita {
     // ---- dónde va cada dato: auto, barra, costado o no
     static readonly Dictionary<string, string> Llaves = new Dictionary<string, string> { { "hora", "bhora" }, { "ram", "ram" }, { "cpu", "cpu" }, { "red", "red" }, { "luz", "luz" }, { "sonido", "bsonido" }, { "avisos", "bavisos" }, { "bandeja", "bbandeja" } };
     string Elegido(string k) { string v; return !general[Llaves[k]] ? "no" : dondes.TryGetValue(k, out v) ? v : "auto"; }
-    void PonerDonde(string k, string v) { if (!Llaves.ContainsKey(k) || Array.IndexOf(new[] { "auto", "barra", "costado", "no" }, v) < 0) return; general[Llaves[k]] = v != "no"; if (v != "no") dondes[k] = v; GuardarGeneral(); Escribir("donde.json", Encoding.UTF8.GetBytes(js.Serialize(dondes))); AvisarGeneral(); PonerInferior(); }
+    void PonerDonde(string k, string v) { if (k == "agenda" && (v == "auto" || v == "costado")) { dondes[k] = v; Escribir("donde.json", Encoding.UTF8.GetBytes(js.Serialize(dondes))); AvisarGeneral(); return; } if (!Llaves.ContainsKey(k) || Array.IndexOf(new[] { "auto", "barra", "costado", "no" }, v) < 0) return; general[Llaves[k]] = v != "no"; if (v != "no") dondes[k] = v; GuardarGeneral(); Escribir("donde.json", Encoding.UTF8.GetBytes(js.Serialize(dondes))); AvisarGeneral(); PonerInferior(); }
     string DondeVa(string k) {
         string v = Elegido(k); if (v != "auto") return v; if (!seVeCostado || tope != null || general["auto"]) return "barra"; // si Solapita aparece y se va, la barra no cambia cada vez
         // sonido, avisos e íconos ocultos quedan en la barra solo si ocupa todo el ancho: en una angosta estorban
@@ -449,6 +468,7 @@ partial class Solapita {
     string pieDicho = "";
     void AvisarPie() { Dictionary<string, object> d = new Dictionary<string, object> { { "op", "pie" }, { "hay", inf != null } }; string s = (inf != null).ToString(); foreach (string k in Llaves.Keys) { bool v = inf != null && DondeVa(k) == "costado"; d[k] = v; s += v; } if (s == pieDicho || !lista) return; pieDicho = s; Mandar(d); }
 
+    bool[] repartida = { false, false };
     void PonerInferior() {
         if (!Reemplaza) { SacarInferior(); return; } bool nueva = inf == null; if (nueva) {
             inf = NuevaBarra(false); inf.Guarda = delegate { Escribir("barra.json", Encoding.UTF8.GetBytes(js.Serialize(inf.Fijos))); };
@@ -464,10 +484,10 @@ partial class Solapita {
         }
         bool sale = general["tope"] != (tope != null); if (sale && tope != null) { Inferior t = tope; tope = null; t.Close(); } else if (sale) tope = NuevaBarra(true);
         if (nueva || sale) LeerLogo(); if (!inf.DePrueba && tope == null && BordeDe == 3) BarraWindows.Alinear(general["bcentro"] ? 1 : 0);
-        DatosInferior(); foreach (Inferior b in Barras) { if (!b.Visible) b.Show(); b.Registrar(true); b.CambioForma(); } inf.Mirar(); HoraWindows(); AvisarPie();
+        DatosInferior(); foreach (Inferior b in Barras) { if (!b.Visible) b.Show(); b.Registrar(true); b.CambioForma(); } inf.Mirar(); HoraWindows(); AvisarPie(); bool[] ya = { HoraArriba, AgendaArriba }; if (ya[0] != repartida[0] || ya[1] != repartida[1]) { repartida = ya; AvisarGeneral(); }
     }
     Inferior NuevaBarra(bool arriba) { Inferior b = new Inferior(arriba) { DePrueba = callada && !Programa.BarraReal, Registra = Registrar }; b.Toca = (q, p) => { toco = b; TocoInferior(q, p); }; return b; }
-    void CerrarPaneles() { if (sonido != null) sonido.Close(); if (ocultos != null) ocultos.Close(); if (lanzador != null) lanzador.Close(); }
+    void CerrarPaneles() { if (horaW != null) horaW.Close(); if (sonido != null) sonido.Close(); if (ocultos != null) ocultos.Close(); if (lanzador != null) lanzador.Close(); }
     void SacarInferior() {
         if (inf == null) return; bool real = !inf.DePrueba; PonerTeclas(false); CerrarPaneles(); if (bandejaW != null) { bandejaW.Dispose(); bandejaW = null; } foreach (Inferior b in Barras) b.Close(); inf = tope = toco = null; asomaDesde = DateTime.MaxValue; if (!cerrando) AvisarPie(); if (!real) return; BarraWindows.Volver(estadoWindows == "" ? "0" : estadoWindows); try { File.Delete(Path.Combine(datos, "barrawindows.txt")); } catch (IOException) { } if (!cerrando) HoraWindows();
     }
@@ -475,7 +495,7 @@ partial class Solapita {
         bool cerca = general["une"] && !general["auto"] && seVeCostado && !chat && BordeDe == 3 && !Compacta; HashSet<string> van = new HashSet<string> { "inicio" }; if (general["bbuscar"]) van.Add("buscar"); foreach (string k in Llaves.Keys) if (DondeVa(k) == "barra") van.Add(k);
         foreach (Inferior b in Barras) {
             b.Propio = Propio; b.Flota = general["flota"]; b.Ancho = anchoAbajo; b.Borde = b.Tope ? 1 : BordeDe; b.Junto = cerca && !b.Tope ? sitio.X - Programa.Corrida : -1; b.Muestra = tope == null || b.Tope ? van : new HashSet<string>(); b.Quita = tope == null || b.Tope ? 0 : tope.Total;
-            b.UsoRam = usoRam; b.UsoCpu = usoCpu; b.TextoRed = redInf; b.NivelRed = nivelInf; b.Alfa = (byte)(255 * (100 - claraBarra) / 100); b.Centro = general["bcentro"]; b.LunaOn = luz.on && luzPuesta > 0;
+            b.UsoRam = usoRam; b.UsoCpu = usoCpu; b.TextoRed = redInf; b.NivelRed = nivelInf; b.Alfa = (byte)(255 * (100 - claraBarra) / 100); b.Centro = general["bcentro"]; b.LunaOn = luz.on && luzPuesta > 0; b.Clima = b.Tope ? ClimaBarra : ""; b.Cielo = Cielo(climaCod, climaDia); b.Dia = climaDia; b.Falta = b.Tope ? Falta() : "";
         }
     }
     // ¿Solapita está a la vista al costado? Un instante tapada no cuenta, para que los datos no parpadeen
@@ -504,6 +524,7 @@ partial class Solapita {
         return (w, h) => { Rectangle r = new Rectangle(Math.Max(z.Left + m, Math.Min(x - w / 2, z.Right - w - m)), y - h, w, h); if (BordeDe == 3 && inf.Visible && r.Left < inf.Lugar.Right && r.Bottom + m > inf.Lugar.Top) r.Y = inf.Lugar.Top - m - h; r.Y = Math.Max(z.Top + m, r.Y); return r; }; // sin pisar la barra de abajo
     }
     // el menú de Inicio de Windows solo abre abajo: con la barra en otro lado, o con la de arriba, va el de Solapita
+    static string Cielo(int k, bool dia) { return k <= 0 ? dia ? "sol" : "luna" : k <= 2 ? "algo" : k == 3 ? "nubes" : k < 50 ? "niebla" : k < 70 || k >= 80 && k < 85 ? "lluvia" : k < 90 ? "nieve" : "tormenta"; }
     bool Propio { get { return general["propio"] || tope != null || BordeDe != 3; } }
     TeclaWindows teclaW; bool pedidasW;
     void PonerTeclas(bool si) {
@@ -516,7 +537,7 @@ partial class Solapita {
     void TocoPie(string q, string x) { float v; if (inf == null || !Llaves.ContainsKey(q) || !float.TryParse(x, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v)) return; pieX = Math.Max(0, Math.Min(1, v)); toco = null; if (q == "avisos") { if (!callada) Inferior.Tecla(0x5B, Programa.Compilado >= 22000 ? (byte)0x4E : (byte)0x41); } else TocoInferior(q, Cursor.Position); }
     void TocoInferior(string q, Point p) {
         if (callada) Mandar(new { op = "jtoco", q = q });
-        if (q == "hora" || q == "ram" || q == "cpu") Traer(true); else if (q == "luz") { if (GetForegroundWindow() != Handle) Traer(true); Mandar(new { op = "verluz" }); } else if (q == "red") Abrir("ms-settings:network-status");
+        if (q == "hora" && HoraArriba && toco == tope) AbrirHora(); else if (q == "hora" || q == "ram" || q == "cpu") Traer(true); else if (q == "luz") { if (GetForegroundWindow() != Handle) Traer(true); Mandar(new { op = "verluz" }); } else if (q == "red") Abrir("ms-settings:network-status");
         else if (q == "sonido") { if (sonido != null) { sonido.Close(); return; } sonido = new PanelSonido(Ancla(q), delegate { if (!callada) Inferior.Tecla(0x5B, 0x41); }, Registrar); sonido.FormClosed += delegate { sonido = null; }; Pegar(sonido); sonido.Show(); }
         else if (q == "buscar" || q == "inicio") { if (lanzador != null || DateTime.UtcNow - cerroLanzador < TimeSpan.FromMilliseconds(300)) { if (lanzador != null) lanzador.Close(); return; } lanzador = new Lanzador(Ancla(q), inf.Abiertas(), Abrir, Registrar, callada && !Programa.BarraReal, q == "inicio") { IconoDe = x => inf == null ? null : inf.IconoDe(x.h) }; lanzador.FormClosed += delegate { lanzador = null; cerroLanzador = DateTime.UtcNow; }; Pegar(lanzador); lanzador.Show(); }
         else if (q == "bandeja" && bandejaW != null) { if (ocultos != null) { ocultos.Close(); return; } ocultos = new Ocultos(bandejaW, Ancla(q), delegate { TocoInferior("windows", Point.Empty); }); ocultos.FormClosed += delegate { ocultos = null; }; Pegar(ocultos); ocultos.Show(); }

@@ -33,7 +33,7 @@ class Pagina : Form, IFija {
         mira.Tick += delegate { if (!Visible) { if (conMarca == this) conMarca = null; return; } Point p = EncimaDePrueba ? new Point(200, AltoDePrueba) : PointToClient(Cursor.Position); bool d = ClientRectangle.Contains(p); VerMarcado(d); bool t = modo == 1 || modo == 3 || d && p.Y < (tira.Visible ? 44 : 26) * e, q = modo == 2 || d && p.X > Width - 40 * e && p.Y > Height - 40 * e; if (tira.Visible != t) { tira.Visible = t; punto.Visible = mucha && !t; } if (esquina.Visible != q) esquina.Visible = q; };
         Acomodar();
         Controls.Add(punto); punto.BringToFront(); punto.Visible = false; punto.Bounds = new Rectangle((int)(6 * e), (int)(6 * e), (int)(12 * e), (int)(12 * e)); punto.Paint += delegate(object o, PaintEventArgs a) { a.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using (SolidBrush q = new SolidBrush(Color.FromArgb(224, 170, 70))) a.Graphics.FillEllipse(q, 2 * e, 2 * e, 8 * e, 8 * e); };
-        using (GraphicsPath gp = new GraphicsPath()) { gp.AddEllipse(0, 0, punto.Width, punto.Height); punto.Region = new Region(gp); } new ToolTip().SetToolTip(punto, Idi.T("Esta página está usando mucha memoria para tu PC"));
+        using (GraphicsPath gp = new GraphicsPath()) { gp.AddEllipse(0, 0, punto.Width, punto.Height); punto.Region = new Region(gp); } new Pista().SetToolTip(punto, Idi.T("Esta página está usando mucha memoria para tu PC"));
         pesa.Tick += delegate { Pesar(); }; pesa.Start(); mira.Start(); Todas.Add(this); Fijas.Todas.Add(this); Fijas.Avisar(); FormClosed += delegate { if (conMarca == this) conMarca = null; if (respuesta != null) try { Responder(false); } catch (Exception) { } mira.Dispose(); pesa.Dispose(); ayuda.Dispose(); if (ficho != null) { ficho.Close(); ficho.Dispose(); } if (queda != null) { queda.Close(); queda.Dispose(); } if (icono != null) icono.Dispose(); Todas.Remove(this); Fijas.Todas.Remove(this); web.Dispose(); Fijas.Avisar(); }; Load += async delegate { try { await Iniciar(); } catch (Exception x) { if (Error != null) Error(x); Close(); } };
     }
     // minimizada queda en pausa y con la página cargada: al volver está igual, en el mismo lugar y con el mismo zoom
@@ -181,7 +181,7 @@ class Pagina : Form, IFija {
         if (m.X >= Zx(2)) { modo = 3; Aclarar(m.X); } else if (m.X >= Zx(1)) Acercar(zoom * 1.15); else if (m.X >= Zx(0)) Acercar(zoom / 1.15); else if (m.X >= Zx(5)) { if (AMod != null) AMod(this); return; } else { modo = 1; desde = Cursor.Position; antes = Bounds; } tira.Capture = modo != 0;
     }
     // la ayuda sale solo sobre el botón que explica, no en toda la franja
-    readonly ToolTip ayuda = new ToolTip(); int zona;
+    readonly ToolTip ayuda = new Pista(); int zona;
     void Ayudar(int x) { int z = x >= Zx(4) ? 0 : x >= Zx(3) ? 2 : x >= Zx(5) && x < Zx(5) + (int)(46 * e) ? 1 : 0; if (z == zona) return; zona = z; string t = Fijas.Atajo(id); ayuda.SetToolTip(tira, z == 1 ? Idi.T("Mod: convierte la guía en una lista para tildar, sin navegador") : z == 2 ? Idi.T("Minimizar a un botón") + (t == "" ? "" : "\n" + t) : ""); }
     void Mueve(object o, MouseEventArgs m) {
         if (o == tira && modo == 0) Ayudar(m.X);

@@ -73,7 +73,7 @@ class Bandeja : IDisposable {
 
 // el panel con los íconos, arriba de la flechita
 class Ocultos : Form {
-    readonly Bandeja b; readonly float e; readonly Func<int, int, Rectangle> donde; readonly Action alWindows; readonly Timer t = new Timer { Interval = 60 }; readonly ToolTip ayuda = new ToolTip { InitialDelay = 300 }; int sobre = -1, W, H, col = 1; bool apretado = true; Rectangle lugar; List<Bandeja.Icono> l = new List<Bandeja.Icono>();
+    readonly Bandeja b; readonly float e; readonly Func<int, int, Rectangle> donde; readonly Action alWindows; readonly Timer t = new Timer { Interval = 60 }; readonly ToolTip ayuda = new Pista { InitialDelay = 300 }; int sobre = -1, W, H, col = 1; bool apretado = true; Rectangle lugar; List<Bandeja.Icono> l = new List<Bandeja.Icono>();
     const int Ce = 44, Bo = 10, Pie = 34;
     public Ocultos(Bandeja b, Func<int, int, Rectangle> donde, Action alWindows) {
         this.b = b; this.donde = donde; this.alWindows = alWindows; using (Graphics g = CreateGraphics()) e = g.DpiX / 96f; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; Text = "Solapita, íconos"; AutoScaleMode = AutoScaleMode.None;

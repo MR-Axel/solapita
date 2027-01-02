@@ -62,3 +62,17 @@ static class Menus {
         static void Signo(Graphics g, string t, float pt, Rectangle r, Color c) { using (Font f = new Font(Letra, pt)) TextRenderer.DrawText(g, t, f, r, c, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding); }
     }
 }
+
+// la ayuda que sale al dejar el mouse quieto, con el mismo estilo
+class Pista : ToolTip {
+    public Pista() { OwnerDraw = true; Popup += Mide; Draw += Pinta; }
+    static Font Letra { get { return new Font("Segoe UI", 9f); } }
+    void Mide(object o, PopupEventArgs a) { float e; string t = GetToolTip(a.AssociatedControl); using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) e = g.DpiX / 96f; if (string.IsNullOrEmpty(t)) { a.ToolTipSize = new Size(a.ToolTipSize.Width + (int)(14 * e), a.ToolTipSize.Height + (int)(9 * e)); return; } using (Font f = Letra) { Size s = TextRenderer.MeasureText(t, f, Size.Empty, TextFormatFlags.NoPrefix); a.ToolTipSize = new Size(s.Width + (int)(16 * e), s.Height + (int)(11 * e)); } }
+    void Pinta(object o, DrawToolTipEventArgs a) {
+        bool os = Solapita.Oscuro(); Color fondo = os ? Color.FromArgb(40, 49, 55) : Color.White, tinta = os ? Color.FromArgb(233, 237, 239) : Color.FromArgb(26, 34, 40), raya = os ? Color.FromArgb(62, 74, 82) : Color.FromArgb(214, 222, 226); IntPtr dc = a.Graphics.GetHdc(), h; try { h = WindowFromDC(dc); } finally { a.Graphics.ReleaseHdc(dc); }
+        bool once = Programa.Compilado >= 22000; if (once && h != IntPtr.Zero) { int r = 3, b = ColorTranslator.ToWin32(raya); DwmSetWindowAttribute(h, 33, ref r, 4); DwmSetWindowAttribute(h, 34, ref b, 4); }
+        a.Graphics.Clear(fondo); if (!once) using (Pen p = new Pen(raya)) a.Graphics.DrawRectangle(p, 0, 0, a.Bounds.Width - 1, a.Bounds.Height - 1); using (Font f = Letra) TextRenderer.DrawText(a.Graphics, a.ToolTipText, f, a.Bounds, tinta, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+    }
+    [DllImport("user32.dll")] static extern IntPtr WindowFromDC(IntPtr d);
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int n);
+}

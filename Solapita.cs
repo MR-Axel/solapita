@@ -150,10 +150,10 @@ partial class Solapita : Form {
     // cambiar de idioma no reinicia nada: se rearma el menú y se vuelve a cargar la barra
     string guion;
     async Task PonerIdioma() { CoreWebView2 c = web.CoreWebView2; if (guion != null) c.RemoveScriptToExecuteOnDocumentCreated(guion); guion = await c.AddScriptToExecuteOnDocumentCreatedAsync(Idi.Guion()); }
-    async void CambiarIdioma(string v) { if (!Idi.Poner(v)) return; Escribir("idioma.txt", Encoding.UTF8.GetBytes(v)); ArmarMenu(); await PonerIdioma(); if (solapas != null) solapas.Repintar(); web.CoreWebView2.Reload(); }
+    async void CambiarIdioma(string v) { if (!Idi.Poner(v)) return; Escribir("idioma.txt", Encoding.UTF8.GetBytes(v)); ArmarMenu(); await PonerIdioma(); if (horaW != null) horaW.Close(); if (solapas != null) solapas.Repintar(); web.CoreWebView2.Reload(); }
     async Task Iniciar() {
         CoreWebView2EnvironmentOptions op = new CoreWebView2EnvironmentOptions("--disable-gpu --renderer-process-limit=1 --disable-background-timer-throttling --disable-renderer-backgrounding --autoplay-policy=no-user-gesture-required", Idi.Cultura); // fechas como día/mes
-        CoreWebView2Environment en = await CoreWebView2Environment.CreateAsync(null, Path.Combine(datos, "web"), op);
+        CoreWebView2Environment en = await CoreWebView2Environment.CreateAsync(null, Path.Combine(datos, "web"), op); motor = en;
         await web.EnsureCoreWebView2Async(en);
         CoreWebView2 c = web.CoreWebView2;
         c.Settings.AreDefaultContextMenusEnabled = false; c.Settings.IsStatusBarEnabled = false; c.Settings.IsZoomControlEnabled = false;
@@ -235,13 +235,13 @@ partial class Solapita : Form {
             case "accweb": AgregarWeb(T(m, "nombre"), T(m, "url"), T(m, "dibujo")); break;
             case "acceditar": { Acc a = accesos.propios.Find(x => x.id == T(m, "id")); if (a == null) break; string nn = T(m, "nombre"); if (nn != "") a.nombre = nn.Length > 40 ? nn.Substring(0, 40) : nn; a.dibujo = T(m, "dibujo"); GuardarAccesos(); Mandar(new { op = "accok" }); break; }
             case "accprog": BeginInvoke((Action)AgregarPrograma); break;
-            case "timer": fin = (long)double.Parse(T(m, "fin"), System.Globalization.CultureInfo.InvariantCulture); Escribir("reloj.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
-            case "reloj": Escribir("reloj.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
+            case "timer": if (horaW != null) horaW.Decir(js.Serialize(new { op = "reloj", texto = T(m, "texto") })); fin = (long)double.Parse(T(m, "fin"), System.Globalization.CultureInfo.InvariantCulture); Escribir("reloj.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
+            case "reloj": if (horaW != null) horaW.Decir(js.Serialize(new { op = "reloj", texto = T(m, "texto") })); Escribir("reloj.json", Encoding.UTF8.GetBytes(T(m, "texto"))); break;
             case "cal": GuardarCal(int.Parse(T(m, "id")), T(m, "nombre"), T(m, "url")); break;
             case "calborrar": BorrarCal(int.Parse(T(m, "id"))); break;
         }
     }
-    void Mandar(object o) { if (lista && web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsJson(js.Serialize(o)); }
+    void Mandar(object o) { if (lista && web.CoreWebView2 != null) { string j = js.Serialize(o); web.CoreWebView2.PostWebMessageAsJson(j); Anotar(j); } }
     void Abrir(string u) { porBorde = false; Process.Start(new ProcessStartInfo(u) { UseShellExecute = true }); }
     void Escribir(string nombre, byte[] b) {
         string f = Path.Combine(datos, nombre), t = f + ".tmp"; File.WriteAllBytes(t, b);
@@ -251,7 +251,7 @@ partial class Solapita : Form {
 
     // hora de Windows y red
     readonly Dictionary<string, bool> general = new Dictionary<string, bool> { { "hora", true }, { "temporizador", true }, { "red", true }, { "musica", true }, { "juego", false }, { "clima", true }, { "ram", true }, { "cpu", true }, { "reuniones", true }, { "capturas", true }, { "alcopiar", false }, { "anuncios", true }, { "pista", true }, { "fijas", true }, { "corte", true }, { "auto", false }, { "borde", true }, { "reemplaza", false }, { "flota", true }, { "ajusta", false }, { "une", true }, { "compacta", false }, { "tope", false }, { "bbuscar", true }, { "bsonido", true }, { "bavisos", true }, { "bbandeja", true }, { "bhora", true }, { "bcentro", true }, { "propio", true }, { "luz", true }, { "botonia", true } };
-    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, h12 = Idi.H12, hora = general["hora"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], cpu = general["cpu"], reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], botonia = general["botonia"], fijas = general["fijas"], corte = general["corte"], auto = general["auto"], borde = general["borde"], puede = !Tienda.Es, reemplaza = Reemplaza, flota = general["flota"], une = general["une"], anchoAbajo = anchoAbajo, compacta = general["compacta"], tope = general["tope"], lado = Bordes[BordeDe], donde = new { hora = Elegido("hora"), ram = Elegido("ram"), cpu = Elegido("cpu"), red = Elegido("red"), luz = Elegido("luz"), sonido = Elegido("sonido"), avisos = Elegido("avisos"), bandeja = Elegido("bandeja") }, bbuscar = general["bbuscar"], bsonido = general["bsonido"], bavisos = general["bavisos"], bbandeja = general["bbandeja"], bhora = general["bhora"], bcentro = general["bcentro"], propio = general["propio"], luz = general["luz"], logo = logo, combo = Fijas.Combo, arranque = Arranca(), ancho = anchoBarra, solapas = true, claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
+    void AvisarGeneral() { Mandar(new { op = "gen", once = Programa.Once, h12 = Idi.H12, hora = general["hora"], temporizador = general["temporizador"], red = general["red"], musica = general["musica"], juego = general["juego"], clima = general["clima"], ram = general["ram"], cpu = general["cpu"], reuniones = general["reuniones"], capturas = general["capturas"], alcopiar = general["alcopiar"], anuncios = general["anuncios"], pista = general["pista"], botonia = general["botonia"], fijas = general["fijas"], corte = general["corte"], auto = general["auto"], borde = general["borde"], puede = !Tienda.Es, reemplaza = Reemplaza, flota = general["flota"], une = general["une"], anchoAbajo = anchoAbajo, compacta = general["compacta"], tope = general["tope"], lado = Bordes[BordeDe], donde = new { hora = Elegido("hora"), ram = Elegido("ram"), cpu = Elegido("cpu"), red = Elegido("red"), luz = Elegido("luz"), sonido = Elegido("sonido"), avisos = Elegido("avisos"), bandeja = Elegido("bandeja"), agenda = dondes.ContainsKey("agenda") ? dondes["agenda"] : "auto" }, horaArriba = HoraArriba, agendaArriba = AgendaArriba, bbuscar = general["bbuscar"], bsonido = general["bsonido"], bavisos = general["bavisos"], bbandeja = general["bbandeja"], bhora = general["bhora"], bcentro = general["bcentro"], propio = general["propio"], luz = general["luz"], logo = logo, combo = Fijas.Combo, arranque = Arranca(), ancho = anchoBarra, solapas = true, claraBarra = claraBarra, claraPanel = claraPanel, ias = new List<string>(IAs().Keys) }); }
     // el apagado se anota donde lo anota Windows: así una actualización no lo vuelve a prender
     const string Aprobados = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; string Clave { get { return callada ? "SolapitaPrueba" : "Solapita"; } }
     bool Arranca() {
@@ -302,7 +302,7 @@ partial class Solapita : Form {
         if (tira == null) {
             tira = new Pestana();
             tira.MouseDown += delegate { BeginInvoke((Action)delegate { Ajustar(false, false); }); };
-            new ToolTip().SetToolTip(tira, Idi.T("Mostrar el panel"));
+            new Pista().SetToolTip(tira, Idi.T("Mostrar el panel"));
         }
         bool v = escondida && !Sola && (!Visible || yendose) && !PantallaCompleta() && !Tapada();
         if (tira.Visible != v) tira.Visible = v;
@@ -620,7 +620,8 @@ partial class Solapita : Form {
         Nivel(fijada ? !Ocupada() || f == Handle : f == Handle || solapas != null && f == solapas.Handle || EsEscritorio(f));
     }
     void Terminar() {
-        if (general["temporizador"] && !PantallaCompleta()) {
+        if (general["temporizador"] && !PantallaCompleta() && HoraArriba) { if (horaW == null || !horaW.Visible) AbrirHora(false); }
+        else if (general["temporizador"] && !PantallaCompleta()) {
             // queda al frente hasta que se toque la barra o se cambie de ventana
             Asoma();
             porBorde = false; Nivel(true); Mandar(new { op = "fin" });

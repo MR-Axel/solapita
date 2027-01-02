@@ -23,6 +23,7 @@ partial class Solapita {
             Dictionary<string, object> r = js.Deserialize<Dictionary<string, object>>(await http.GetStringAsync("https://api.open-meteo.com/v1/forecast?latitude=" + Punto(c.lat) + "&longitude=" + Punto(c.lon) + "&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1"));
             Dictionary<string, object> a = (Dictionary<string, object>)r["current"], d = (Dictionary<string, object>)r["daily"]; if (c != ciudad) return;
             double ll = N(d, "precipitation_probability_max");
+            climaT = (int)Math.Round(N(a, "temperature_2m")); climaCod = (int)N(a, "weather_code"); climaDia = N(a, "is_day") == 1;
             Mandar(new { op = "clima", ciudad = c.nombre, t = Math.Round(N(a, "temperature_2m")), st = Math.Round(N(a, "apparent_temperature")), cod = (int)N(a, "weather_code"), dia = N(a, "is_day") == 1, min = Math.Round(N(d, "temperature_2m_min")), max = Math.Round(N(d, "temperature_2m_max")), lluvia = double.IsNaN(ll) ? -1 : (int)ll });
         } catch (Exception x) { proximoClima = DateTime.UtcNow.AddMinutes(2); if (!(x is HttpRequestException || x is TaskCanceledException)) Registrar(x); } finally { mirandoClima = false; }
     }
