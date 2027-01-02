@@ -8,10 +8,10 @@ using System.Windows.Forms;
 class Solapas : Form {
     static readonly string[] Nombres = { "Panel lateral", "General", "Fijar", "Accesos", "Calendarios", "Juegos", "Barras" };
     static readonly int[] Orden = { 1, 0, 6, 2, 3, 4, 5 }; // en qué orden se ven; el número es el de la sección
-    const int Alto = 44, Paso = 50, Lleno = 146; // en puntos de 96 por pulgada
+    const int Alto = 44, Paso = 50, Lleno = 158, Pad = 12; // en puntos de 96 por pulgada
     readonly float e; readonly double[] ancho = new double[7]; readonly Timer t = new Timer { Interval = 15 };
     bool abierta; int elegida, sobre = -1, ticks; Point esquina; byte alfa = 255;
-    public Action<int> Eligio;
+    public Action<int> Eligio; public static string Foto = ""; // solo en pruebas
     public Solapas() {
         FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; Text = "Solapita, solapas";
         using (Graphics g = CreateGraphics()) e = g.DpiX / 96f;
@@ -23,10 +23,10 @@ class Solapas : Form {
     protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x08080080; return c; } } // sin tomar el foco, con transparencia y fuera de Alt+Tab
     // tocarlas no las activa: si no, la barra creería que se cambió de ventana y se iría atrás
     protected override void WndProc(ref Message m) { if (m.Msg == 0x21) { m.Result = new IntPtr(3); return; } base.WndProc(ref m); }
-    public Rectangle Lugar { get { return new Rectangle(esquina.X - (int)(Lleno * e), esquina.Y, (int)(Lleno * e), (int)(Paso * 7 * e)); } }
-    int Cual(int y) { double p = y / e; int n = (int)(p / Paso); return n >= 0 && n < 7 && p - n * Paso <= Alto ? Orden[n] : -1; }
+    public Rectangle Lugar { get { return new Rectangle(esquina.X - (int)(Lleno * e), esquina.Y - (int)(Pad * e), (int)((Lleno + 2) * e), (int)((Paso * 7 + 2 * Pad) * e)); } }
+    int Cual(int y) { double p = y / e - Pad; int n = (int)Math.Floor(p / Paso); return n >= 0 && n < 7 && p - n * Paso <= Alto ? Orden[n] : -1; }
     void Sobre(int n) { if (n == sobre) return; sobre = n; Cursor = n < 0 ? Cursors.Default : Cursors.Hand; t.Start(); }
-    double Meta(int i) { return !abierta ? 0 : i == elegida ? 142 : i == sobre ? 134 : 128; }
+    double Meta(int i) { return !abierta ? 0 : i == elegida ? 154 : i == sobre ? 145 : 138; }
     // punto: donde termina la barra por la izquierda
     public void Poner(bool ver, int n, Point punto, byte a) {
         bool cambia = ver != abierta || n != elegida, mueve = punto != esquina || a != alfa; if (!cambia && !mueve) return;
@@ -52,19 +52,22 @@ class Solapas : Form {
             using (Graphics g = Graphics.FromImage(b)) {
                 g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.TextRenderingHint = TextRenderingHint.AntiAlias; g.ScaleTransform(e, e);
                 using (Font f = new Font("Segoe UI", 14, FontStyle.Regular, GraphicsUnit.Pixel)) using (Font fu = new Font("Segoe UI Semibold", 14, FontStyle.Regular, GraphicsUnit.Pixel)) using (StringFormat m = new StringFormat(StringFormat.GenericTypographic) { LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
-                for (int i = 0; i < 7; i++) {
-                    if (ancho[i] < 1) continue; bool si = i == elegida; float x = Lleno - (float)ancho[i] + .5f, y = Array.IndexOf(Orden, i) * Paso + .5f, r = 12, h = Alto - 1;
+                foreach (int i in Primero(elegida)) {
+                    if (ancho[i] < 1) continue; bool si = i == elegida; float x = Lleno - (float)ancho[i] + .5f, y = Pad + Array.IndexOf(Orden, i) * Paso + .5f, r = 12, h = Alto - 1;
                     using (GraphicsPath p = new GraphicsPath()) {
-                        p.AddArc(x, y, 2 * r, 2 * r, 180, 90); p.AddLine(x + r, y, Lleno + 40, y); p.AddLine(Lleno + 40, y + h, x + r, y + h); p.AddArc(x, y + h - 2 * r, 2 * r, 2 * r, 90, 90); p.CloseFigure();
-                        using (SolidBrush q = new SolidBrush(si ? fondo : i == sobre ? pasa : otra)) g.FillPath(q, p); using (Pen l = new Pen(os ? Color.FromArgb(28, 255, 255, 255) : Color.FromArgb(34, 20, 30, 40), 1)) g.DrawPath(l, p);
+                        float t = 2 * r, c0 = 20, fin = Lleno + 2; // la curva de afuera; los 2 puntos de más tapan la línea del borde del panel
+                        if (si) { p.AddArc(Lleno - c0, y - c0, c0, c0, 0, 90); p.AddArc(x, y, t, t, 270, -90); p.AddArc(x, y + h - t, t, t, 180, -90); p.AddArc(Lleno - c0, y + h, c0, c0, 270, 90); using (GraphicsPath q = (GraphicsPath)p.Clone()) { q.AddLine(fin, y + h + c0 / 2, fin, y - c0 / 2); q.CloseFigure(); using (SolidBrush k = new SolidBrush(fondo)) g.FillPath(k, q); } using (Pen l = new Pen(os ? Color.FromArgb(34, 255, 255, 255) : Color.FromArgb(40, 20, 30, 40), 1)) g.DrawPath(l, p); }
+                        else { float w = Math.Max(t, (float)ancho[i] - 8), a = (float)Math.Min(1, ancho[i] / 110); p.AddArc(x, y, t, t, 180, 90); p.AddArc(x + w - t, y, t, t, 270, 90); p.AddArc(x + w - t, y + h - t, t, t, 0, 90); p.AddArc(x, y + h - t, t, t, 90, 90); p.CloseFigure(); using (SolidBrush q = new SolidBrush(Color.FromArgb((int)(255 * a), i == sobre ? pasa : otra))) g.FillPath(q, p); }
                     }
                     Color c = si ? viva : letra; GraphicsState s = g.Save(); g.TranslateTransform(x + 13, y + 11.5f); g.ScaleTransform(20 / 24f, 20 / 24f); Icono(g, i, c); g.Restore(s);
                     using (SolidBrush q = new SolidBrush(c)) g.DrawString(Idi.T(Nombres[i]), si ? fu : f, q, new RectangleF(x + 43, y, 110, h), m);
                 }
             }
-            Pestana.Subir(Handle, b, z.Location, alfa);
+            Pestana.Subir(Handle, b, z.Location, alfa); if (Foto != "") b.Save(Foto);
         }
     }
+    // la elegida se dibuja última: su curva va por encima de las vecinas
+    static System.Collections.Generic.IEnumerable<int> Primero(int ultima) { foreach (int i in Orden) if (i != ultima) yield return i; if (ultima >= 0 && ultima < 7) yield return ultima; }
     static void Icono(Graphics g, int i, Color c) {
         using (Pen p = new Pen(c, 1.9f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) switch (i) {
             case 0: Caja(g, p, 3, 4, 18, 16, 3); g.DrawLine(p, 15, 4, 15, 20); break;

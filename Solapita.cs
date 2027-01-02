@@ -186,7 +186,7 @@ partial class Solapita : Form {
     static string T(Dictionary<string, object> m, string k) { object v; return m.TryGetValue(k, out v) && v != null ? Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) : ""; }
     DateTime proximoVistazo;
     void Mensaje(Dictionary<string, object> m) {
-        if ((general["juego"] || T(m, "op") == "jclara") && MensajeJuego(m)) return;
+        if ((general["juego"] || T(m, "op") == "jclara" || T(m, "op") == "macro") && MensajeJuego(m)) return;
         switch (T(m, "op")) {
             case "listo":
                 lista = true; sonaba = ""; if (Tienda.Es) LeerTienda(); string n = Path.Combine(datos, "notas.json");
@@ -218,7 +218,7 @@ partial class Solapita : Form {
             case "opinar": Abrir("https://axelrosso.com/solapita/opinar/?i=" + Idi.Codigo + "&v=" + Version.ToString(2) + (T(m, "m") == "sin-ia" ? "&m=sin-ia" : "")); break;
             case "ciudad": BuscarCiudad(T(m, "q"), T(m, "zona")); break;
             case "ciudadok": ElegirCiudad(T(m, "nombre"), T(m, "lat"), T(m, "lon")); break;
-            case "modcargar": CargarMod(); break;
+            case "modcargar": CargarMod(T(m, "en")); break;
             case "modabre": AbrirMod(T(m, "f")); break;
             case "modborra": BorrarMod(T(m, "f")); break;
             case "modcarpeta": Abrir(CarpetaMods); break;

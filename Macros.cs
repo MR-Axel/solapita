@@ -41,7 +41,7 @@ partial class Solapita {
     bool Vale(Macro m) { if (m.juego == "") return true; if (actual.pid == 0) return false; string n = Regex.Replace(Lanzador.Llana(actual.nombre), "[^a-z0-9]", ""); foreach (string j in m.juego.Split(',')) if (j != "" && (actual.clave.StartsWith(j) || n.Contains(j))) return true; return false; }
     // sin F4: si se escapa el Ctrl, Alt+F4 cierra el juego
     static readonly int[] Teclas = { 1, 2, 3, 5, 6, 7, 8, 9 };
-    void AvisarMacros() { LeerMacros(); Mandar(new { op = "macros", combo = "Ctrl+Alt+F", clave = actual.pid != 0 ? actual.clave : "", juego = actual.pid != 0 ? actual.nombre : "", lista = macros.ConvertAll(m => (object)new { id = m.id, nombre = m.nombre, pregunta = m.pregunta, juego = m.juego, zona = m.zona.Length == 4, salida = m.salida, lista = m.lista, minutos = m.minutos, tecla = m.tecla, vale = Vale(m) }) }); }
+    void AvisarMacros() { LeerMacros(); Mandar(new { op = "macros", combo = "Ctrl+Alt+F", clave = actual.pid != 0 ? actual.clave : "", juego = actual.pid != 0 ? actual.nombre : "", juegos = ListaJuegos(), lista = macros.ConvertAll(m => (object)new { id = m.id, nombre = m.nombre, pregunta = m.pregunta, juego = m.juego, zona = m.zona.Length == 4, salida = m.salida, lista = m.lista, minutos = m.minutos, tecla = m.tecla, vale = Vale(m) }) }); }
 
     // las teclas se piden solo con un juego abierto, y solo las que se usan en ese juego
     DateTime miradaMacros; string macrosPara = "";
@@ -58,14 +58,14 @@ partial class Solapita {
         Capturar(m.zona); if (!chat) AbrirChat(j); else MandarJuego(); string motor = MotorIA(); if (motor != "" && Array.IndexOf(Webs, motor) < 0) Mandar(new { op = "jmacro", t = m.nombre, mini = actual.mini }); Preguntar(m.pregunta + (m.salida == "accion" ? "\nDejá hecho lo pedido con la línea ACCION que corresponda." : ""), actual.captura != null, "", false, m.nombre, m.salida == "accion");
     }
     void TocoMacro(Dictionary<string, object> d) {
-        LeerMacros(); string id = T(d, "id"), que = T(d, "que"); Macro m = macros.Find(x => x.id == id); if (que == "pide") { AvisarMacros(); return; }
+        LeerMacros(); string id = T(d, "id"), que = T(d, "que"); Macro m = macros.Find(x => x.id == id); if (que == "pide") { AvisarMacros(); return; } if (TocoJuego(d)) return; JuegoMio en = mios.Find(x => x.id == T(d, "en"));
         if (que == "corre" && m != null) { if (JuegoAdelante || JuegoAqui || callada) Correr(m); else Mandar(new { op = "javiso", texto = Idi.T("Volvé al juego para usar esta pregunta.") }); }
         else if (que == "zona" && m != null) ElegirZona(m);
         else if (que == "todo" && m != null) { m.zona = new double[0]; GuardarMacros(); }
-        else if (que == "borra" && m != null) { macros.Remove(m); GuardarMacros(); }
+        else if (que == "borra" && m != null) { if (en != null) Apartar(m, en); else macros.Remove(m); GuardarMacros(); }
         else if (que == "guarda") {
-            string n = T(d, "nombre").Trim(), p = T(d, "pregunta").Trim(); if (n == "" || p == "") return; if (m == null) { if (macros.Count >= 40) return; m = new Macro { id = Guid.NewGuid().ToString("N") }; macros.Add(m); }
-            m.nombre = Corto(n, 40); m.pregunta = Corto(p, 1800); m.salida = T(d, "salida") == "lista" || T(d, "salida") == "accion" ? T(d, "salida") : "chat"; m.juego = Regex.Replace(T(d, "juego").ToLowerInvariant(), "[^a-z0-9_,-]", ""); int t; m.tecla = int.TryParse(T(d, "tecla"), out t) && Array.IndexOf(Teclas, t) >= 0 ? t : 0; GuardarMacros();
+            string n = T(d, "nombre").Trim(), p = T(d, "pregunta").Trim(); if (n == "" || p == "") return; if (m != null && en != null && m.juego.IndexOf(',') >= 0) { double[] z = m.zona; int mi = m.minutos; Apartar(m, en); m = new Macro { id = Guid.NewGuid().ToString("N"), zona = z, minutos = mi }; macros.Add(m); } if (m == null) { if (macros.Count >= 400) return; m = new Macro { id = Guid.NewGuid().ToString("N") }; macros.Add(m); }
+            m.nombre = Corto(n, 40); m.pregunta = Corto(p, 1800); m.salida = T(d, "salida") == "lista" || T(d, "salida") == "accion" ? T(d, "salida") : "chat"; if (en != null) { if (!De(en, m.juego)) m.juego = Propio0(en); } else if (T(d, "en") == "todos") m.juego = ""; else m.juego = Regex.Replace(T(d, "juego").ToLowerInvariant(), "[^a-z0-9_,-]", ""); int t; m.tecla = int.TryParse(T(d, "tecla"), out t) && Array.IndexOf(Teclas, t) >= 0 ? t : 0; GuardarMacros();
         }
     }
     // la zona se guarda en proporción de la pantalla: sirve igual con otra resolución

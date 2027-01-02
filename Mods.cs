@@ -165,11 +165,11 @@ partial class Solapita {
     }
     void AvisarMods() {
         List<object> l = new List<object>(); foreach (string f in Directory.GetFiles(CarpetaMods, "*.json")) if (!Path.GetFileName(f).StartsWith("vivo-")) try { ModJuego m = ModJuego.Leer(File.ReadAllText(f, Encoding.UTF8)); l.Add(new { archivo = Path.GetFileName(f), nombre = m.nombre, juego = m.juego, autor = m.autor }); } catch (Exception) { }
-        Mandar(new { op = "mods", lista = l });
+        Mandar(new { op = "mods", lista = l }); if (macros != null) AvisarMacros();
     }
-    void CargarMod() {
+    void CargarMod(string en) {
         if (dialogo) return; dialogo = true;
-        try { using (OpenFileDialog o = new OpenFileDialog { Title = Idi.T("Elegí un mod de Solapita"), Filter = "Mods|*.json" }) if (o.ShowDialog(this) == DialogResult.OK) { if (new FileInfo(o.FileName).Length > 300000) throw new Exception(Idi.T("El archivo es demasiado grande para ser un mod.")); AbrirMod(GuardarMod(ModJuego.Leer(File.ReadAllText(o.FileName, Encoding.UTF8)))); } }
+        try { using (OpenFileDialog o = new OpenFileDialog { Title = Idi.T("Elegí un mod de Solapita"), Filter = "Mods|*.json" }) if (o.ShowDialog(this) == DialogResult.OK) { if (new FileInfo(o.FileName).Length > 300000) throw new Exception(Idi.T("El archivo es demasiado grande para ser un mod.")); ModJuego m = ModJuego.Leer(File.ReadAllText(o.FileName, Encoding.UTF8)); JuegoMio g = mios == null ? null : mios.Find(x => x.id == en); if (g != null && !DelMod(g, m.juego)) m.juego = g.nombre; AbrirMod(GuardarMod(m)); } }
         catch (Exception x) { Mandar(new { op = "modaviso", texto = x.Message }); } finally { dialogo = false; }
     }
     void BorrarMod(string f) { f = Path.GetFileName(f); VentanaMod v = VentanaMod.Todas.Find(x => x.Archivo == f); if (v != null) v.Cerrar(); if (f.EndsWith(".json")) try { File.Delete(Path.Combine(CarpetaMods, f)); File.Delete(Path.Combine(CarpetaMods, Path.GetFileNameWithoutExtension(f) + ".hecho")); } catch (IOException x) { Registrar(x); } AvisarMods(); }
